@@ -3,6 +3,25 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-01 — Cierre de pendientes del AI Harness
+
+- **Rama:** `feature/ai-harness-init` (PR #129 abierto contra `Dev-NET10`).
+
+### Cambios
+
+- `.gitignore`: se ignora `/.codegraph/codegraph.lock` (archivo de bloqueo local de CodeGraph, junto a `daemon.pid`).
+- `docs/PLAN.md`: commit y PR del Harness marcados como hechos; queda la revisión y fusión del PR.
+
+### Verificación
+
+- Las copias antiguas de `.agents/skills/` ya no están en el índice (`git ls-files` sobre las cuatro carpetas de enlaces: 0 archivos).
+- Sin cambios de código: no se ejecutaron compilación ni pruebas.
+
+### Pendientes
+
+- **Urgente (desarrollador):** revocar el token de GitHub del historial (Q-10).
+- `docs/briefs/` sigue sin versionar a propósito (Q-08); el brief `github-updater-private-releases.md` está listo para `/openspec-propose`.
+
 ## 2026-11-30 — Inicialización del AI Harness
 
 - **Rama:** `Dev-NET10` (sin commits; cambios en el árbol de trabajo para revisión del desarrollador).

@@ -15,7 +15,8 @@ Inicializar el AI Harness en KUtilitiesCore (2026-11-30).
 - [x] Skills, subagentes y enlaces por agente (Fase 7).
 - [x] `.gitignore` endurecido (Fase 8).
 - [x] Validación y cierre (Fase 9).
-- [ ] Revisión del desarrollador y commit (`docs(harness): ...`), cuando lo pida.
+- [x] Commit `docs(harness): ...` en `feature/ai-harness-init` y PR #129 contra `Dev-NET10`.
+- [ ] Revisión y fusión del PR #129 por el desarrollador.
 
 ## Backlog propuesto (requiere aprobación)
 

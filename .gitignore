@@ -365,6 +365,7 @@ FodyWeavers.xsd
 /.opencode
 /graphify-out
 /.codegraph/daemon.pid
+/.codegraph/codegraph.lock
 
 # ---------------------------------------------------------------------------
 # AI Harness - KUtilitiesCore (2026-11-30)
