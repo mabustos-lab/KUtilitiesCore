@@ -1,0 +1,97 @@
+# WORKLOG.md — Bitácora de trabajo
+
+> **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
+> **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
+
+## 2026-12-01 — Cierre de pendientes del AI Harness
+
+- **Rama:** `feature/ai-harness-init` (PR #129 abierto contra `Dev-NET10`).
+
+### Cambios
+
+- `.gitignore`: se ignora `/.codegraph/codegraph.lock` (archivo de bloqueo local de CodeGraph, junto a `daemon.pid`).
+- `docs/PLAN.md`: commit y PR del Harness marcados como hechos; queda la revisión y fusión del PR.
+
+### Verificación
+
+- Las copias antiguas de `.agents/skills/` ya no están en el índice (`git ls-files` sobre las cuatro carpetas de enlaces: 0 archivos).
+- Sin cambios de código: no se ejecutaron compilación ni pruebas.
+
+### Pendientes
+
+- **Urgente (desarrollador):** revocar el token de GitHub del historial (Q-10).
+- `docs/briefs/` sigue sin versionar a propósito (Q-08); el brief `github-updater-private-releases.md` está listo para `/openspec-propose`.
+
+## 2026-11-30 — Inicialización del AI Harness
+
+- **Rama:** `Dev-NET10` (sin commits; cambios en el árbol de trabajo para revisión del desarrollador).
+- **Origen:** repositorio base `C:\Developer\Repos\mabustos-lab\IA-Harness` (solo lectura, no modificado).
+
+### Cambios
+
+- `AGENTS.md` reescrito en español con las 8 secciones del Harness (114 líneas). El contenido anterior se migró: contratos de arquitectura → `docs/adr/ARCHITECTURE.md` §4; trampas de pruebas → `docs/PITFALLS.md`; convenciones de commits y PR → `docs/base-standards.md` §6 y `AGENTS.md` §2.
+- `CLAUDE.md` mínimo (`@AGENTS.md`), `.claude/settings.json` (`model: sonnet`) y `.claude/rules/model-routing.md`.
+- `docs/`: nuevos `base-standards.md`, `documentation-standards.md`, `development_guide.md`, `MEMORY.md`, `PLAN.md`, `PITFALLS.md`, `WORKLOG.md`, `adr/ARCHITECTURE.md` (ADR-001…003); copiados y adaptados `ia-harness-wpf.md` y `reuse-first.md`; nota de perfil en `openspec-tasks-mandatory-steps.md`.
+- `openspec/config.yaml`: contexto fusionado (sin borrar el anterior), reglas reubicadas a IDs válidos y `operations.apply/archive`.
+- `IA-Specs/skills/` (16 skills), `IA-Specs/agents*/` (3 subagentes × 3 formatos), `tools/Sync-AgentSkills.ps1`; enlaces generados en `.opencode/`, `.claude/`, `.cursor/`, `.agents/` y `.codex/`.
+- `.gitignore`: sección «AI Harness - KUtilitiesCore». `README.md`: sección «Setup del AI Harness».
+
+### Curación del Harness
+
+**Perfil (evidencia):** LIB (14 `Microsoft.NET.Sdk`, sin `Sdk.Web`) + WPF (`Data.WPF`: `UseWPF`, 4 `.xaml`, componentes de librería) + WinForms (`Data.Win`: `UseWindowsForms`) + cliente SQL Server (`Dal`, `Logger`: `Microsoft.Data.SqlClient`; EF Core 10) **sin** proyecto de BD (ni `.sqlproj` ni `.sql` versionados). Sin API ni WEB (`DataAccess.Http` es un cliente).
+
+| Estándar del base | Decisión | Evidencia / motivo |
+| :--- | :--- | :--- |
+| `ia-harness-wpf.md` | Copiado y adaptado | `Data.WPF` usa WPF; adaptado a librería de componentes, MSTest y espacio de nombres propio |
+| `reuse-first.md` | Copiado y adaptado | Escrito para consumidores de KUtilitiesCore; aquí el paso 1 busca en la propia solución |
+| `openspec-tasks-mandatory-steps.md` | Ya existía (idéntico); se agregó la nota de perfil | LIB: solo pruebas unitarias; WPF/WinForms: checklist manual; sin curl ni Playwright |
+| `ai-harness-dotnet10-api.md` | Omitido | No hay API HTTP |
+| `ai-harness-SQL-Development-Standards.md` | Omitido | Trata objetos T-SQL/SSDT que el repositorio no tiene (Q-01) |
+| `adr/ARCHITECTURE.md` | Generado desde cero | El `docs/adr/` del base está vacío |
+
+| Skill | Decisión | Motivo |
+| :--- | :--- | :--- |
+| `commit` | Adaptado (referencias) | Citaba `backend-standards.md`/`frontend-standards.md`, inexistentes; ahora cita `base-standards.md` §6 |
+| `explain`, `update-docs`, `using-git-worktrees` | Tal cual | Genéricos; rutas válidas |
+| `meta-prompt` | Adaptado | Referencias a documentos de Siomax |
+| `refine-user-story` | Adaptado | Autor y fuentes de contexto (`@documentation` → docs reales) |
+| `adversarial-review` | Adaptado | Lista de verificación por capas reescrita (API pública/NuGet, clientes SQL, HTTP, importación, UI de librería); rama base `Dev-NET10` |
+| `mutation-testing` | Adaptado | Proyectos, prioridades y mutantes de KUtilitiesCore; MSTest + Moq |
+| `show-spec-working` | Adaptado | Sin `curl` ni navegador: demostración con pruebas, fragmento de uso y checklist manual de UI |
+| `openspec`, `openspec-apply-change`, `-archive-change`, `-explore`, `-propose`, `-sync-specs`, `-update-change` | Generados con `openspec update` / `openspec init --profile core` (2.2.0) y movidos a `IA-Specs/skills/` | `openspec-propose` y `openspec-update-change` con `model: claude-opus-5-5` y `effort: high` |
+| Copias anteriores en `.agents/skills/` (8) y `.opencode/skills/` (5) | Reemplazadas | Eran versiones genéricas previas de los mismos skills, sin contenido propio del proyecto; quedan en el historial de Git |
+
+| Subagente | Decisión | Motivo |
+| :--- | :--- | :--- |
+| `product-strategy-analyst` | Tal cual (salvo la ruta de salida → `.agents/doc/{feature_name}/product-strategy.md`; description entrecomillada para YAML válido) | Sin stack |
+| `backend-developer` | Reescrito (3 formatos) | De TypeScript/Prisma a librerías .NET: DataAccess, Dal, EfCore, Http, Data, Encryption, Logger |
+| `frontend-developer` | Reescrito (3 formatos) | De React a componentes WPF/WinForms de librería (`Data.WPF`, `Data.Win`, MVVM) |
+
+| Pruebas (capa) | Estado | Decisión |
+| :--- | :--- | :--- |
+| Librerías base, MVVM, Data, Dal/DataAccess, Data.Win, Data.WPF | Existe (MSTest; Moq en `DataAccessTests`; xunit.v3 en `EventCommandBinder`) | Se conserva MSTest + Moq (ADR-002) en lugar de xUnit + NSubstitute del Harness, por decisión declarada del desarrollador |
+| `DataAccess.EfCore`, `DataAccess.Http` | Falta | No se creó proyecto: propuesta P-05 (el primer change de la capa lo crea) |
+| Integración `Dal` con SQL Server real, automatización de UI | Falta y requiere aprobación | Propuestas P-06 (Testcontainers) y P-07 (FlaUI) |
+
+### Pruebas ejecutadas
+
+- `dotnet build KUtilitiesCore.sln`: 0 errores, 30 warnings preexistentes (todos en proyectos de pruebas).
+- `dotnet test --solution KUtilitiesCore.sln`: 225 pruebas, 223 correctas, 1 omitida, 1 fallida preexistente (`GitHubUpdateServiceTest`, 401 sin `GITHUB_TOKEN`). Ejecutado antes de los cambios; no se modificó código de producción ni de pruebas, así que no se repitió.
+- `openspec/config.yaml`: parser YAML + `openspec instructions proposal|specs|design|tasks|apply|archive` (contexto, reglas y guía inyectados, sin advertencias).
+- `tools/Sync-AgentSkills.ps1` (pwsh 7.7): `-WhatIf`, ejecución (68 enlaces) y segunda ejecución «sin cambios»; 16 *junctions* por carpeta y 4 carpetas `agents` enlazadas, 0 advertencias.
+- Frontmatter de los 16 skills (`name` = carpeta, `description`); YAML de los subagentes Claude/OpenCode; TOML de Codex (`tomllib`); paridad de description y cuerpo entre los tres formatos.
+- `.gitignore`: `git check-ignore --no-index` sobre 13 rutas que deben ignorarse y 10 que no.
+- Referencias a rutas en `AGENTS.md`, `docs/`, skills, subagentes y `openspec/config.yaml`: todas existen (salvo `.claude/settings.local.json`, opcional por diseño).
+
+### No ejecutado / no verificado
+
+- **Diagramas Mermaid:** no verificados con parser (no hay `mmdc`; instalarlo con `npx` descargaría un paquete sin aprobación).
+- Carga real de skills y subagentes dentro de cada agente (OpenCode, Cursor, Codex): no verificada; Claude Code requiere `/reload-skills` en sesiones abiertas y Codex solo carga `.codex/` en proyectos de confianza.
+- Gemini CLI: no se configuró (no está en la lista de agentes del proyecto).
+
+### Pendientes
+
+- **Urgente:** revocar el token de GitHub encontrado en el historial (Q-10).
+- Sacar del índice las copias antiguas de `.agents/skills/` (comando en el resumen de cierre).
+- Revisión del desarrollador y commit; backlog en `docs/PLAN.md`; preguntas abiertas en `docs/MEMORY.md`.
+- Coincidencias de «Siomax» justificadas (contenido histórico ajeno al Harness): `docs/briefs/` (sin versionar, del desarrollador), `docs/superpowers/specs/2026-04-02-github-updater-refactor-design.md` y un reporte archivado de OpenSpec; mencionan a Siomax como consumidor real de KUtilitiesCore.

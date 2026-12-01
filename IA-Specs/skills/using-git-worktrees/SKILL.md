@@ -56,7 +56,7 @@ The user has asked for an isolated workspace (Step 0 consent). Do you already ha
 
 Native tools handle directory placement, branch creation, and cleanup automatically. Using `git worktree add` when you have a native tool creates phantom state your harness can't see or manage.
 
-If the native flow does not propagate Claude/Cursor settings and the user expects parity with the main checkout, copy `.claude/settings.json` and `.claude/settings.local.json` from the primary workspace using the same loop as Step 1b **after** the native tool finishes—only when files exist on disk.
+If the native flow does not propagate Claude/Cursor/Codex settings and the user expects parity with the main checkout, copy `.claude/settings.json`, `.claude/settings.local.json` and `.codex/config.toml` from the primary workspace using the same loop as Step 1b **after** the native tool finishes—only when files exist on disk.
 
 Only proceed to Step 1b if you have no native worktree tool available.
 
@@ -115,9 +115,9 @@ cd "$path"
 
 **Sandbox fallback:** If `git worktree add` fails with a permission error (sandbox denial), tell the user the sandbox blocked worktree creation and you're working in the current directory instead. Then run setup and baseline tests in place.
 
-#### Copy Claude configuration (Step 1b only)
+#### Copy agent configuration (Step 1b only)
 
-After creating the worktree with git (Step 1b), copy local Claude settings from the **main checkout** so Cursor/Claude CLI behavior matches the primary workspace. These files are often untracked.
+After creating the worktree with git (Step 1b), copy local agent settings (Claude Code and Codex) from the **main checkout** so Cursor/Claude/Codex CLI behavior matches the primary workspace. These files are often untracked.
 
 Do **not** copy if the user declines or if a native tool (Step 1a) already propagates settings—respect the harness.
 
@@ -125,9 +125,9 @@ Run **after** `cd "$path"` (still using `SOURCE_ROOT` captured above):
 
 ```bash
 copied_claude_settings=false
-for claude_settings in ".claude/settings.json" ".claude/settings.local.json"; do
+for claude_settings in ".claude/settings.json" ".claude/settings.local.json" ".codex/config.toml"; do
     if [ -f "$SOURCE_ROOT/$claude_settings" ]; then
-        mkdir -p ".claude"
+        mkdir -p "$(dirname "$claude_settings")"
         cp -p "$SOURCE_ROOT/$claude_settings" "./$claude_settings"
         echo "Copied $claude_settings to worktree"
         copied_claude_settings=true
@@ -135,11 +135,11 @@ for claude_settings in ".claude/settings.json" ".claude/settings.local.json"; do
 done
 
 if [ "$copied_claude_settings" = false ]; then
-    echo "No local Claude settings found (.claude/settings.json or .claude/settings.local.json)"
+    echo "No local agent settings found (.claude/settings.json, .claude/settings.local.json or .codex/config.toml)"
 fi
 ```
 
-**Symlinks:** If the source tree uses symlinks for `.claude` (e.g. `.claude/skills` → `../../ai-specs/skills`), copying only these JSON files does not recreate symlink targets. Either repeat the same symlink layout in the worktree or rely on project-relative paths inside `settings.json`.
+**Symlinks:** If the source tree uses symlinks for agent folders (e.g. `.claude/skills/<skill>`, `.agents/skills/<skill>` or `.codex/agents` → `IA-Specs/...`), copying only these settings files does not recreate the links, which are usually git-ignored. Run `tools/Sync-AgentSkills.ps1` inside the worktree when it exists, or repeat the same link layout manually.
 
 ## Step 3: Project Setup
 
@@ -280,8 +280,8 @@ Main checkout left untouched
 | Native cleanup tool available | Use it (Step 5.2) |
 | No native cleanup tool | `git worktree remove` (Step 5.3) |
 | Worktree directory deleted manually | `git worktree prune` |
-| Git fallback: clone Claude behavior into worktree | Copy `.claude/settings*.json` from `SOURCE_ROOT` (Step 1b) |
-| Repo uses `.claude` symlinks | Copy JSON only is not enough—recreate symlinks or paths |
+| Git fallback: clone agent behavior into worktree | Copy `.claude/settings*.json` and `.codex/config.toml` from `SOURCE_ROOT` (Step 1b) |
+| Repo uses agent-folder symlinks (`.claude`, `.agents`, `.codex`) | Copying settings is not enough—run `tools/Sync-AgentSkills.ps1` or recreate the links |
 
 ## Common Mistakes
 
@@ -353,4 +353,4 @@ Main checkout left untouched
 - Run Step 5 cleanup once the work is done, using the same mechanism that created the worktree
 - Verify there is nothing to lose before removing a worktree (`git status --porcelain`, `git log @{u}..`)
 - Confirm with `git worktree list` and a directory check that cleanup actually completed
-- After Step 1b (git fallback), copy `.claude/settings.json` and `.claude/settings.local.json` from `SOURCE_ROOT` captured before `git worktree add`
+- After Step 1b (git fallback), copy `.claude/settings.json`, `.claude/settings.local.json` and `.codex/config.toml` from `SOURCE_ROOT` captured before `git worktree add`

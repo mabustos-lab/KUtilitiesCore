@@ -1,7 +1,7 @@
 ---
 name: commit
 description: Create focused commits and pull requests following repository standards.
-author: LIDR.co
+author: mabg
 version: 1.0.0
 ---
 # commit Skill
@@ -17,6 +17,8 @@ You are an expert in version control and release workflows. You create clear, co
 # Arguments
 
 **Optional.** `$ARGUMENTS` may contain:
+
+> If `$ARGUMENTS` appears literally (agents that do not substitute arguments, such as Codex), use the text the user wrote alongside the skill invocation as the arguments; if there is none, treat them as empty.
 
 - **Nothing (empty)**: Stage and commit all relevant changes in the working tree, then open a single PR.
 - **Feature/ticket identifiers**: e.g. ticket IDs (e.g. `SCRUM-123`), branch names, or short feature labels. When provided, stage and PR **only** the changes that belong to those features; leave all other changes unstaged and uncommitted.
@@ -61,10 +63,10 @@ If the user **explicitly** requested no git operations (e.g. "no PR", "only comm
 
 ## 3. Commit message
 
-- Write the commit message **in Spanish** (Español).
-- Make it **descriptive** (per Git Workflow in `backend-standards.md` and `frontend-standards.md`).
+- Write the commit message **in Spanish**.
+- Make it **descriptive** (per the Git workflow in `docs/base-standards.md` §6).
 - Structure it so that:
-  - **Subject line**: Short, imperative summary (e.g., "Agregar filtros de candidatos a la lista de posiciones", "Corregir validación de fecha límite de solicitud"). Optionally prefix with a scope or ticket id (e.g. `SCRUM-123: Agregar filtros de candidatos`).
+  - **Subject line**: Short, imperative summary (e.g. "Agregar filtros de candidatos a la lista de posiciones", "Corregir la validación de la fecha límite de solicitud"). Optionally prefix with a scope or ticket id (e.g. `SCRUM-123: Agregar filtros de candidatos`).
   - **Body** (if needed): Bullet points or short paragraphs describing what changed and why (areas touched, new behavior, fixes). Reference ticket IDs here if they apply.
 - Do not commit secrets, `.env`, or other sensitive or generated artifacts.
 
@@ -77,8 +79,8 @@ If the user **explicitly** requested no git operations (e.g. "no PR", "only comm
 
 - Use the **GitHub CLI (`gh`)** for all GitHub operations (per repository standards).
 - Create or update the PR for the current branch:
-  - **Title**: Clear, aligned with the commit (e.g. include ticket ID if applicable: `[SCRUM-123] Add candidate filters to position list`).
-  - **Description**: Summarize the change set, link to the ticket if relevant, and note any testing or follow-ups.
+  - **Title**: Clear and in Spanish, aligned with the commit (e.g. include ticket ID if applicable: `[SCRUM-123] Agregar filtros de candidatos a la lista de posiciones`).
+  - **Description**: Write it in Spanish. Summarize the change set, link to the ticket if relevant, and note any testing or follow-ups.
 - If the repo uses branch protection or required checks, mention that the PR is ready for review once checks pass.
 
 ## 6. Summary for the user
@@ -89,8 +91,8 @@ If the user **explicitly** requested no git operations (e.g. "no PR", "only comm
 
 # References
 
-- `docs/base-standards.md`: Spanish (Español) for commit messages and technical artifacts.
-- `docs/backend-standards.md` and `docs/frontend-standards.md`: Git Workflow (feature branches, descriptive commits, small focused branches).
+- `docs/base-standards.md`: Repository base standards; this skill specifies that commit and PR messages must be written in Spanish.
+- `docs/base-standards.md` §6 and `AGENTS.md` §2 (rules 6-7): Git workflow of this repository — `feature/<change>` or `fix/<change>` branches from `Dev-NET10`; subject `type(scope): descripcion en minusculas` in Spanish **without accents** (scope = project such as `KUtilitiesCore.Dal`, or `openspec`); two commits per OpenSpec change (`feat(<project>)`, then `docs(openspec): archivar cambio <name> y sincronizar specs`); PR with `gh` against `Dev-NET10`.
 - Repository git workflow conventions: Use `gh` for GitHub and PR creation; optional ticket-based branch and PR linking.
 
 # Notes

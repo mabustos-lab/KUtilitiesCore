@@ -1,0 +1,91 @@
+# PITFALLS.md — Trampas conocidas
+
+> **Uso (agente):** léelo al iniciar sesión y antes de tocar el área afectada; agrega una entrada en cuanto encuentres una trampa nueva (síntoma reproducible y su causa), aunque no la hayas resuelto.
+> **Formato:** `### Título` con Fecha/Estado, Síntoma, Causa, Solución y Prevención. Estados: *activa*, *resuelta*, *preventiva* (detectada sin reproducir un fallo), *no reproducida*.
+
+## Build y SDK
+
+### `dotnet test <proyecto>` falla con el SDK 10
+- **Fecha/Estado:** 2026-11-30 · preventiva
+- **Síntoma:** error que remite a aka.ms/dotnet-test-mtp-error.
+- **Causa:** `global.json` activa el runner `Microsoft.Testing.Platform`; el modo VSTest de `dotnet test` ya no admite MTP v2.
+- **Solución:** `dotnet test --solution KUtilitiesCore.sln` o `dotnet test --project <proyecto>`.
+- **Prevención:** usa siempre los comandos de `AGENTS.md` §3.
+
+### La CI compila con .NET 8
+- **Fecha/Estado:** 2026-11-30 · preventiva
+- **Síntoma:** `dotnet.yml` y `NuGet.yml` instalan .NET 8 (`dotnet-version: '8.0'`/`8.0.x`), pero los proyectos son `net10.0` y `global.json` exige 10.0.401; `dotnet.yml` además usa `dotnet test` sin `--solution`.
+- **Causa:** los workflows no se actualizaron en la migración a .NET 10.
+- **Solución:** pendiente (Q-04 en `MEMORY.md`).
+- **Prevención:** al cambiar el SDK, revisa `.github/workflows/`.
+
+### Warnings en proyectos de pruebas
+- **Fecha/Estado:** 2026-11-30 · activa
+- **Síntoma:** 30 warnings (`CS8618`, `CS8604`, `CS8601`, `CS8602`, `CS8625`, `MSTEST0056`) en `DataAccessTests`, `DataTests`, `GitHubUpdaterTests`, `LoggerTests` y `MVVMTests.EventCommandBinder`.
+- **Causa:** nullable habilitado en pruebas antiguas y regla nueva de MSTest 4.5.
+- **Solución:** pendiente (Q-05). Mientras tanto, la puerta «cero warnings» se verifica sobre las librerías y sobre los archivos que toque el change.
+- **Prevención:** no agregues warnings nuevos en pruebas.
+
+## Pruebas de `Dal` / `DataAccess`
+
+### `DaoContext` requiere un `SecureConnectionBuilder` real
+- **Fecha/Estado:** migrada del `AGENTS.md` anterior · resuelta (patrón vigente)
+- **Síntoma:** no se puede construir `DaoContext` solo con dobles.
+- **Causa:** el constructor valida el builder de conexión.
+- **Solución:** usa `localhost` + `IntegratedSecurity=true`; al pasar un `DbDataReader` a `ExecuteReaderCore` no se abre ninguna conexión real.
+
+### Simulación de `DbDataReader` con varios result sets
+- **Fecha/Estado:** migrada · resuelta (patrón vigente)
+- **Síntoma:** bucle infinito o result sets perdidos.
+- **Causa:** el mock de Moq necesita `CallBase = true`; `Read()` debe devolver `false` tras las filas finitas y `NextResult()` `false` tras el último result set.
+- **Solución:** configura la secuencia completa; si el mock lanza `ObjectDisposedException` en `Dispose`, captúrala y usa `Assert.Inconclusive`.
+
+### `GitHubUpdateServiceTest` falla con 401
+- **Fecha/Estado:** migrada · activa (preexistente, no es regresión)
+- **Síntoma:** `Assert.IsNotNull(release)` falla; log «401 (Unauthorized)».
+- **Causa:** llama a la API real de GitHub y necesita `GITHUB_TOKEN` válido (variable de entorno o `.env` local, ignorado por Git).
+- **Solución:** define el token o reporta la falla como preexistente.
+
+## WPF / WinForms
+
+### `Data.WinTests` y `Data.WPFTests` solo corren en Windows
+- **Fecha/Estado:** migrada · preventiva
+- **Causa:** `net10.0-windows` (WinForms/WPF).
+- **Prevención:** en CI usa `windows-latest`.
+
+### Ediciones pendientes de la grilla no se validan
+- **Fecha/Estado:** migrada · resuelta
+- **Causa:** el `DataGridView` no confirma la celda en edición antes de validar.
+- **Solución:** `CommitPendingGridEdit` → `CurrencyManager.EndCurrentEdit()` (ver `docs/adr/ARCHITECTURE.md` §4.4).
+
+## Herramientas de agentes
+
+### Enlaces de skills en Windows
+- **Fecha/Estado:** 2026-11-30 · preventiva
+- **Síntoma:** un agente no ve los skills tras clonar.
+- **Causa:** las carpetas de enlaces (`.claude/skills/`, etc.) no se versionan; los enlaces simbólicos de Git se degradan a texto plano en Windows.
+- **Solución:** ejecuta `.\tools\Sync-AgentSkills.ps1`.
+- **Prevención:** no edites skills dentro de las carpetas de los agentes; solo en `IA-Specs/skills/`.
+
+### `openspec update` crea carpetas reales en las carpetas de los agentes
+- **Fecha/Estado:** 2026-11-30 · reproducida durante la inicialización
+- **Síntoma:** el script de sincronización advierte «carpeta real» en `.agents/skills/openspec-*`.
+- **Causa:** OpenSpec 2.2.0 (herramienta `opencode`, perfil `core`) escribe sus skills en `.agents/skills/` (marca `.agents/skills/.openspec-target`). Los skills que ya son enlaces se actualizan a través del enlace (escriben en `IA-Specs/skills/`); un skill **nuevo** queda como carpeta real.
+- **Solución:** mueve la carpeta nueva a `IA-Specs/skills/` (si `mv` falla por bloqueo de Windows, copia y borra), conserva el `model`/`effort` del frontmatter de `openspec-propose` y `openspec-update-change`, y vuelve a ejecutar `tools/Sync-AgentSkills.ps1`.
+
+### `sed -i` en Git Bash convierte CRLF en LF
+- **Fecha/Estado:** 2026-11-30 · resuelta
+- **Síntoma:** `tools/Sync-AgentSkills.ps1` perdió los CRLF tras un `sed -i`.
+- **Causa:** `sed` de Git Bash reescribe el archivo con LF.
+- **Solución/Prevención:** edita `tools/Sync-AgentSkills.ps1` solo con un editor que respete UTF-8 con BOM y CRLF, o con un reemplazo binario (Python `rb`/`wb`); compruébalo con `file` (debe decir «with BOM» y «CRLF»).
+
+### Token de GitHub en el historial
+- **Fecha/Estado:** 2026-11-30 · activa (Q-10)
+- **Síntoma:** `git log --all -G'github_pat_'` encuentra un token personal en `KUtilitiesCore.GitHubUpdaterTests/AppUpdateInfoTests.cs` (commits del 2026-04-02, presentes en `origin/master`); no está en HEAD.
+- **Solución:** revocar el token en GitHub de inmediato; reescribir el historial solo si el desarrollador lo decide.
+- **Prevención:** tokens solo en variables de entorno o `.env` local (ignorado); nunca literales en pruebas.
+
+### Enlace roto en el `AGENTS.md` anterior
+- **Fecha/Estado:** 2026-11-30 · resuelta
+- **Síntoma:** el `AGENTS.md` anterior enlazaba `./openspec-tasks-mandatory-steps.md`, que vive en `docs/`.
+- **Solución:** el `AGENTS.md` nuevo cita `docs/openspec-tasks-mandatory-steps.md`.
