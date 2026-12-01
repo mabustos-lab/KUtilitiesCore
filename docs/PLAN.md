@@ -1,0 +1,39 @@
+# PLAN.md — Plan de trabajo
+
+> **Uso (agente):** léelo al iniciar sesión para saber el objetivo activo; marca `[x]` cada subtarea al verificarla y actualízalo al cerrar sesión. Lo que requiere aprobación del desarrollador va al backlog con su ADR pendiente y no se ejecuta hasta que se apruebe.
+> **Formato:** una tarea por objetivo, con subtareas verificables; los bloqueos citan la pregunta de `docs/MEMORY.md` que los causa.
+
+## Objetivo activo
+
+Inicializar el AI Harness en KUtilitiesCore (2026-11-30).
+
+- [x] Inspección del proyecto y del repositorio base (Fase 1).
+- [x] Perfil y plan de curación (Fase 2; ver `WORKLOG.md`).
+- [x] `AGENTS.md` (8 secciones, ≤ 140 líneas) y ecosistema `docs/` (Fases 3-4).
+- [x] Diagnóstico de la infraestructura de pruebas (Fase 5).
+- [x] `openspec/config.yaml` fusionado y validado (Fase 6).
+- [x] Skills, subagentes y enlaces por agente (Fase 7).
+- [x] `.gitignore` endurecido (Fase 8).
+- [x] Validación y cierre (Fase 9).
+- [ ] Revisión del desarrollador y commit (`docs(harness): ...`), cuando lo pida.
+
+## Backlog propuesto (requiere aprobación)
+
+| ID | Propuesta | Motivo | Requiere |
+| :--- | :--- | :--- | :--- |
+| P-01 | Resolver las preguntas abiertas Q-01…Q-09 de `docs/MEMORY.md` | Desbloquean estándares y limpieza | Decisión |
+| P-02 | Actualizar CI (`dotnet.yml`, `NuGet.yml`) a .NET 10, `dotnet test --solution` y disparador en `Dev-NET10` | La CI instala .NET 8 (Q-04) | Aprobación |
+| P-03 | Eliminar los 30 warnings de los proyectos de pruebas | Puerta «cero warnings» en toda la solución (Q-05) | Aprobación |
+| P-04 | Configuración de calidad compartida: `.editorconfig` y, opcionalmente, `Directory.Build.props` con `TreatWarningsAsErrors` en librerías | Hoy no hay analizadores ni formato común | ADR pendiente |
+| P-05 | Proyectos de pruebas MSTest para `DataAccess.EfCore` y `DataAccess.Http` | No tienen pruebas (`AGENTS.md` §6) | Aprobación (y, para EF Core, decidir proveedor de pruebas) |
+| P-06 | Pruebas de integración de `Dal`/`Logger` contra SQL Server real (Testcontainers o instancia local) | Hoy solo hay `DbDataReader` simulado | ADR pendiente (Testcontainers es dependencia nueva) |
+| P-07 | Automatización de UI para `Data.WPF`/`Data.Win` (p. ej. FlaUI) | Hoy el E2E es checklist manual | ADR pendiente (dependencia nueva) |
+| P-08 | Localización de `Data.WPF` con `.resx` | `docs/ia-harness-wpf.md` §2 (Q-03) | Decisión |
+| P-09 | Crear en `IA-Harness` estándares para WinForms y para código cliente de SQL Server (ADO.NET) | Capas sin estándar en el base (Q-01, Q-02) | Decisión (se hace en el repositorio base) |
+| P-10 | Archivar el change `wpf-import-wizard` | Fusionado en `Dev-NET10` (PR #126) sin archivar (Q-07) | Decisión |
+| P-11 | Evaluar herramientas de contexto y ahorro de tokens (CodeGraph, Graphify, RTK) como parte documentada del Harness | Ya se usan localmente (`.codegraph/`, `graphify-out` en `.gitignore`) pero no están documentadas | Aprobación |
+| P-12 | Revisar `docs/superpowers/` y `docs/briefs/` (Q-08) | Documentación fuera del flujo OpenSpec | Decisión |
+
+## Bloqueos
+
+- Ninguno para el flujo de trabajo normal.

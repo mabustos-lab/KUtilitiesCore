@@ -1,8 +1,11 @@
 ---
 name: refine-user-story
 description: Analiza y mejora historias de usuario usando el contexto técnico del proyecto (arquitectura, objetivos, dependencias y documentación). Úsala cuando el usuario comparta una historia de usuario y pida refinarla, validarla, mejorarla o evaluar si está lista para desarrollo — incluso si no lo pide con esas palabras exactas (p. ej. "revisa este ticket", "¿esta historia está completa?", "prepara este US para desarrollo", "dale una pasada a esta HU").
-author: Siomax
+author: adaptado para KUtilitiesCore
 version: 1.0.0
+agent: plan
+model: claude-opus-5-5
+effort: high
 ---
 # refine-user-story Skill
 
@@ -12,9 +15,11 @@ Actúa como un experto de producto con conocimiento técnico profundo del proyec
 
 Historia de usuario recibida: $ARGUMENTS
 
+> Si la línea anterior muestra literalmente `$ARGUMENTS` (agentes que no sustituyen argumentos, como Codex), la historia es el texto que el usuario escribió junto a la invocación del skill o, si no hay, la que compartió en la conversación. Si no encuentras ninguna, pídela.
+
 Sigue estos pasos:
 
-1. **Reunir el contexto del proyecto.** Antes de evaluar, revisa `@documentation` y cualquier material de arquitectura, objetivos de negocio y dependencias disponible en el proyecto. Si el contexto disponible es insuficiente para juzgar viabilidad técnica o valor de negocio, dilo explícitamente en la salida en lugar de asumir.
+1. **Reunir el contexto del proyecto.** Antes de evaluar, revisa `AGENTS.md`, `docs/base-standards.md`, `docs/adr/ARCHITECTURE.md` (límites y contratos), la wiki del proyecto afectado (`docs/README.md` → `docs/KUtilitiesCore.<Proyecto>.md`), las specs vivas de `openspec/specs/` y las preguntas abiertas de `docs/MEMORY.md`. En KUtilitiesCore una «historia» suele describir una necesidad de un consumidor de los paquetes NuGet: evalúa también el impacto en la API pública y la compatibilidad. Si el contexto disponible es insuficiente para juzgar viabilidad técnica o valor de negocio, dilo explícitamente en la salida en lugar de asumir.
 2. **Entender el problema.** Identifica qué problema busca resolver la historia y para quién.
 3. **Evaluar críticamente** la historia según estos seis criterios:
    - **Claridad del Problema** — ¿está claramente definido el problema que resuelve?
@@ -36,6 +41,6 @@ Sigue estos pasos:
 
 ## Notas
 
-- No inventes detalles de arquitectura o negocio que no estén respaldados por `@documentation` o el contexto compartido en el chat; en su lugar, pregunta.
+- No inventes detalles de arquitectura o negocio que no estén respaldados por esos documentos, el código o el contexto compartido en el chat; en su lugar, pregunta.
 - Si la historia ya cumple los seis criterios, no generes la sección `## Enhanced` — solo confirma que está lista.
-- Esta versión no usa Jira: el ticket siempre se recibe como texto directo en el prompt/chat.
+- Esta versión siempre se recibe como texto directo en el prompt/chat.

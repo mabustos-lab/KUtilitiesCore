@@ -1,131 +1,112 @@
 # AGENTS.md — KUtilitiesCore
 
-## Build & Test
+> Instrucción común y canónica para todos los agentes (OpenCode, Claude Code, Cursor, Codex). Constitución completa: `docs/base-standards.md`.
 
-The SDK is pinned by `global.json` to the 10.x band (`rollForward: latestFeature`) with the new `dotnet test` MTP experience (`"test": { "runner": "Microsoft.Testing.Platform" }`). All 8 MSTest test projects set `<EnableMSTestRunner>true</EnableMSTestRunner>`; `EventCommandBinder` uses `UseMicrosoftTestingPlatform`.
+## 1. Propósito y Stack
 
-```bash
+Suite de **librerías de clases .NET 10** publicadas como paquetes NuGet (`KUtilitiesCore.<Proyecto>`): validación, cifrado, MVVM, acceso a datos, importación/exportación, logging y actualización. Sin aplicación, sin API HTTP y sin proyecto de base de datos. Arquitectura: `docs/adr/ARCHITECTURE.md`; wiki por proyecto: `docs/README.md`.
+
+| Proyecto | Carpeta | TFM | Responsabilidad |
+|---|---|---|---|
+| `KUtilitiesCore` | `KUtilitiesCore/` | net10.0 | Validación, conversión, extensiones, telemetría |
+| `Encryption` | `KUtiitiesCore.Encryption/` (triple «i») | net10.0 | AES, Base64, DPAPI (Windows), hash |
+| `Logger` | `KUtilities.Logger/` | netstandard2.0 | Logging a archivo, SQL Server, consola |
+| `MVVM` / `MVVM.Messaging` | `KUtilitiesCore.MVVM*/` | net10.0 | Comandos, ViewModels, bus de mensajes |
+| `Data` / `Data.Wizard` | `KUtilitiesCore.Data*/` | net10.0 | CSV/Excel (ClosedXML) y orquestación del asistente |
+| `Data.Win` / `Data.WPF` | `KUtilitiesCore.Data.Win/`, `.Data.WPF/` | net10.0-windows | Asistente de importación en WinForms / WPF |
+| `DataAccess` | `KUtilitiesCore.DataAccess/` | netstandard2.1 | Abstracciones: UoW, Specification, paginación |
+| `Dal` / `DataAccess.EfCore` / `DataAccess.Http` | `KUtilitiesCore.Dal/`, `.DataAccess.*/` | net10.0 | SQL Server (ADO.NET) / EF Core 10 / REST con Polly |
+| `GitHubUpdater` | `KUtilitiesCore.GitHubUpdater/` | net10.0 | Actualización desde releases de GitHub |
+
+Pruebas: 9 proyectos `*Tests` en la raíz (MSTest 4.5.3; `MVVMTests.EventCommandBinder` usa xunit.v3). Sin base de datos en producción propia: `Dal`/`Logger` se conectan al SQL Server del consumidor.
+
+## 2. Reglas Innegociables
+
+1. **Idioma — solo inglés:** código, configuración, scripts, ramas y nombres/descripciones de pruebas. **Solo español:** comentarios y XML docs, mensajes de excepción y de log, documentación (`docs/`, README, ADR, artefactos de OpenSpec), commits y PR (asunto sin acentos). Textos de UI desde `.resx`.
+2. **Estándares de Microsoft y tipado estricto:** sin `dynamic` ni `object` como contrato; respeta el `Nullable` de cada proyecto (`disable` en `DataAccess` y `DataAccess.Http`).
+3. **Diseño:** SOLID, DRY, KISS, nombres claros; sin `InternalsVisibleTo`. A la tercera repetición de un patrón, resáltalo y propón la extracción como tarea aparte.
+4. **Pasos pequeños e incrementales:** termina y verifica un paso antes de empezar el siguiente; nada de refactorizaciones oportunistas.
+5. **TDD:** prueba que falla primero, para funcionalidades nuevas y para bugs (§6).
+6. **Git:** ramas `feature/<change>` o `fix/<change>` desde `Dev-NET10`; nunca push forzado; nunca secretos ni artefactos generados.
+7. **Commits semánticos:** `tipo(ámbito): descripcion en minusculas` (`feat`, `fix`, `build`, `docs`; ámbito = proyecto u `openspec`). Dos commits por change: `feat(<proyecto>)` y `docs(openspec): archivar cambio <nombre> y sincronizar specs`. PR con `gh` contra `Dev-NET10`.
+8. **Spec Driven Development con OpenSpec** y **rebanada vertical** como unidad de entrega (`docs/base-standards.md` §6).
+9. **Cuestiona las suposiciones:** marca lo inferido como **SUPUESTO**; ante huecos o contradicciones, detente y pregunta.
+10. **Reutiliza antes de construir:** `docs/reuse-first.md`. Dependencias nuevas solo con aprobación.
+11. Detalle y jerarquía de fuentes: `docs/base-standards.md`. Reglas exclusivas de Claude Code: `.claude/rules/`.
+
+## 3. Comandos Operativos y Verificación
+
+```powershell
 dotnet build KUtilitiesCore.sln
 dotnet test --solution KUtilitiesCore.sln
+dotnet test --project KUtilitiesCore.DataAccessTests
+dotnet test --project KUtilitiesCore.DataAccessTests --filter "FullyQualifiedName~WithResultDelegate_RecordStruct_MapsCorrectly"
+.\tools\Sync-AgentSkills.ps1          # tras clonar o al cambiar IA-Specs/skills
 ```
 
-Run a single test project:
-```bash
-dotnet test KUtilitiesCore.DataAccessTests
-```
+- SDK fijado por `global.json` (10.0.401, `latestFeature`, runner Microsoft.Testing.Platform): usa `--solution`/`--project`.
+- No hay linter, formateador ni analizadores: la puerta es **compilar sin warnings** (hoy hay 30 preexistentes en proyectos de pruebas; no agregues más).
+- Detalle, publicación y entorno: `docs/development_guide.md`.
 
-Run a single test by name:
-```bash
-dotnet test KUtilitiesCore.DataAccessTests --filter "FullyQualifiedName~WithResultDelegate_RecordStruct_MapsCorrectly"
-```
+## 4. Límites Arquitectónicos
 
-Note: under the .NET 10 SDK, VSTest mode of `dotnet test` no longer supports Microsoft.Testing.Platform v2 — use the `--solution` syntax above (aka.ms/dotnet-test-mtp-error).
+| Capa | Puede depender de |
+|---|---|
+| `DataAccess` (abstracciones) | — (ninguno) |
+| `Dal`, `DataAccess.EfCore`, `DataAccess.Http` | `DataAccess` (+ `Dal`: `KUtilitiesCore`, `Encryption`, `Logger`); nunca entre sí |
+| `Data` → `Data.Wizard` | `KUtilitiesCore` / `Data`; sin WinForms ni WPF |
+| `Data.Win`, `Data.WPF` | `Data`, `Data.Wizard` (+ `Data.WPF`: `MVVM`); `Data.WPF` sin Windows Forms |
+| `KUtilitiesCore`, `MVVM`, `GitHubUpdater` | `Encryption` / `KUtilitiesCore` según `docs/adr/ARCHITECTURE.md` §3 |
 
-No lint, formatter, or typecheck commands exist. Build warnings = the verification gate.
+- Contratos de comportamiento vigentes (Dal, UoW, hooks, importación): `docs/adr/ARCHITECTURE.md` §4. Un cambio en `DataAccess` afecta a tres implementaciones y a consumidores externos.
+- **Archivos protegidos:** `global.json`, `*.csproj` (versiones de paquetes), `.github/workflows/`, `openspec/specs/` (solo vía archive/sync), `docs/adr/ARCHITECTURE.md` (solo con ADR).
+- **Skills:** fuente única `IA-Specs/skills/<skill>/SKILL.md`; las carpetas `.opencode/skills/`, `.claude/skills/`, `.cursor/skills/` y `.agents/skills/` solo contienen enlaces generados (no se editan ni versionan). Subagentes: `IA-Specs/agents/` (Claude Code y Cursor), con sus pares `IA-Specs/agents-opencode/` e `IA-Specs/agents-codex/`: al editar uno se actualizan los otros. Cuando una petición coincide con un skill, carga su `SKILL.md` (y los archivos que cite) antes de continuar; al crear, renombrar o borrar un skill, ejecuta `tools/Sync-AgentSkills.ps1`.
+- **Secretos:** nunca en el repositorio; tokens de pruebas en variables de entorno o `.env` local (ignorado). Configuración de los consumidores: fuera de este repositorio.
 
-## Project Map
+## 5. Reglas Estrictas para la Base de Datos
 
-Core libraries (net10.0 unless noted; net48/net8.0 support was removed in the .NET 10 jump):
+No aplica: el proyecto no tiene objetos de base de datos (sin `.sqlproj` ni scripts `.sql`). `Dal`, `Logger` y `DataAccess.EfCore` son **clientes** de SQL Server; su código cliente sigue los contratos de `docs/adr/ARCHITECTURE.md` §4 (estándar propio pendiente: Q-01 en `docs/MEMORY.md`).
 
-| Project | Dir | TFMs | Role |
-|---|---|---|---|
-| KUtilitiesCore | `KUtilitiesCore/` | net10.0 | Base utilities (validation, LINQ ext, telemetry) |
-| KUtilitiesCore.Encryption | `KUtiitiesCore.Encryption/` | net10.0 | AES, Base64, DPAPI crypto (DPAPI requires Windows) |
-| KUtilitiesCore.MVVM | `KUtilitiesCore.MVVM/` | net10.0 | RelayCommands, ViewModel helpers |
-| KUtilitiesCore.MVVM.Messaging | `KUtilitiesCore.MVVM.Messaging/` | net10.0 | Decoupled messaging |
-| KUtilitiesCore.Data | `KUtilitiesCore.Data/` | net10.0 | CSV/Excel import-export (ClosedXML) |
-| KUtilitiesCore.Data.Win | `KUtilitiesCore.Data.Win/` | **net10.0-windows** | WinForms UI components |
-| KUtilitiesCore.Data.Wizard | `KUtilitiesCore.Data.Wizard/` | net10.0 | Shared, UI-agnostic import-wizard orchestration (`ImportWizardController`) |
-| KUtilitiesCore.Data.WPF | `KUtilitiesCore.Data.WPF/` | **net10.0-windows** | WPF import-wizard UI (UseWPF, no Windows Forms) |
-| KUtilitiesCore.DataAccess | `KUtilitiesCore.DataAccess/` | **netstandard2.1** | Abstract interfaces (UoW, Specification, Paging) |
-| KUtilitiesCore.Dal | `KUtilitiesCore.Dal/` | net10.0 | SQL Server DAL (DaoContext, DataReaderConverter, BulkInsert) |
-| KUtilitiesCore.DataAccess.EfCore | `KUtilitiesCore.DataAccess.EfCore/` | net10.0 | EF Core 10 implementation of DataAccess |
-| KUtilitiesCore.DataAccess.Http | `KUtilitiesCore.DataAccess.Http/` | net10.0 | HTTP API data access (Polly resilience) |
-| KUtilitiesCore.Logger | `KUtilities.Logger/` | **netstandard2.0** | Logging (file, SQL, console providers) |
-| KUtilitiesCore.GitHubUpdater | `KUtilitiesCore.GitHubUpdater/` | net10.0 | GitHub API auto-updater |
+## 6. Estrategia de Testing
 
-Dependency chain (simplified): `DataAccess` (abstractions) → `Dal` (SQL Server impl), `EfCore`, `Http`. `Encryption` → `Core` → `MVVM` → `MVVM.Messaging`. `Core` + `Logger` → `Dal`. `Data` → `Data.Wizard` (shared wizard orchestration) → `Data.Win` + `Data.WPF`; `Data.WPF` also references `MVVM`.
+| Capa | Unitaria | Integración | E2E | Rendimiento / smoke |
+|---|---|---|---|---|
+| `KUtilitiesCore`, `Encryption`, `Logger`, `GitHubUpdater` | Existe (MSTest) | `GitHubUpdaterTests` llama a GitHub real (requiere `GITHUB_TOKEN`) | No aplica | No existe |
+| `DataAccess`, `Dal` | Existe (MSTest + Moq; `DbDataReader` simulado) | No existe contra SQL Server real (propuesta en `docs/PLAN.md`) | No aplica | No existe |
+| `DataAccess.EfCore`, `DataAccess.Http` | **No existe** (ningún proyecto de pruebas los referencia; propuesta en `docs/PLAN.md`) | No existe | No aplica | No existe |
+| `MVVM`, `MVVM.Messaging` | Existe (MSTest; `EventCommandBinder` con xunit.v3) | — | No aplica | No existe |
+| `Data`, `Data.Wizard` | Existe (`DataTests`) | Archivos CSV/Excel de prueba | No aplica | No existe |
+| `Data.Win`, `Data.WPF` | Existe (`Data.WinTests`, `Data.WPFTests`, Windows) | — | **Checklist manual** que redacta el agente y ejecuta el desarrollador | No existe |
 
-## Development Approach
+- TDD obligatorio en todas las capas con infraestructura; el primer change que toque `DataAccess.EfCore` o `DataAccess.Http` crea antes su proyecto de pruebas MSTest (primera tarea). Marco: MSTest; dobles con Moq o manuales (ADR-002). Sin `InternalsVisibleTo`.
+- Nunca se sustituye SQL Server por SQLite ni proveedores en memoria para probar comportamiento de `Dal`.
+- Cubre casos límite: concurrencia, rutas de error, colecciones vacías y grandes volúmenes. Trampas de simulación: `docs/PITFALLS.md`.
 
-- **SOLID first**: Apply SOLID principles for extensibility and maintainability. New features should fit existing abstraction layers (e.g. `DataAccess` interfaces → `Dal`/`EfCore`/`Http` implementations).
-- **Specify before coding**: Define the intent and interface contract before implementing. Document key decisions and rejected alternatives in XML doc comments or commit messages.
-- **TDD**: Write tests before implementation code. Validate edge cases — concurrency, error paths, empty/large data sets.
-- **Small, reusable modules**: Prefer small focused types over monolithic classes. Follow existing patterns (e.g. `IMappingStrategy` strategy pattern, `DataReaderConverter` fluent builder).
-- **Type safety** → All code must be fully typed.
-- **Gradual changes** → Opt for incremental changes rather than major refactorings.
-- **Questioning assumptions** → Always check implicit inferences.
-- **Pattern detection** → Identify and highlight repeated code.
+## 7. Protocolo del Ecosistema `docs/`
 
-## Conventions
+- **Al iniciar sesión:** lee `docs/MEMORY.md`, `docs/PLAN.md` y `docs/PITFALLS.md`.
+- **Al cerrar sesión:** agrega una entrada a `docs/WORKLOG.md` y actualiza `docs/PLAN.md`.
 
-- **Language**: Code documentation and XML doc comments are in **Spanish**.
-- **Nullable**: All library projects use `Nullable enable` (Dal and Data were flipped in the `eliminate-build-warnings` change) except `KUtilitiesCore.DataAccess` and `KUtilitiesCore.DataAccess.Http`, which keep `Nullable disable` (oblivious contracts, netstandard2.1; their warnings were docs-only/zero). Test projects are mixed. Match the existing project setting.
-- **No `InternalsVisibleTo`**: Internal types in `Dal` (e.g. `IMappingStrategy`) are consumed via `DaoContext.ExecuteReaderCore` which is public. Tests cannot reference internals directly.
-- **NuGet packages**: All use `GenerateDocumentationFile=True`. No `Directory.Build.props` or `Directory.Packages.props` — each `.csproj` manages its own package versions.
-- **Encryption project dir typo**: The Encryption project folder is `KUtiitiesCore.Encryption` (triple 'i'). All references must use this exact path.
-- **XML doc comments**: Explain *purpose* and *why*, not *what* the code does. Include usage examples for public APIs (`<example>` tag) when the usage pattern is non-obvious.
-- **Naming**: Variables, functions and classes in English, following Microsoft standards. Interface prefix `I`, `PascalCase` for public members, `_camelCase` for private fields.
-- Ensure compliance with the **SOLID** principles and good engineering practice.
+| Archivo | Cuándo leer | Cuándo actualizar |
+|---|---|---|
+| `docs/base-standards.md` | Siempre antes de codificar | Solo por decisión del desarrollador |
+| `docs/adr/ARCHITECTURE.md` | Antes de tocar límites o contratos | Proyecto/dependencia nueva, contrato nuevo, ADR |
+| `docs/development_guide.md` | Antes de compilar, probar o publicar | Cambia un comando o requisito |
+| `docs/documentation-standards.md` | Antes de documentar | Cambia una convención de docs |
+| `docs/reuse-first.md` | Antes de escribir código nuevo | Hallazgo de reutilización duradero |
+| `docs/ia-harness-wpf.md` | Antes de tocar `Data.WPF` | Decisión del desarrollador |
+| `docs/openspec-tasks-mandatory-steps.md` | Al crear o editar `tasks.md` | Decisión del desarrollador |
+| `openspec/config.yaml` | Al proponer o aplicar un change | Cambian reglas del flujo |
+| `docs/README.md` + `docs/KUtilitiesCore.*.md` | Para entender un proyecto | API pública nueva o modificada |
+| `docs/MEMORY.md` / `PLAN.md` / `PITFALLS.md` / `WORKLOG.md` | Al iniciar sesión | Decisiones, tareas, trampas, cierre |
 
-## Commits & Pull Requests
+## 8. Definición de Terminado (DoD)
 
-Commit and PR text is in **Spanish, without accents in subjects** (see git history: `importacion`, `anadir`). Style is Conventional-Commit-like with optional scope.
-
-- **Subject**: `type(scope): descripcion imperativa en minusculas` — types in use: `feat`, `fix`, `build`, `docs`; the scope is the affected project (`KUtilitiesCore.Dal`, `KUtilitiesCore.Data`, `KUtilitiesCore.Data.Win`, ...) or `openspec` for spec/archive bookkeeping.
-- **Body** (when the change warrants it): Spanish bullet list explaining what and why — areas touched, new behavior, key decisions; close with test results (suites run, counts, pre-existing failures) and documentation impact. Name the OpenSpec change when one exists.
-- **Per-change pattern**: two commits — first a `feat(<scope>)` commit with implementation + tests + `AGENTS.md` updates, then `docs(openspec): archivar cambio <name> y sincronizar specs` carrying the archived change folder and the synced main spec(s). Do not mix code and openspec bookkeeping in the same commit.
-- **PR**: created with GitHub CLI (`gh`), base = the integration branch (`Dev-NET10`), title `type: descripcion (<change-name>)` (e.g. `feat: transacciones explicitas en el Unit of Work de Dal (dal-explicit-transactions)`), body in Spanish with sections: Resumen (change + archive/spec paths), contract/behavior detail, Pruebas (suites + counts + pre-existing failures), Documentacion.
-- Never commit secrets, `.env`, or generated artifacts; do not force-push.
-
-## Testing
-
-- **Framework**: MSTest 4.4.1 (Microsoft.NET.Test.Sdk 18.10.1) everywhere except `KUtilitiesCore.MVVMTests.EventCommandBinder` which uses xunit.v3 4.0.1 with Microsoft.Testing.Platform 2.4.1.
-- **Mocking**: Moq 4.20.72 (only in `KUtilitiesCore.DataAccessTests`).
-- **No .editorconfig or analyzer rules** — no enforced style beyond compiler warnings.
-- **Edge cases to cover**: concurrency, error/exception paths, empty collections, large data sets.
-
-### Dal/DataAccess testing gotchas
-
-- `DaoContext` requires a real `SecureConnectionBuilder` even with a mocked `DbDataReader`. Tests use `localhost` + `IntegratedSecurity=true`. No actual SQL Server connection is made when passing `dbDataReader` to `ExecuteReaderCore`.
-- Mocking `DbDataReader` for multi-result-set scenarios requires `CallBase = true`, `Read()` must return `false` after finite rows (infinite loop otherwise), and `NextResult()` must return `false` after the last result set.
-- Mock may throw `ObjectDisposedException` on Dispose — handle via try/catch with `Assert.Inconclusive`.
-- `KUtilitiesCore.GitHubUpdaterTests` targets **net10.0** and uses `DotNetEnv` for env loading. `GitHubUpdateServiceTest` calls the live GitHub API and fails with 401 Unauthorized without a valid `GITHUB_TOKEN` in the environment — pre-existing, not a regression.
-- `KUtilitiesCore.Data.WinTests` targets **net10.0-windows** (WinForms required).
-
-## Architecture notes
-
-- `IMappingStrategy.Map(DataTable)` is internal to `KUtilitiesCore.Dal`. Strategy implementations: `ObjectMappingStrategy<TResult>` (reflection, requires `class, new()`), `DelegateMappingStrategy<TResult>` (delegate, no constraints), `DataTableMappingStrategy` (raw DataTable).
-- `IReaderResultSet.GetResult<TResult>()` has `where TResult : class, new()` constraint. `GetResultUnsafe<TResult>()` has no constraints — use for structs/records without parameterless ctor.
-- `DataReaderConverter` is a fluent builder: `.Create().WithResult<T>().WithResult<T>(mapper).WithDefaultDataTable()`.
-- `KUtilitiesCore.DataAccess` is the abstraction layer (netstandard2.1). Concrete implementations (`Dal`, `EfCore`, `Http`) are separate projects targeting net10.0.
-- Offline `SPHelper/` and `Paging/` folders in `Dal`/`DataAccess` are excluded from compile (`<Compile Remove>`).
-
-### Dal OnConnectionOpened hook contracts (dal-onconnectionopened-reentrancy)
-
-- `DaoContext` publishes the open connection to the volatile field `_openedConnection` **before** invoking the hooks, so `Connection` is safe to read from inside `OnConnectionOpened`/`OnConnectionOpenedAsync` (handlers calling `SetSessionContextAsync` re-enter via the field, not the Lazy factory — no `ValueFactory...` re-entrancy error).
-- Factory order in `CreateConnection()`: `CreateConnectionCore()` (create + open, no hooks, no publish) → publish `_openedConnection` → `EnableSqlLogging` → sync hook → async hook (`.GetAwaiter().GetResult()`, sync-over-async). Hooks fire **exactly once per logical connection**, and concurrent first accesses all block on the Lazy until the hooks complete, then share the same instance.
-- `DatabaseExists()` probes via `CreateConnectionCore()` — the probe does **not** fire hooks and does not materialize the logical connection.
-- Fail-closed: if any hook (or `EnableSqlLogging`) throws, the opened connection is disposed, `_openedConnection` is nulled and the error is wrapped in `DataAccessException`; the Lazy (`ExecutionAndPublication`) caches it, so every later access re-throws the **same** cached exception — the consumer must create a new context. `Dispose()` also nulls `_openedConnection`.
-- `OnConnectionOpenedAsync` (`Func<ISqlExecutorContext, Task>?`) is invoked after the sync hook and blocks materialization until completion; handlers must use `ConfigureAwait(false)` internally to avoid SynchronizationContext deadlocks. New interface member on `ISqlExecutorContext` — breaking for external implementers (only `DaoContext` implements it in-repo).
-
-### Dal UnitOfWork transaction contracts (dal-explicit-transactions)
-
-- The Dal UoW **never opens implicit transactions**: `DaoUowContext.Transaction` is a passive getter that returns only the transaction explicitly registered in the UoW (null otherwise), with a vitality check (D4) that nulls the reference if the consumer finished the tx outside the UoW (Commit/Rollback/Dispose).
-- `DaoUnitOfWork.BeginTransaction(IsolationLevel isolationLevel = IsolationLevel.ReadCommitted)` is the explicit entry point: it delegates to `IDaoContext.BeginTransaction` (whose own default remains `Snapshot` — BulkOperationsService fallback depends on it) and registers the returned tx in the UoW so adopters see it. Note `IDaoContext.BeginTransaction` called directly on the context does NOT register in the UoW.
-- Contract: `SaveChanges` returns 1 only when a live registered tx exists (commits + clears it), else returns 0 silently (autocommit); `Rollback` reverts a live registered tx and leaves the UoW without one, silent no-op otherwise. Consumers enlist per-op via the optional `ITransaction?` parameter on `IDaoContext`/`ISqlExecutorContext` execute methods; a foreign tx (different connection) throws `DataAccessException` before executing.
-- `TransactionBase` Dispose without prior Commit triggers rollback (dispose→rollback semantics documented in `ITransaction`), so `using` blocks without `Commit()` revert automatically.
-- `DaoUnitOfWork.SaveChangesAsync` is the async facade of `SaveChanges`: without a registered tx it completes synchronously (`Task.FromResult(0)`, no thread pool hop); with a live registered tx it offloads the blocking commit to the thread pool (documented sync-over-async — `ITransaction` has no async commit; CancellationToken/`CommitAsync` on the abstractions were evaluated and rejected).
-
-### ImportWizard / ImportManager contracts (importwizard-etl-improvements)
-
-- `ImportManager.ReadData(DataTable)` **adopts** the caller's table: no clone. The caller keeps ownership (disposes it); the manager paints validation errors (`SetColumnError`) directly on that table and never disposes it. `ValidateDataTypes()` returns `false` for zero-row tables, coherent with `ValidationErrors.IsValid`.
-- `ImportManager.CreateResultTable()` returns a **typed, caller-owned** projection (columns typed by `TargetType`, no `_RowIndex`/`_IsValid` control columns); `DataSource` stays all-string for UI error painting.
-- `ImportWizardForm.ResultData` is a typed projection built via `CreateResultTable()` and disposed by the wizard — safe for the consumer to read after the form is disposed. `ValidationFailure.PropertyName` carries the field's `FieldName`; the wizard's errors grid resolves `DisplayName` for display.
-- The wizard preview binds a `DataView` over the loaded table with a `_HasError` column (row filter `[_HasError] = true`); pending grid edits must be committed via `CurrencyManager.EndCurrentEdit()` before validation (`CommitPendingGridEdit`).
-- WinForms test seams follow the project pattern: `[EditorBrowsable(EditorBrowsableState.Never)]` hook methods on config controls + `TestableImportWizardForm` subclass in `KUtilitiesCore.Data.WinTests` (no `InternalsVisibleTo`).
-
-## Specific rules
-For detailed rules and guidelines specific to the various areas of the project, see:
-
-- [OpenSpec Tasks Mandatory Steps](./openspec-tasks-mandatory-steps.md) - Checklist and mandatory implementation guidelines for creating or updating OpenSpec `tasks.md` files
+- [ ] `dotnet build KUtilitiesCore.sln` sin errores ni warnings nuevos.
+- [ ] Pruebas del módulo en verde (`dotnet test --project ...`) y suite completa sin regresiones (la falla 401 de `GitHubUpdaterTests` es preexistente).
+- [ ] Contratos vivos actualizados: specs de OpenSpec, `docs/adr/ARCHITECTURE.md` §4 y wiki del proyecto.
+- [ ] XML docs en español en todo miembro público nuevo o modificado.
+- [ ] Checklist manual de UI registrado si el change toca `Data.Win` o `Data.WPF`.
+- [ ] `docs/WORKLOG.md` y, si aplica, `docs/PITFALLS.md` actualizados.
+- [ ] Si el cambio toca `IA-Specs/skills/`: `tools/Sync-AgentSkills.ps1` sin advertencias ni pendientes.
+- [ ] Cambio limitado al paso actual, con commit semántico.

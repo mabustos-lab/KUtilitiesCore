@@ -365,3 +365,53 @@ FodyWeavers.xsd
 /.opencode
 /graphify-out
 /.codegraph/daemon.pid
+
+# ---------------------------------------------------------------------------
+# AI Harness - KUtilitiesCore (2026-11-30)
+# ---------------------------------------------------------------------------
+
+# Secretos y configuracion local
+.env
+.env.*
+!.env.example
+**/secrets.json
+**/*.local.*
+**/*.Local.*
+!**/*.local.example.*
+!**/*.Local.example.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.snk
+
+# Salidas
+out/
+
+# Claude Code: archivos locales (tambien cubiertos por el patron generico)
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Enlaces generados por tools/Sync-AgentSkills.ps1 (las fuentes en IA-Specs/ si se versionan)
+.opencode/skills/
+.claude/skills/
+.cursor/skills/
+.agents/skills/
+.opencode/agents
+.claude/agents
+.cursor/agents
+.codex/agents
+
+# Archivos de trabajo de los subagentes
+.agents/doc/
+.agents/sessions/
+
+# Worktrees del skill using-git-worktrees
+.worktrees/
+
+# Obsidian y sistema operativo
+**/.obsidian/workspace*.json
+.trash/
+.DS_Store
+Thumbs.db
