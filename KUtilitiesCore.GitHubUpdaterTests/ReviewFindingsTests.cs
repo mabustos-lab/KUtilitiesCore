@@ -86,6 +86,20 @@ namespace KUtilitiesCore.GitHubUpdaterTests
         }
 
         [TestMethod]
+        public async Task CorrectChecksum_ReplacesPreviousInstaller()
+        {
+            using var dir = new TempDirectory();
+            Directory.CreateDirectory(dir.Path);
+            string destination = dir.Combine("Setup.msi");
+            File.WriteAllText(destination, "instalador-anterior");
+
+            await CreateManager(InstallerHash).DownloadReleaseAssetAsync(CreateRelease(), destination);
+
+            CollectionAssert.AreEqual(Installer, File.ReadAllBytes(destination));
+            Assert.HasCount(1, Directory.GetFiles(dir.Path));
+        }
+
+        [TestMethod]
         public async Task CanceledAtLastProgress_LeavesNothingBehind_AndEmitsFailed()
         {
             using var dir = new TempDirectory();

@@ -123,7 +123,7 @@ Con `GitHubUpdateOptions.RequireChecksum = true`, `DownloadReleaseAssetAsync` DE
 - **THEN** no se solicita `SHA256SUMS.txt`
 
 ### Requirement: Entrega solo de archivos verificados
-Con `RequireChecksum = true`, `DownloadReleaseAssetAsync` DEBE (MUST) descargar a un archivo temporal de la misma carpeta, verificarlo y solo entonces moverlo a la ruta de destino y emitir `Downloaded`. Ante cualquier falla o cancelación DEBE (MUST) borrar el temporal, emitir `Failed`, no emitir `Downloaded` y NO DEBE (MUST NOT) crear ni modificar el archivo de destino.
+Con `RequireChecksum = true`, `DownloadReleaseAssetAsync` DEBE (MUST) descargar a un archivo temporal de la misma carpeta, verificarlo y solo entonces moverlo a la ruta de destino y emitir `Downloaded`. Ante cualquier falla o cancelación entre los eventos `Wait` y `Downloaded` DEBE (MUST) borrar el temporal, emitir `Failed`, no emitir `Downloaded` y NO DEBE (MUST NOT) crear ni modificar el archivo de destino. Las fallas previas a la descarga del instalador (falta `SHA256SUMS.txt`, el asset no está listado o no se pueden leer las sumas) lanzan sin emitir eventos.
 
 #### Scenario: Downloaded significa verificado
 - **GIVEN** una suma correcta

@@ -41,6 +41,11 @@ namespace KUtilitiesCore.GitHubUpdater.Interface
         /// <summary>
         /// Descarga el asset de la release que coincide con <c>AssetPattern</c> y aplica la verificación de integridad configurada.
         /// </summary>
+        /// <remarks>
+        /// Con <c>RequireChecksum</c>, la descarga va a un archivo temporal y solo tras verificar se mueve al destino y se
+        /// emite <c>Downloaded</c>: ese evento implica un archivo verificado, y un archivo previo se conserva si algo falla.
+        /// Las fallas anteriores a la descarga (sumas ausentes o ilegibles) lanzan sin emitir eventos de progreso.
+        /// </remarks>
         /// <param name="release">Release de la que se descarga.</param>
         /// <param name="destinationPath">Ruta local del archivo; se sobrescribe.</param>
         /// <param name="cancellationToken">Token de cancelación.</param>

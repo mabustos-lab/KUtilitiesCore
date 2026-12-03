@@ -127,7 +127,7 @@ public sealed class EncryptedFileTokenProvider : IGitHubTokenProvider
 - **Sin manejador:** las APIs nuevas crean un `SocketsHttpHandler { AllowAutoRedirect = false }` por operación y lo liberan al terminar. Un `HttpClientHandler` o `SocketsHttpHandler` inyectado con `AllowAutoRedirect = true`, directamente o al final de una cadena de `DelegatingHandler`, produce `ArgumentException`.
 - **Token:** se pide **una vez por operación**, antes de la primera solicitud. Se guarda en una variable local y solo viaja en el encabezado de esa primera solicitud. Con verificación de integridad, leer `SHA256SUMS.txt` y descargar el instalador son dos operaciones, y cada una consulta al proveedor.
 - **Archivos:**
-  - El descargador crea el destino con `FileMode.Create` y lo borra ante cualquier fallo o cancelación de la ruta nueva.
+  - Sin integridad, el descargador crea el destino con `FileMode.Create` y lo borra ante cualquier fallo o cancelación de la ruta nueva. Con integridad, escribe en un temporal de la misma carpeta y el destino no se toca hasta verificar (D8).
   - `SHA256SUMS.txt` se lee en memoria (máximo 1 MB; si lo supera, `InvalidResponse`) con un método `internal` que no emite progreso.
   - `EncryptedFileTokenProvider.SetToken` escribe un archivo temporal en la misma carpeta y luego hace `File.Move(..., overwrite: true)`.
 - **Hilos:**
@@ -138,9 +138,10 @@ public sealed class EncryptedFileTokenProvider : IGitHubTokenProvider
   1. Validar los argumentos.
   2. Elegir el asset, excluyendo `SHA256SUMS.txt`.
   3. Si `RequireChecksum`: leer y analizar `SHA256SUMS.txt` y exigir la línea del asset **antes** de descargar el instalador.
-  4. Descargar por la API.
-  5. Calcular el SHA-256 y comparar. Si no coincide: borrar el archivo, emitir `Failed` y lanzar.
+  4. Descargar por la API (a un temporal si hay verificación).
+  5. Con verificación: calcular el SHA-256 del temporal y comparar. Si no coincide: borrar el temporal, emitir `Failed` y lanzar. Si coincide: mover al destino y emitir `Downloaded`.
   6. Devolver el asset.
+  - Las fallas de los pasos 1 a 3 lanzan sin emitir eventos de progreso (P-13).
 
 ### Precisiones posteriores al apply (2026-12-03)
 
