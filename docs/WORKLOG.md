@@ -3,6 +3,24 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-03 — Resolución de las preguntas abiertas
+
+- **Rama:** `feature/resolve-open-questions` (desde `Dev-NET10`).
+
+### Cambios
+
+- Resueltas Q-01, Q-02, Q-03, Q-05, Q-06, Q-07, Q-08, Q-11 y Q-12 (detalle en `MEMORY.md`).
+- `wpf-import-wizard` archivado con specs sincronizadas y checklist manual de UI aprobado.
+- `docs/superpowers/` movido a `docs/archive/`; nueva guía `docs/ia-harness-winforms.md` (copia genérica en `IA-Harness`, sin commit).
+
+### Pruebas ejecutadas / no ejecutadas
+
+- Suite: 475 pruebas, 470 correctas, 5 omitidas (tras archivar `wpf-import-wizard`; solo cambió documentación). Checklist de UI ejecutado por el desarrollador.
+
+### Pendientes
+
+- Aprobados sin ejecutar: `P-03` (warnings), `P-08` (`.resx` de `Data.WPF`), `P-14` (estándar SQL cliente). Además, publicar `v3.0.0`.
+
 ## 2026-12-03 — Archivado de `github-updater-private-releases`
 
 - Revisión adversarial aprobada sobre `25bb8d7`. Change archivado en `openspec/changes/archive/2026-12-03-github-updater-private-releases` y specs sincronizadas (`encryption-dpapi`, `github-asset-download`, `github-release-discovery`, `github-updater-credentials`); `ARCHITECTURE.md` §4.5 al día.
