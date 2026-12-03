@@ -65,7 +65,7 @@ dotnet test --project KUtilitiesCore.DataAccessTests --filter "FullyQualifiedNam
 
 ## 5. Reglas Estrictas para la Base de Datos
 
-No aplica: el proyecto no tiene objetos de base de datos (sin `.sqlproj` ni scripts `.sql`). `Dal`, `Logger` y `DataAccess.EfCore` son **clientes** de SQL Server; su código cliente sigue los contratos de `docs/adr/ARCHITECTURE.md` §4 (estándar propio aprobado y pendiente de redactar: `P-14` en `docs/PLAN.md`).
+No aplica: el proyecto no tiene objetos de base de datos (sin `.sqlproj` ni scripts `.sql`). `Dal`, `Logger` y `DataAccess.EfCore` son **clientes** de SQL Server; su código cliente sigue los contratos de `docs/adr/ARCHITECTURE.md` §4 y el estándar `docs/sql-client-standards.md` (parámetros, conexión, transacciones, errores, carga masiva, asincronía y qué no se registra).
 
 ## 6. Estrategia de Testing
 
@@ -96,6 +96,7 @@ No aplica: el proyecto no tiene objetos de base de datos (sin `.sqlproj` ni scri
 | `docs/reuse-first.md` | Antes de escribir código nuevo | Hallazgo de reutilización duradero |
 | `docs/ia-harness-wpf.md` | Antes de tocar `Data.WPF` | Decisión del desarrollador |
 | `docs/ia-harness-winforms.md` | Antes de tocar `Data.Win` | Decisión del desarrollador |
+| `docs/sql-client-standards.md` | Antes de tocar código cliente de SQL Server | Decisión del desarrollador |
 | `docs/openspec-tasks-mandatory-steps.md` | Al crear o editar `tasks.md` | Decisión del desarrollador |
 | `openspec/config.yaml` | Al proponer o aplicar un change | Cambian reglas del flujo |
 | `docs/README.md` + `docs/KUtilitiesCore.*.md` | Para entender un proyecto | API pública nueva o modificada |

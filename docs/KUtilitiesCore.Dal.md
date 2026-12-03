@@ -138,7 +138,12 @@ public static class Ejemplo4
         var config = new BulkOperationsConfig("dbo.Persona") { BatchSize = 500 };
         config.ColumnMappings["Id"] = "Id";
         config.ColumnMappings["Nombre"] = "Nombre";
-        new BulkOperationsService(config).BulkInsert(filas, dao);
+
+        // Pasa siempre una transacción externa y confírmala: sin ella, el servicio
+        // abre una transacción local que no confirma (sql-client-standards.md §5 y §9).
+        using ITransaction tx = dao.BeginTransaction(System.Data.IsolationLevel.ReadCommitted);
+        new BulkOperationsService(config).BulkInsert(filas, dao, tx);
+        tx.Commit();
     }
 }
 ```
@@ -287,6 +292,10 @@ Acoplamientos notables: `DaoContext` usa `ILogger<DaoContext>` e `IMetrics` (Log
 - No referenciar `Paging` ni `SPHelper` de este proyecto: están fuera de la compilación.
 - No asumir que `SaveChanges()` confirma sin una transacción registrada con `BeginTransaction`.
 - No usar `GetResultUnsafe<TResult>` si el resultado no se mapeó con el delegado de `WithResult`: lanza `InvalidCastException` (`Helpers/ReaderResultSet.cs`).
+- No llamar a `BulkOperationsService` sin transacción externa: la transacción local que abre no se confirma (`BulkInsert/BulkOperationsService.cs`).
+- No pasar `null` como valor de parámetro (usar `DBNull.Value`) ni cadenas de más de 500 caracteres sin indicar el tamaño: se truncan en silencio (`DaoParameterCollection.cs`).
+
+El código cliente nuevo o modificado sigue [`sql-client-standards.md`](sql-client-standards.md).
 
 ### Puntos de extensión
 

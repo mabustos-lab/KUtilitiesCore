@@ -76,5 +76,5 @@ Ante un conflicto, prevalece en este orden:
 1. Seguridad (secretos, datos de usuarios, cambios destructivos).
 2. Diseño y specs aprobadas (`openspec/specs/`, changes aprobados, ADR).
 3. `AGENTS.md` y esta constitución.
-4. Guías de dominio (`docs/ia-harness-wpf.md`, `docs/reuse-first.md`, `docs/openspec-tasks-mandatory-steps.md`, `docs/development_guide.md`).
+4. Guías de dominio (`docs/ia-harness-wpf.md`, `docs/ia-harness-winforms.md`, `docs/sql-client-standards.md`, `docs/reuse-first.md`, `docs/openspec-tasks-mandatory-steps.md`, `docs/development_guide.md`).
 5. Contratos vivos (`docs/adr/ARCHITECTURE.md` §4, wiki `docs/KUtilitiesCore.*.md`).
