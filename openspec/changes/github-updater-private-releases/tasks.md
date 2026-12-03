@@ -238,7 +238,7 @@
 
 ## 16. CI en .NET 10 y plantilla de variables (petición posterior al apply, 2026-12-03)
 
-- [ ] 16.1 `dotnet.yml` y `NuGet.yml` instalan el SDK de `global.json` (.NET 10); `dotnet.yml` usa `--solution` y se dispara también en `Dev-NET10`. Verificar en local en `Release` y con el CI del PR en verde
+- [x] 16.1 `dotnet.yml` y `NuGet.yml` instalan el SDK de `global.json` (.NET 10); `dotnet.yml` usa `--solution` y se dispara también en `Dev-NET10`. Verificar en local en `Release` y con el CI del PR en verde
 - [x] 16.2 Versionar `KUtilitiesCore.GitHubUpdaterTests/.env.example` sin valores secretos y documentarlo en `docs/development_guide.md`
 - [x] 16.3 Corregir `EncryptedFileTokenProvider`: `SetToken` fallaba con `UnauthorizedAccessException` ante lecturas continuas (hallado al probar en `Release`). Prueba que falla primero y bloqueo por archivo
 
