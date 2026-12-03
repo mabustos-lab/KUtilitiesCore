@@ -7,10 +7,10 @@ Define el contrato de frameworks objetivo (TFM) de la solución KUtilitiesCore: 
 ## Requirements
 
 ### Requirement: Matriz de frameworks objetivo de la solución
-Todos los proyectos de la solución DEBERÁN (SHALL) declarar exclusivamente los siguientes TargetFrameworks: `net10.0` para las librerías y tests multiplataforma, `net10.0-windows` para los proyectos Windows (`KUtilitiesCore.Data.Win`, `KUtilitiesCore.Data.WinTests`), `netstandard2.1` para `KUtilitiesCore.DataAccess` y `netstandard2.0` para `KUtilitiesCore.Logger`. Ningún proyecto declarará `net48`, `net8.0` ni `net8.0-windows`.
+Todos los proyectos de la solución DEBERÁN (SHALL) declarar exclusivamente los siguientes TargetFrameworks: `net10.0` para las librerías y tests multiplataforma (incluido `KUtilitiesCore.Data.Wizard`), `net10.0-windows` para los proyectos Windows (`KUtilitiesCore.Data.Win`, `KUtilitiesCore.Data.WinTests`, `KUtilitiesCore.Data.WPF`, `KUtilitiesCore.Data.WPFTests`), `netstandard2.1` para `KUtilitiesCore.DataAccess` y `netstandard2.0` para `KUtilitiesCore.Logger`. Ningún proyecto declarará `net48`, `net8.0` ni `net8.0-windows`.
 
 #### Scenario: Inspección de la matriz de TFMs
-- **WHEN** se inspeccionan los 19 archivos `.csproj` de la solución
+- **WHEN** se inspeccionan los 22 archivos `.csproj` de la solución
 - **THEN** cada proyecto declara exactamente el TFM asignado en la matriz y ningún archivo contiene `net48`, `net8.0` ni `net8.0-windows` en `<TargetFramework>`/`<TargetFrameworks>`
 
 #### Scenario: Proyectos netstandard conservan su TFM
@@ -38,11 +38,11 @@ La solución completa DEBERÁ (SHALL) compilar con el SDK de .NET 10 produciendo
 - **THEN** la compilación de todos los proyectos y targets finaliza con 0 errores y sin advertencias nuevas respecto de la línea base; las advertencias introducidas por los analizadores nuevos del SDK 10 se remedian en el código
 
 ### Requirement: Suite de pruebas en verde sobre los targets nuevos
-Los 8 proyectos de pruebas DEBERÁN (SHALL) ejecutarse y pasar en su totalidad sobre los targets migrados: los 6 proyectos `net8.0` pasan a `net10.0`, `Data.WinTests` a `net10.0-windows`, y los 2 proyectos heredados `net48` (`KUtilitiesCore.MVVMTests`, `KUtilitiesCore.GitHubUpdaterTests`) pasan a `net10.0` manteniendo su framework de pruebas y su cobertura de casos.
+Los 9 proyectos de pruebas DEBERÁN (SHALL) ejecutarse y pasar en su totalidad sobre los targets migrados: los 6 proyectos `net8.0` pasan a `net10.0`, `Data.WinTests` y `Data.WPFTests` a `net10.0-windows`, y los 2 proyectos heredados `net48` (`KUtilitiesCore.MVVMTests`, `KUtilitiesCore.GitHubUpdaterTests`) pasan a `net10.0` manteniendo su framework de pruebas y su cobertura de casos.
 
 #### Scenario: Ejecución completa de la suite
 - **WHEN** se ejecuta `dotnet test KUtilitiesCore.sln` sobre los targets migrados
-- **THEN** las 8 suites de pruebas (KUtilitiesCoreTests, DataAccessTests, DataTests, MVVMTests, MVVMTests.EventCommandBinder, GitHubUpdaterTests, Data.WinTests, LoggerTests) se ejecutan con 0 fallos
+- **THEN** las 9 suites de pruebas (KUtilitiesCoreTests, DataAccessTests, DataTests, MVVMTests, MVVMTests.EventCommandBinder, GitHubUpdaterTests, Data.WinTests, Data.WPFTests, LoggerTests) se ejecutan con 0 fallos
 
 #### Scenario: Tests heredados net48 migrados
 - **WHEN** se ejecutan `KUtilitiesCore.MVVMTests` y `KUtilitiesCore.GitHubUpdaterTests` tras el salto

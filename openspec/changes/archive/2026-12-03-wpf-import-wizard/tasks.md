@@ -72,7 +72,9 @@
 ## 12. Paso N+4: Actualizar documentación técnica (OBLIGATORIO)
 
 - [x] 12.1 Revisar y completar los XML doc comments en español de todas las APIs públicas nuevas y cambiadas (`ImportWizardController`, `IWizardDebounceTimer`, `IImportConfigControl` compartido, `ExportDialogPreparation`, VMs, fachadas WPF, attached behavior, `WpfMessageService` y `MessageDialogWindow` — incluir el contrato de `ValueTask` síncrono y el porqué del diálogo propio frente a TaskDialog de WinForms): propósito y porqué (semántica de propiedad, alternativas descartadas, contrato de afinidad de hilo) y `<example>` donde el uso no sea obvio; verificar con `dotnet build KUtilitiesCore.sln` sin warnings CS1591/CS1570 (el build es el gate de docs)
-- [ ] 12.2 Actualizar `AGENTS.md`: tabla de proyectos (12 → 14 librerías; 19 → 22 `.csproj`; `Data.Wizard` net10.0, `Data.WPF` y `Data.WPFTests` net10.0-windows), sección Testing (nueva suite `KUtilitiesCore.Data.WPFTests`), y notas de arquitectura (capa compartida del asistente, contrato de orquestación, gotchas: `FakeDebounceTimer`, STA solo si se testa la ventana); verificar que el build y la suite completa siguen en verde
+- [x] 12.2 Actualizar `AGENTS.md`: tabla de proyectos (12 → 14 librerías; 19 → 22 `.csproj`; `Data.Wizard` net10.0, `Data.WPF` y `Data.WPFTests` net10.0-windows), sección Testing (nueva suite `KUtilitiesCore.Data.WPFTests`), y notas de arquitectura (capa compartida del asistente, contrato de orquestación, gotchas: `FakeDebounceTimer`, STA solo si se testa la ventana); verificar que el build y la suite completa siguen en verde
+
+  - Cerrada el 2026-12-03: la reescritura de `AGENTS.md` (AI Harness) ya recoge los proyectos, la suite `Data.WPFTests` y los límites del asistente (contrato en `ARCHITECTURE.md`); el gotcha de `FakeDebounceTimer` se anotó en `docs/PITFALLS.md`. Checklist manual en `reports/`.
 
 ## Workflow follow-up
 
