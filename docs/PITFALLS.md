@@ -25,11 +25,17 @@
 - **Solución/Prevención:** `setup-dotnet` con `global-json-file: global.json`, sin versión escrita en el workflow.
 
 ### Warnings en proyectos de pruebas
-- **Fecha/Estado:** 2026-11-30 · activa
+- **Fecha/Estado:** 2026-11-30 · resuelta el 2026-12-03 (change `eliminate-test-warnings`)
 - **Síntoma:** 30 warnings (`CS8618`, `CS8604`, `CS8601`, `CS8602`, `CS8625`, `MSTEST0056`) en `DataAccessTests`, `DataTests`, `GitHubUpdaterTests`, `LoggerTests` y `MVVMTests.EventCommandBinder`.
 - **Causa:** nullable habilitado en pruebas antiguas y regla nueva de MSTest 4.5.
-- **Solución:** aprobada y pendiente de ejecutar (`P-03` en `docs/PLAN.md`). Mientras tanto, la puerta «cero warnings» se verifica sobre las librerías y sobre los archivos que toque el change.
-- **Prevención:** no agregues warnings nuevos en pruebas.
+- **Solución:** campos asignados en el constructor, modelos mapeados con `string?` y `[TestMethod]` sin argumento, sin supresiones.
+- **Prevención:** la puerta es cero warnings en toda la solución; cualquier warning es una regresión.
+
+### `[TestMethod("texto")]` no pone nombre a la prueba en MSTest 4
+- **Fecha/Estado:** 2026-12-03 · resuelta
+- **Síntoma:** warning `MSTEST0056`, y `dotnet test --list-tests` muestra el nombre del método, no el texto.
+- **Causa:** en MSTest 4 el constructor de `TestMethodAttribute` recibe la ruta y la línea del archivo de origen; la cadena se toma como ruta.
+- **Solución/Prevención:** usa `[TestMethod]`; si de verdad quieres otro nombre visible, `[TestMethod(DisplayName = "...")]`.
 
 ## Pruebas de `Dal` / `DataAccess`
 

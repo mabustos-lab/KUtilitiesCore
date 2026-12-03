@@ -57,7 +57,7 @@ rules:
     - "Ordena por capa: abstracción (DataAccess o contrato) → implementación (Dal/EfCore/Http/Data/Data.Wizard) → UI (Data.Win/Data.WPF) → documentación."
     - "Break tasks into small, atomic chunks, each one verifiable."
     - "Follow TDD: write failing MSTest tests before implementation code in every touched layer; if the layer has no test project (DataAccess.EfCore, DataAccess.Http), its first task creates it."
-    - "Verify all changes using dotnet build KUtilitiesCore.sln (sin warnings nuevos) and dotnet test --solution KUtilitiesCore.sln (MTP experience under SDK 10)."
+    - "Verify all changes using dotnet build KUtilitiesCore.sln (cero warnings en toda la solución) and dotnet test --solution KUtilitiesCore.sln (MTP experience under SDK 10)."
     - "For specific projects, use targeted tests (e.g., dotnet test --project KUtilitiesCore.DataAccessTests)."
     - "Paso N+1: pruebas unitarias con reporte en openspec/changes/<change>/reports/; sin verificación de BD salvo prueba manual pedida por el desarrollador."
     - "No incluyas los pasos N+2 (curl) ni N+3 (Playwright): el proyecto no tiene API ni web."

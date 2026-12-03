@@ -11,7 +11,7 @@ namespace KUtilitiesCore.DataTests.DataImporter
         /// <summary>
         /// Clage que genera datos para pruebas
         /// </summary>
-        public static string RootPath { get; set; }
+        public static string RootPath { get; set; } = string.Empty;
 
         public static string BasicDataPath => Path.Combine(RootPath, "datos_basicos.csv");
         public static string DuplicatedDataPath => Path.Combine(RootPath, "datos_duplicados.csv");

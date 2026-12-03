@@ -45,7 +45,7 @@ dotnet test --project KUtilitiesCore.DataAccessTests --filter "FullyQualifiedNam
 ```
 
 - SDK fijado por `global.json` (10.0.401, `latestFeature`, runner Microsoft.Testing.Platform): usa `--solution`/`--project`.
-- No hay linter, formateador ni analizadores: la puerta es **compilar sin warnings** (hoy hay 30 preexistentes en proyectos de pruebas; no agregues más).
+- No hay linter, formateador ni analizadores: la puerta es **cero warnings en toda la solución**, en `Debug` y `Release` (compila con `--no-incremental` para verificarlo).
 - Detalle, publicación y entorno: `docs/development_guide.md`.
 
 ## 4. Límites Arquitectónicos
@@ -103,7 +103,7 @@ No aplica: el proyecto no tiene objetos de base de datos (sin `.sqlproj` ni scri
 
 ## 8. Definición de Terminado (DoD)
 
-- [ ] `dotnet build KUtilitiesCore.sln` sin errores ni warnings nuevos.
+- [ ] `dotnet build KUtilitiesCore.sln` sin errores ni warnings.
 - [ ] Pruebas del módulo en verde (`dotnet test --project ...`) y suite completa sin regresiones.
 - [ ] Contratos vivos actualizados: specs de OpenSpec, `docs/adr/ARCHITECTURE.md` §4 y wiki del proyecto.
 - [ ] XML docs en español en todo miembro público nuevo o modificado.

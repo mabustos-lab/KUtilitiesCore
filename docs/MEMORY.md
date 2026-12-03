@@ -24,7 +24,7 @@
 
 ## Hallazgos
 
-- Las librerías compilan sin warnings; los 30 warnings de la solución están en proyectos de pruebas (nullable `CS86xx` y `MSTEST0056`).
+- La solución completa (librerías y pruebas) compila con cero warnings en `Debug` y `Release` desde el change `eliminate-test-warnings` (2026-12-03); cualquier warning es una regresión.
 - Línea base de pruebas (2026-11-30): 225 en total, 223 correctas, 1 omitida, 1 fallida (`GitHubUpdateServiceTest`, 401 sin `GITHUB_TOKEN`, preexistente).
 - `Data.WPF` no tiene archivos `.resx`: sus textos de UI no salen de recursos (brecha frente a `docs/ia-harness-wpf.md` §2).
 
