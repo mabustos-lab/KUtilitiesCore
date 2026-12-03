@@ -250,7 +250,7 @@
 - [x] 17.4 m7: `API_URL` `https` en las APIs nuevas y sin `Authorization` por `http` en la ruta heredada. Pruebas primero
 - [x] 17.5 `GitHubIssueReporter`: la falla del proveedor es `TokenUnavailable`, como exige el spec (m5). Prueba primero
 - [x] 17.6 Documentación (wiki, XML doc) y registro de los menores restantes en `docs/PLAN.md`
-- [ ] 17.7 Compilación sin advertencias nuevas, suite en `Release`, CI del PR en verde y nueva revisión adversarial
+- [x] 17.7 Compilación sin advertencias nuevas, suite en `Release`, CI del PR en verde y nueva revisión adversarial
 
 ## Orden de implementación
 

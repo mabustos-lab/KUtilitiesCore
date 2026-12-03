@@ -3,6 +3,12 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-03 — Archivado de `github-updater-private-releases`
+
+- Revisión adversarial aprobada sobre `25bb8d7`. Change archivado en `openspec/changes/archive/2026-12-03-github-updater-private-releases` y specs sincronizadas (`encryption-dpapi`, `github-asset-download`, `github-release-discovery`, `github-updater-credentials`); `ARCHITECTURE.md` §4.5 al día.
+- `openspec validate --specs --strict`: las cuatro nuevas pasan; `build-hygiene` y `target-frameworks` fallan por requisitos demasiado largos (anterior a este change).
+- **Pendiente:** fusionar el PR 130 y publicar `v3.0.0.0`.
+
 ## 2026-12-03 — Hallazgos de la revisión adversarial
 
 - **Rama:** `feature/github-updater-private-releases` (PR 130).
@@ -37,7 +43,7 @@
 
 ### Pruebas ejecutadas / no ejecutadas
 
-- `PrivateRepositoryIntegrationTests` (ejecutada por el desarrollador): 1 correcta, 0 omitidas. Evidencia: `openspec/changes/github-updater-private-releases/reports/2026-12-03-integracion-repositorio-privado.md`.
+- `PrivateRepositoryIntegrationTests` (ejecutada por el desarrollador): 1 correcta, 0 omitidas. Evidencia: `openspec/changes/archive/2026-12-03-github-updater-private-releases/reports/2026-12-03-integracion-repositorio-privado.md`.
 
 ### Seguridad
 
@@ -59,7 +65,7 @@
 
 ### Pruebas ejecutadas / no ejecutadas
 
-- Compilación: 0 errores, 30 warnings (igual que la línea base). Suite: 462 pruebas, 457 correctas, 5 omitidas, 0 fallidas. Reporte: `openspec/changes/github-updater-private-releases/reports/2026-12-01-paso-N+1-verificacion-de-pruebas-unitarias.md`.
+- Compilación: 0 errores, 30 warnings (igual que la línea base). Suite: 462 pruebas, 457 correctas, 5 omitidas, 0 fallidas. Reporte: `openspec/changes/archive/2026-12-03-github-updater-private-releases/reports/2026-12-01-paso-N+1-verificacion-de-pruebas-unitarias.md`.
 - **No ejecutado:** prueba de integración contra el repositorio privado real (la hace el desarrollador, tarea 11.3); pruebas «fuera de Windows» (no hay CI en Linux).
 
 ### Documentación actualizada

@@ -139,7 +139,8 @@ sequenceDiagram
 - El token se obtiene de `IGitHubTokenProvider` **una vez por operación** y nunca se persiste ni se guarda en caché en la biblioteca; `IAppUpdateInfo` e `IGitHubRepositoryInfo` no lo exponen y `SaveChanges` no lo escribe. La caché, si hace falta, es del proveedor.
 - El token solo viaja en la **primera** solicitud HTTP. Las redirecciones (301/302/303/307/308) se siguen a mano, solo a `https`, con 5 saltos como máximo y sin `Authorization`.
 - Las fallas de GitHub, red, integridad, configuración y proveedor son `GitHubUpdateException` con `Reason` (`GitHubUpdateFailureReason`); la cancelación del llamador es `OperationCanceledException` sin envolver. `TryCheckForUpdatesAsync` nunca lanza.
-- Con `RequireChecksum`, `SHA256SUMS.txt` (máx. 1 MB) se valida **antes** de descargar el instalador y el SHA-256 del archivo se compara después; ante discrepancia el archivo se borra.
+- Con `RequireChecksum`, `SHA256SUMS.txt` (máx. 1 MB) se valida **antes** de descargar el instalador; este se descarga a un temporal, se verifica su SHA-256 y solo entonces se mueve al destino y se emite `Downloaded`. Ante falla o cancelación el temporal se borra y un archivo previo se conserva.
+- La biblioteca no envía el token a una `API_URL` que no sea `https`.
 - `Draft` nunca se ofrece, en ningún canal; gana la mayor `SemanticVersion`, no la fecha. Ni el token ni su texto cifrado aparecen en mensajes, eventos, resultados ni `Trace`.
 
 ## 6. Registro de ADR

@@ -11,8 +11,9 @@ Change `github-updater-private-releases` (GitHubUpdater 3.0 para repositorios pr
 - [x] Documentación (wiki, README, guía, `AGENTS.md`, MEMORY, PITFALLS, WORKLOG).
 - [x] ADR-004 y `ARCHITECTURE.md` §4.5 (aprobado por el desarrollador).
 - [x] Evidencia de la prueba de integración real (2026-12-03, contra `mabustos-lab/TestPrivateRelease` v1.0.0).
-- [ ] Commits y PR contra `Dev-NET10`, adjuntando la evidencia.
-- [ ] `adversarial-review` en otra sesión, archivar y publicar `v3.0.0.0` (etiqueta tras fusionar en `master`).
+- [x] Commits y PR 130 contra `Dev-NET10`, con la evidencia.
+- [x] `adversarial-review` en otra sesión y archivado.
+- [ ] Fusionar el PR 130 y publicar `v3.0.0.0` (etiqueta tras fusionar en `master`).
 - [x] CI en .NET 10 y disparador en `Dev-NET10`; corregido el fallo de `SetToken` con lecturas concurrentes.
 - **Siguiente change propuesto:** firma Ed25519 de `SHA256SUMS.txt` (hoy solo se verifica el hash, no al publicador).
 

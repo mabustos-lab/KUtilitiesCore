@@ -16,9 +16,9 @@
 | 2026-11-30 | Pruebas con MSTest + Moq en lugar de xUnit + NSubstitute del Harness | ADR-002 |
 | 2026-11-30 | Fuente única de skills `IA-Specs/skills/` con enlaces por agente | ADR-003 |
 | 2026-11-30 | Las versiones de los skills del base reemplazan a las copias anteriores de `.agents/skills/` (eran versiones genéricas previas, sin contenido propio del proyecto) | `WORKLOG.md` |
-| 2026-12-01 | `GitHubUpdater` 3.0: el token sale de la configuración y se obtiene con `IGitHubTokenProvider` en cada operación (nunca se guarda ni persiste en la biblioteca); `AppUpdateInfo` sin token ni clave literal | `openspec/changes/github-updater-private-releases` |
-| 2026-12-01 | Ningún canal de releases ofrece `Draft`; gana la mayor versión SemVer propia (`SemanticVersion`), no la fecha | `openspec/changes/github-updater-private-releases` |
-| 2026-12-01 | DPAPI en `Encryption` se compila en `net10.0` con `[SupportedOSPlatform("windows")]` (sin `#if` ni TFM `-windows`) | `openspec/changes/github-updater-private-releases` |
+| 2026-12-01 | `GitHubUpdater` 3.0: el token sale de la configuración y se obtiene con `IGitHubTokenProvider` en cada operación (nunca se guarda ni persiste en la biblioteca); `AppUpdateInfo` sin token ni clave literal | `openspec/changes/archive/2026-12-03-github-updater-private-releases` |
+| 2026-12-01 | Ningún canal de releases ofrece `Draft`; gana la mayor versión SemVer propia (`SemanticVersion`), no la fecha | `openspec/changes/archive/2026-12-03-github-updater-private-releases` |
+| 2026-12-01 | DPAPI en `Encryption` se compila en `net10.0` con `[SupportedOSPlatform("windows")]` (sin `#if` ni TFM `-windows`) | `openspec/changes/archive/2026-12-03-github-updater-private-releases` |
 | 2026-12-01 | La suite se publica como `v3.0.0.0`; Encryption y GitHubUpdater juntos | `docs/development_guide.md` §7 |
 | 2026-11-30 | Perfil del proyecto: LIB + WPF (componentes de librería) + WinForms + cliente SQL Server; sin API, sin WEB, sin proyecto de BD | `WORKLOG.md` |
 
