@@ -5,6 +5,18 @@
 
 ## Objetivo activo
 
+Change `github-updater-private-releases` (GitHubUpdater 3.0 para repositorios privados), rama `feature/github-updater-private-releases`.
+
+- [x] Implementación y pruebas (grupos 0-13 de `tasks.md`; 462 pruebas, 0 fallidas).
+- [x] Documentación (wiki, README, guía, `AGENTS.md`, MEMORY, PITFALLS, WORKLOG).
+- [x] ADR-004 y `ARCHITECTURE.md` §4.5 (aprobado por el desarrollador).
+- [x] Evidencia de la prueba de integración real (2026-12-03, contra `mabustos-lab/TestPrivateRelease` v1.0.0).
+- [ ] Commits y PR contra `Dev-NET10`, adjuntando la evidencia.
+- [ ] `adversarial-review` en otra sesión, archivar y publicar `v3.0.0.0` (manual, `Q-04`).
+- **Siguiente change propuesto:** firma Ed25519 de `SHA256SUMS.txt` (hoy solo se verifica el hash, no al publicador).
+
+### Objetivo anterior
+
 Inicializar el AI Harness en KUtilitiesCore (2026-11-30).
 
 - [x] Inspección del proyecto y del repositorio base (Fase 1).

@@ -134,6 +134,14 @@ sequenceDiagram
     UoW-->>App: 1
 ```
 
+### 4.5 GitHubUpdater: repos privados y token (change `github-updater-private-releases`)
+
+- El token se obtiene de `IGitHubTokenProvider` **una vez por operación** y nunca se persiste ni se guarda en caché en la biblioteca; `IAppUpdateInfo` e `IGitHubRepositoryInfo` no lo exponen y `SaveChanges` no lo escribe. La caché, si hace falta, es del proveedor.
+- El token solo viaja en la **primera** solicitud HTTP. Las redirecciones (301/302/303/307/308) se siguen a mano, solo a `https`, con 5 saltos como máximo y sin `Authorization`.
+- Las fallas de GitHub, red, integridad, configuración y proveedor son `GitHubUpdateException` con `Reason` (`GitHubUpdateFailureReason`); la cancelación del llamador es `OperationCanceledException` sin envolver. `TryCheckForUpdatesAsync` nunca lanza.
+- Con `RequireChecksum`, `SHA256SUMS.txt` (máx. 1 MB) se valida **antes** de descargar el instalador y el SHA-256 del archivo se compara después; ante discrepancia el archivo se borra.
+- `Draft` nunca se ofrece, en ningún canal; gana la mayor `SemanticVersion`, no la fecha. Ni el token ni su texto cifrado aparecen en mensajes, eventos, resultados ni `Trace`.
+
 ## 6. Registro de ADR
 
 | ID | Título | Estado | Fecha |
@@ -141,6 +149,7 @@ sequenceDiagram
 | ADR-001 | Abstracciones en `DataAccess` con implementaciones intercambiables | Aceptado (retroactivo) | 2026-11-30 |
 | ADR-002 | MSTest + Moq como marco de pruebas en lugar de xUnit + NSubstitute del Harness | Aceptado | 2026-11-30 |
 | ADR-003 | Fuente única de skills (`IA-Specs/skills/`) con enlaces por agente | Aceptado | 2026-11-30 |
+| ADR-004 | Token fuera de la configuración, SemVer propio y DPAPI por anotación | Aceptado | 2026-12-01 |
 
 ### ADR-001 — Abstracciones en `DataAccess` con implementaciones intercambiables
 
@@ -162,6 +171,13 @@ sequenceDiagram
 - **Decisión:** los skills viven solo en `IA-Specs/skills/<skill>/SKILL.md` y los subagentes en `IA-Specs/agents/` (Claude Code y Cursor), `IA-Specs/agents-opencode/` y `IA-Specs/agents-codex/`. `tools/Sync-AgentSkills.ps1` crea enlaces (*junctions* en Windows) en `.opencode/skills/`, `.claude/skills/`, `.cursor/skills/`, `.agents/skills/` y en las carpetas `agents` de cada herramienta. Los enlaces no se versionan.
 - **Consecuencias:** tras clonar, o al crear, renombrar o borrar un skill, hay que ejecutar el script. Los skills de OpenSpec generados por el CLI se mueven a `IA-Specs/skills/` tras cada `openspec update`.
 - **Alternativas rechazadas:** copias por agente (divergen) y enlaces simbólicos de Git (en Windows requieren privilegios y se degradan a texto plano).
+
+### ADR-004 — Token fuera de la configuración, SemVer propio y DPAPI por anotación
+
+- **Contexto:** `AppUpdateInfo` persistía el token cifrado con una clave literal embebida y nunca lo recuperaba; DPAPI no se compilaba en `net10.0` por `#if WINDOWS`/`#if windows`; la versión descartaba el sufijo de prelanzamiento. En una aplicación instalada en la PC del cliente, cualquier token presente se puede extraer.
+- **Decisión:** el token sale de la configuración y se obtiene con `IGitHubTokenProvider` (memoria, archivo cifrado o API del consumidor); `SemanticVersion` propio (SemVer 2.0.0, sin dependencias nuevas); DPAPI se compila siempre con `[SupportedOSPlatform("windows")]` y guarda `OperatingSystem.IsWindows()`, sin TFM `-windows`. Cambio incompatible: `v3.0.0.0`, con Encryption y GitHubUpdater publicados juntos.
+- **Consecuencias:** `SecureString` deja de usarse (en .NET moderno no protege); quien llame a DPAPI sin guarda recibe `CA1416`; los consumidores de 2.x migran con la guía de la wiki.
+- **Alternativas rechazadas:** conservar el token en `AppUpdateInfo` con `[Obsolete]` (dos formas de persistir); `NuGet.Versioning` o `Semver` (aceptan cuatro partes o añaden una dependencia); un servicio DPAPI propio en GitHubUpdater (duplica código).
 
 ## 7. Plantilla de ADR
 

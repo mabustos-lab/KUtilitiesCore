@@ -14,6 +14,9 @@ namespace KUtilitiesCore.GitHubUpdater.Interface
     /// la extensión a módulos adicionales como el reporte de errores.
     /// </summary>
     /// <remarks>
+    /// Describe <b>qué</b> actualizar, no con qué credencial: el token de GitHub se obtiene de un
+    /// <see cref="IGitHubTokenProvider"/> en cada operación y nunca forma parte de esta configuración.
+    /// 
     /// Los Tag usados en GitHub serian por ejemplo:
     /// <code>v1.2.3-qa</code>
     /// <code>v1.2.3-prod</code>
@@ -46,12 +49,6 @@ namespace KUtilitiesCore.GitHubUpdater.Interface
         string UpdateChannel { get; set; }
 
         /// <summary>
-        /// Obtiene el token desencriptado (solo cuando se necesita).
-        /// </summary>
-        /// <returns>Token de acceso personal en texto plano, o cadena vacía si no está disponible.</returns>
-        SecureString GetToken();
-
-        /// <summary>
         /// Restaura la infomación establecida desde un objeto serializado en formato JSON
         /// </summary>
         void LoadJson(string json);
@@ -60,13 +57,6 @@ namespace KUtilitiesCore.GitHubUpdater.Interface
         /// Guarda la configuración de actualización de la aplicación.
         /// </summary>
         void SaveChanges();
-
-        /// <summary>
-        /// Asigna el token en texto plano y lo encripta para almacenamiento seguro.
-        /// </summary>
-        /// <param name="token">Token de acceso personal en texto plano.</param>
-        /// <exception cref="ArgumentNullException">Si el token es nulo o vacío.</exception>
-        void SetPlaintextToken(string token);
 
     }
 }

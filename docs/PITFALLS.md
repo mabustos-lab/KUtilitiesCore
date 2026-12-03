@@ -41,10 +41,16 @@
 - **Solución:** configura la secuencia completa; si el mock lanza `ObjectDisposedException` en `Dispose`, captúrala y usa `Assert.Inconclusive`.
 
 ### `GitHubUpdateServiceTest` falla con 401
-- **Fecha/Estado:** migrada · activa (preexistente, no es regresión)
-- **Síntoma:** `Assert.IsNotNull(release)` falla; log «401 (Unauthorized)».
-- **Causa:** llama a la API real de GitHub y necesita `GITHUB_TOKEN` válido (variable de entorno o `.env` local, ignorado por Git).
-- **Solución:** define el token o reporta la falla como preexistente.
+- **Fecha/Estado:** 2026-12-01 · resuelta (change `github-updater-private-releases`)
+- **Síntoma:** `Assert.IsNotNull(release)` fallaba con «401 (Unauthorized)».
+- **Causa:** llamaba a la API real de GitHub y necesitaba un token válido.
+- **Solución:** pasó al patrón de integración opcional (`KUTILS_IT_*`): sin las variables queda `Inconclusive`. Las pruebas unitarias usan un manejador HTTP falso.
+
+### DPAPI no se compilaba por `#if WINDOWS` / `#if windows`
+- **Fecha/Estado:** 2026-12-01 · resuelta
+- **Síntoma:** `FactoryEncryptionService.GetDPAPIEncryptionService` no existía en el paquete `net10.0` publicado.
+- **Causa:** el método estaba bajo `#if WINDOWS` y la clase bajo `#if windows` (minúsculas); con TFM `net10.0` ninguno de los símbolos se define.
+- **Solución/Prevención:** sin `#if`; `[SupportedOSPlatform("windows")]` y guarda `OperatingSystem.IsWindows()` (fuera de Windows lanza `PlatformNotSupportedException`). Quien lo llame sin guarda recibe `CA1416`.
 
 ## WPF / WinForms
 
@@ -80,9 +86,9 @@
 - **Solución/Prevención:** edita `tools/Sync-AgentSkills.ps1` solo con un editor que respete UTF-8 con BOM y CRLF, o con un reemplazo binario (Python `rb`/`wb`); compruébalo con `file` (debe decir «with BOM» y «CRLF»).
 
 ### Token de GitHub en el historial
-- **Fecha/Estado:** 2026-11-30 · activa (Q-10)
+- **Fecha/Estado:** 2026-11-30 · resuelta el 2026-12-03 (token eliminado por el desarrollador; historial sin reescribir)
 - **Síntoma:** `git log --all -G'github_pat_'` encuentra un token personal en `KUtilitiesCore.GitHubUpdaterTests/AppUpdateInfoTests.cs` (commits del 2026-04-02, presentes en `origin/master`); no está en HEAD.
-- **Solución:** revocar el token en GitHub de inmediato; reescribir el historial solo si el desarrollador lo decide.
+- **Solución:** el token se eliminó en GitHub; reescribir el historial solo si el desarrollador lo decide.
 - **Prevención:** tokens solo en variables de entorno o `.env` local (ignorado); nunca literales en pruebas.
 
 ### Enlace roto en el `AGENTS.md` anterior

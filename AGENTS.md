@@ -24,7 +24,7 @@ Pruebas: 9 proyectos `*Tests` en la raíz (MSTest 4.5.3; `MVVMTests.EventCommand
 
 1. **Idioma — solo inglés:** código, configuración, scripts, ramas y nombres/descripciones de pruebas. **Solo español:** comentarios y XML docs, mensajes de excepción y de log, documentación (`docs/`, README, ADR, artefactos de OpenSpec), commits y PR (asunto sin acentos). Textos de UI desde `.resx`.
 2. **Estándares de Microsoft y tipado estricto:** sin `dynamic` ni `object` como contrato; respeta el `Nullable` de cada proyecto (`disable` en `DataAccess` y `DataAccess.Http`).
-3. **Diseño:** SOLID, DRY, KISS, nombres claros; sin `InternalsVisibleTo`. A la tercera repetición de un patrón, resáltalo y propón la extracción como tarea aparte.
+3. **Diseño:** SOLID, DRY, KISS, YAGNI, nombres claros; sin `InternalsVisibleTo`. A la tercera repetición de un patrón, resáltalo y propón la extracción como tarea aparte.
 4. **Pasos pequeños e incrementales:** termina y verifica un paso antes de empezar el siguiente; nada de refactorizaciones oportunistas.
 5. **TDD:** prueba que falla primero, para funcionalidades nuevas y para bugs (§6).
 6. **Git:** ramas `feature/<change>` o `fix/<change>` desde `Dev-NET10`; nunca push forzado; nunca secretos ni artefactos generados.
@@ -71,7 +71,7 @@ No aplica: el proyecto no tiene objetos de base de datos (sin `.sqlproj` ni scri
 
 | Capa | Unitaria | Integración | E2E | Rendimiento / smoke |
 |---|---|---|---|---|
-| `KUtilitiesCore`, `Encryption`, `Logger`, `GitHubUpdater` | Existe (MSTest) | `GitHubUpdaterTests` llama a GitHub real (requiere `GITHUB_TOKEN`) | No aplica | No existe |
+| `KUtilitiesCore`, `Encryption`, `Logger`, `GitHubUpdater` | Existe (MSTest) | `GitHubUpdaterTests` corre sin red con un manejador HTTP falso; integración opcional contra un repo real con `KUTILS_IT_*` (`Inconclusive` si faltan) | No aplica | No existe |
 | `DataAccess`, `Dal` | Existe (MSTest + Moq; `DbDataReader` simulado) | No existe contra SQL Server real (propuesta en `docs/PLAN.md`) | No aplica | No existe |
 | `DataAccess.EfCore`, `DataAccess.Http` | **No existe** (ningún proyecto de pruebas los referencia; propuesta en `docs/PLAN.md`) | No existe | No aplica | No existe |
 | `MVVM`, `MVVM.Messaging` | Existe (MSTest; `EventCommandBinder` con xunit.v3) | — | No aplica | No existe |
@@ -103,7 +103,7 @@ No aplica: el proyecto no tiene objetos de base de datos (sin `.sqlproj` ni scri
 ## 8. Definición de Terminado (DoD)
 
 - [ ] `dotnet build KUtilitiesCore.sln` sin errores ni warnings nuevos.
-- [ ] Pruebas del módulo en verde (`dotnet test --project ...`) y suite completa sin regresiones (la falla 401 de `GitHubUpdaterTests` es preexistente).
+- [ ] Pruebas del módulo en verde (`dotnet test --project ...`) y suite completa sin regresiones.
 - [ ] Contratos vivos actualizados: specs de OpenSpec, `docs/adr/ARCHITECTURE.md` §4 y wiki del proyecto.
 - [ ] XML docs en español en todo miembro público nuevo o modificado.
 - [ ] Checklist manual de UI registrado si el change toca `Data.Win` o `Data.WPF`.

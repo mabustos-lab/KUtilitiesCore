@@ -46,7 +46,15 @@ Los skills viven solo en `IA-Specs/skills/`; cada agente los lee desde su carpet
 ## 4. Configuración local y secretos
 
 - No hay cadenas de conexión ni secretos en el repositorio. Las pruebas de `Dal` usan `localhost` con `IntegratedSecurity=true` sin conectarse realmente (pasan un `DbDataReader` simulado).
-- `KUtilitiesCore.GitHubUpdaterTests` lee `GITHUB_TOKEN` del entorno o de un `.env` local (DotNetEnv); el `.env` está ignorado por Git.
+- `KUtilitiesCore.GitHubUpdaterTests` usa un manejador HTTP falso y no necesita secretos. Solo las pruebas de integración **opcionales** contra un repositorio real leen estas variables del entorno o de un `.env` local (DotNetEnv; el `.env` está ignorado por Git). Si falta alguna, la prueba termina como `Inconclusive`:
+
+  | Variable | Uso |
+  |---|---|
+  | `KUTILS_IT_GITHUB_TOKEN` | Token *fine-grained* de solo lectura (Contents: read) del repositorio |
+  | `KUTILS_IT_OWNER` | Propietario del repositorio |
+  | `KUTILS_IT_REPO` | Nombre del repositorio |
+  | `KUTILS_IT_ASSET_PATTERN` | Patrón del asset a descargar (por ejemplo, `*.msi`); la release debe publicar `SHA256SUMS.txt` |
+  | `UpdateChannel` | Opcional: filtro de texto de canal para `GitHubUpdateServiceTests` |
 - Los archivos locales usan el patrón `*.local.*` / `*.Local.*` (ignorados); las plantillas versionables usan `*.local.example.*`.
 
 ## 5. Compilación
@@ -69,13 +77,22 @@ dotnet test --project KUtilitiesCore.DataAccessTests --filter "FullyQualifiedNam
 - El SDK 10 con `"test": { "runner": "Microsoft.Testing.Platform" }` exige la sintaxis `--solution`/`--project` (aka.ms/dotnet-test-mtp-error).
 - Marco: MSTest 4.5.3 (ADR-002); Moq solo en `DataAccessTests`; `MVVMTests.EventCommandBinder` usa xunit.v3.
 - Matriz de pruebas por capa: `AGENTS.md` §6. Trampas de simulación de `DbDataReader`: `docs/PITFALLS.md`.
-- `GitHubUpdaterTests.GitHubUpdateServiceTest` llama a la API real de GitHub: falla con 401 sin `GITHUB_TOKEN` válido (preexistente, no es regresión).
+- `GitHubUpdaterTests` corre sin red (manejador HTTP falso). `GitHubUpdateServiceTests` y `PrivateRepositoryIntegrationTests` son de integración opcional (`KUTILS_IT_*`, ver §4) y quedan `Inconclusive` sin esas variables. Para ejecutarlas contra un repositorio privado real:
+
+  ```powershell
+  $env:KUTILS_IT_GITHUB_TOKEN = "<token de solo lectura>"
+  $env:KUTILS_IT_OWNER = "<propietario>"; $env:KUTILS_IT_REPO = "<repositorio>"; $env:KUTILS_IT_ASSET_PATTERN = "*.msi"
+  dotnet test --project KUtilitiesCore.GitHubUpdaterTests --filter "FullyQualifiedName~PrivateRepositoryIntegrationTests"
+  ```
+- Las pruebas de DPAPI (`DpapiEncryptionServiceTests`, `EncryptedFileTokenProviderTests`) usan `[OSCondition]`: solo corren en Windows.
 
 ## 7. Publicación
 
 - `.github/workflows/NuGet.yml` empaqueta y publica los paquetes `KUtilitiesCore.<Proyecto>` en NuGet.
-- **Atención:** los workflows instalan .NET 8 aunque el proyecto ya es net10 (ver `docs/PITFALLS.md`).
-- Versionado y notas de versión: por definir (pregunta abierta en `docs/MEMORY.md`).
+- **Atención:** los workflows instalan .NET 8 aunque el proyecto ya es net10 (ver `docs/PITFALLS.md`), así que la publicación por etiqueta está bloqueada mientras siga `Q-04`.
+- `v3.0.0.0` (change `github-updater-private-releases`): `NuGet.yml` publica toda la suite con la versión del tag. `KUtilitiesCore.GitHubUpdater` depende de `KUtilitiesCore.Encryption >= 3.0.0.0`, así que **Encryption y GitHubUpdater se publican juntos**.
+- Camino manual (solo el desarrollador, mientras siga `Q-04`): `dotnet pack` de `KUtiitiesCore.Encryption` y `KUtilitiesCore.GitHubUpdater` con `-c Release /p:Version=3.0.0.0 -o ./nupkgs` y `dotnet nuget push` a la fuente acordada (**SUPUESTO:** nuget.org, `Q-12`).
+- Versionado y notas de versión en general: por definir (pregunta abierta `Q-06`).
 
 ## 8. Problemas frecuentes
 

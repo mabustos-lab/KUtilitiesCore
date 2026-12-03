@@ -21,6 +21,14 @@ namespace KUtilitiesCore.GitHubUpdater.Helpers
         public long Id { get; set; }
 
         /// <summary>
+        /// URL del asset en la API de GitHub. Es la que se usa para descargar de repositorios privados
+        /// (con <c>Accept: application/octet-stream</c>); <see cref="BrowserDownloadUrl"/> no sirve en ese caso.
+        /// </summary>
+        [JsonPropertyName("url")]
+        [JsonProperty("url")]
+        public string? Url { get; set; }
+
+        /// <summary>
         /// Nombre del archivo del asset.
         /// </summary>
         [JsonPropertyName("name")]

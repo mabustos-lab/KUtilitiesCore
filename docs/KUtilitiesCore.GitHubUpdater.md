@@ -13,41 +13,45 @@ ruta: KUtilitiesCore.GitHubUpdater/KUtilitiesCore.GitHubUpdater.csproj
 
 # KUtilitiesCore.GitHubUpdater
 
-> Actualización de aplicaciones desde las releases de GitHub (consulta, comparación de versiones, selección de asset y descarga con progreso) y creación de issues desde el cliente, con token almacenado cifrado.
-> Puntos de entrada: `AppUpdateInfo`, `GitHubUpdateService`, `GitHubAssetDownloader`, `GitHubUpdateManager` y `GitHubIssueReporter`.
+> Actualización de aplicaciones desde las releases de GitHub, **incluidos repositorios privados**: consulta con versiones SemVer y canales, descarga por la API con redirección sin reenviar el token, verificación SHA-256 opcional, errores tipados y creación de issues desde el cliente.
+> El token **no forma parte de la configuración**: lo entrega un `IGitHubTokenProvider` en cada operación. Versión 3.0 (cambio incompatible respecto de 2.x).
+> Puntos de entrada: `IGitHubReleaseUpdater` (`GitHubUpdateManager`), `IGitHubTokenProvider`, `AppUpdateInfo`, `GitHubUpdateService`, `GitHubAssetDownloader` y `GitHubIssueReporter`.
 
 ## 1. Descripción general y propósito
 
 - Namespace raíz: `KUtilitiesCore.GitHubUpdater`. Namespaces públicos: `.AssetDownloader`, `.Helpers`, `.Interface`.
-- Rol: `GitHubUpdateManager` orquesta `GitHubUpdateService` (obtiene la última release del canal), `IVersionParser` (compara versiones), `IAssetSelector` (elige el asset por patrón) y `GitHubAssetDownloader` (descarga con eventos de progreso). `AppUpdateInfo` persiste la configuración (versión, patrón, canal, repositorio y token cifrado) en un archivo JSON.
-- El token de GitHub nunca se expone en texto plano en el API: se asigna con `SetPlaintextToken` y se recupera como `SecureString` con `GetToken()`.
-- Los tipos de `Helpers/GitHubRepositoryInfoExt.cs` son `internal`.
+- Rol: `GitHubUpdateManager` orquesta `GitHubUpdateService` (consulta releases), `GitHubAssetDownloader` (descarga con eventos), `IAssetSelector` (elige el asset por patrón) y, en la ruta heredada, `IVersionParser`. `AppUpdateInfo` solo describe **qué** actualizar (versión, patrón, canal de texto, repositorio) y se persiste en JSON **sin token**.
+- El token se pide al `IGitHubTokenProvider` **una vez por operación**, solo viaja en la primera solicitud HTTP y la biblioteca nunca lo guarda ni lo persiste.
+- Dos formas de usar el manager: la API nueva (`IGitHubReleaseUpdater`: `TryCheckForUpdatesAsync`, `FindUpdateAsync`, `DownloadReleaseAssetAsync`) y la heredada (`CheckForUpdatesAsync`, `DownloadUpdateAsync`), que conserva su lógica.
 
 ## 2. Guía de inicio rápido
 
-### Ejemplo 1: configurar la información de actualización
+### Ejemplo 1: configuración y proveedor de token
 
 ```csharp
 using KUtilitiesCore.GitHubUpdater;
 
 public static class Ejemplo1
 {
-    public static AppUpdateInfo Configurar(string token)
+    public static (AppUpdateInfo, EncryptedFileTokenProvider) Configurar(string rutaToken, string? tokenInicial)
     {
-        var info = new AppUpdateInfo();
-        info.AppVersion = "1.0.0";
-        info.AssetPattern = "*.zip";
-        info.UpdateChannel = "Production";
+        var info = new AppUpdateInfo();            // JSON sin token
+        info.AppVersion = "1.0.0";                 // debe ser SemVer para las APIs nuevas
+        info.AssetPattern = "*.msi";
         info.GitHub.Owner = "mi-organizacion";
         info.GitHub.Repository = "mi-aplicacion";
-        info.SetPlaintextToken(token);   // se cifra antes de almacenarse
         info.SaveChanges();
-        return info;
+
+        // Persistir el token cifrado con DPAPI es una elección explícita (solo Windows).
+        var proveedor = EncryptedFileTokenProvider.CreateWithDpapi(rutaToken);
+        if (tokenInicial is not null)
+            proveedor.SetToken(tokenInicial);      // una sola vez, al aprovisionar
+        return (info, proveedor);
     }
 }
 ```
 
-### Ejemplo 2: buscar y descargar una actualización
+### Ejemplo 2: buscar y descargar con integridad (repositorio privado)
 
 ```csharp
 using KUtilitiesCore.GitHubUpdater;
@@ -57,67 +61,90 @@ using KUtilitiesCore.GitHubUpdater.Interface;
 
 public static class Ejemplo2
 {
-    public static async Task ActualizarAsync(IAppUpdateInfo info, string destino)
+    public static async Task ActualizarAsync(IAppUpdateInfo info, IGitHubTokenProvider proveedor, string destino)
     {
-        var descargador = new GitHubAssetDownloader(info.GetToken());
-        var manager = new GitHubUpdateManager(
+        IGitHubReleaseUpdater updater = new GitHubUpdateManager(
             info,
-            new GitHubUpdateService(info),
-            descargador,
+            new GitHubUpdateService(info, proveedor),
+            new GitHubAssetDownloader(proveedor),
             new DefaultVersionParser(),
-            new WildcardAssetSelector());
+            new WildcardAssetSelector(),
+            new GitHubUpdateOptions { Channel = ReleaseChannel.Stable, RequireChecksum = true });
 
-        manager.DownloadProgress += (_, e) =>
-            Console.WriteLine($"{e.Status}: {e.Progress}%");
-
-        GitHubRelease? release = await manager.CheckForUpdatesAsync();
-        if (release is not null)
-            await manager.DownloadUpdateAsync(release, destino);
+        UpdateCheckResult resultado = await updater.TryCheckForUpdatesAsync();   // nunca lanza
+        switch (resultado.Status)
+        {
+            case UpdateCheckStatus.UpdateAvailable:
+                try { await updater.DownloadReleaseAssetAsync(resultado.Release!, destino); }
+                catch (GitHubUpdateException ex) when (ex.Reason == GitHubUpdateFailureReason.IntegrityFailure)
+                {
+                    // el archivo ya se borró
+                }
+                break;
+            case UpdateCheckStatus.Failed:
+                Console.WriteLine($"No se pudo comprobar: {resultado.FailureReason}");
+                break;
+        }
     }
 }
 ```
 
-### Ejemplo 3: reportar un issue
+La release debe publicar un asset `SHA256SUMS.txt` con el formato de `sha256sum` (`<hash>  Setup.msi`).
+
+### Ejemplo 3: proveedor respaldado por una API de tokens de corta duración
 
 ```csharp
-using KUtilitiesCore.GitHubUpdater;
-using KUtilitiesCore.GitHubUpdater.Interface;
-
-public static class Ejemplo3
+public sealed class ApiTokenProvider : IGitHubTokenProvider
 {
-    public static Task ReportarAsync(IAppUpdateInfo info, Exception ex) =>
-        new GitHubIssueReporter(info).CreateIssueAsync(
-            "Error no controlado en el cliente",
-            ex.ToString());
+    private readonly ITokenApi _api;   // servicio propio del consumidor
+    private string? _token;
+    private DateTimeOffset _expira;
+
+    public ApiTokenProvider(ITokenApi api) => _api = api;
+
+    public async ValueTask<string?> GetTokenAsync(CancellationToken cancellationToken = default)
+    {
+        // La caché es del proveedor: la biblioteca nunca guarda el token.
+        if (_token is null || DateTimeOffset.UtcNow > _expira - TimeSpan.FromMinutes(5))
+        {
+            (_token, _expira) = await _api.GetInstallationTokenAsync(cancellationToken);
+        }
+        return _token;
+    }
 }
+```
+
+(Un proveedor real debe ser seguro para llamadas concurrentes; proteja la renovación con un `SemaphoreSlim`.)
+
+### Ejemplo 4: reportar un issue
+
+```csharp
+public static Task ReportarAsync(IAppUpdateInfo info, IGitHubTokenProvider proveedor, Exception ex) =>
+    new GitHubIssueReporter(info, proveedor).CreateIssueAsync("Error no controlado en el cliente", ex.ToString());
 ```
 
 ### Flujo
 
 ```mermaid
-flowchart LR
-    A["AppUpdateInfo"] --> B["GitHubUpdateManager"]
-    B --> C["GitHubUpdateService"]
-    B --> D["IVersionParser"]
-    B --> E["IAssetSelector"]
-    B --> F["GitHubAssetDownloader"]
-    A --> G["GitHubIssueReporter"]
-    A --> H["IEncryptionService"]
-```
-
-```mermaid
 sequenceDiagram
     participant App
     participant Mgr as GitHubUpdateManager
-    participant Svc as GitHubUpdateService
-    participant Dl as GitHubAssetDownloader
-    App->>Mgr: CheckForUpdatesAsync()
-    Mgr->>Svc: GetLatestReleaseAsync()
-    Svc-->>Mgr: GitHubRelease
-    Mgr-->>App: release si es más reciente
-    App->>Mgr: DownloadUpdateAsync(release, destino)
-    Mgr->>Dl: DownloadAsync(url, destino)
-    Dl-->>App: DownloadProgress
+    participant Prov as IGitHubTokenProvider
+    participant GH as API de GitHub
+    participant CDN as URL prefirmada
+    App->>Mgr: DownloadReleaseAssetAsync(release, destino)
+    Mgr->>Prov: GetTokenAsync (operación 1: SHA256SUMS.txt)
+    Mgr->>GH: GET asset.Url + Authorization
+    GH-->>CDN: 302 Location (https)
+    Mgr->>CDN: GET sin Authorization
+    CDN-->>Mgr: SHA256SUMS.txt
+    Mgr->>Prov: GetTokenAsync (operación 2: instalador)
+    Mgr->>GH: GET asset.Url + Authorization
+    GH-->>CDN: 302
+    Mgr->>CDN: GET sin Authorization
+    CDN-->>App: bytes (DownloadProgress)
+    Mgr->>Mgr: SHA-256 del archivo vs SHA256SUMS.txt
+    Mgr-->>App: asset, o IntegrityFailure (archivo borrado)
 ```
 
 ## 3. Referencia del API principal
@@ -126,43 +153,56 @@ sequenceDiagram
 
 | Tipo | Miembros |
 |---|---|
-| `AppUpdateInfo : IAppUpdateInfo` (sealed) | Constructor `(Encryption.IEncryptionService? encryptionService = null, string filePath = "")`; `AppVersion`, `AssetPattern`, `UpdateChannel` (`string`, lectura/escritura), `GitHub` (`IGitHubRepositoryInfo`); `GetToken()` (`SecureString`), `SetPlaintextToken(string)`, `SaveChanges()`, `LoadJson(string)` |
-| `GitHubRepositoryInfo : IGitHubRepositoryInfo` (sealed) | `Owner`, `Repository`, `API_URL = "https://api.github.com"`, `IssueLabels = ["bug", "reported-from-client"]`, `EncryptedToken` (setter `internal`) |
-| `GitHubUpdateService` | `GitHubUpdateService(IAppUpdateInfo info)`; `Task<GitHubRelease?> GetLatestReleaseAsync()` |
-| `GitHubUpdateManager : IGitHubUpdateManager` | Constructor `(IAppUpdateInfo, GitHubUpdateService, GitHubAssetDownloader, IVersionParser, IAssetSelector)` (todos obligatorios; lanza `ArgumentNullException`); evento `DownloadProgress`; `Task<GitHubRelease?> CheckForUpdatesAsync()`; `Task DownloadUpdateAsync(GitHubRelease release, string destinationPath, CancellationToken ct = default)` |
-| `GitHubIssueReporter` | `GitHubIssueReporter(IAppUpdateInfo info)`; `Task CreateIssueAsync(string title, string body)` |
-
-Si no se indica `filePath`, `AppUpdateInfo` usa el archivo `GitHubRepositoryInfo.json` dentro del directorio temporal del usuario (`Path.GetTempPath()`).
+| `InMemoryTokenProvider : IGitHubTokenProvider` (sealed) | `InMemoryTokenProvider(string? token)`; `null` = acceso anónimo |
+| `EncryptedFileTokenProvider : IGitHubTokenProvider` (sealed) | `(IEncryptionService, string filePath)`; `[SupportedOSPlatform("windows")] static CreateWithDpapi(string filePath, DataProtectionScope scope = CurrentUser)`; `FilePath`; `SetToken(string)` (escritura atómica); `ClearToken()`; `GetTokenAsync` (sin caché; `null` si no hay archivo; `InvalidOperationException` si no se puede descifrar) |
+| `AppUpdateInfo : IAppUpdateInfo` (sealed) | Constructor `(string filePath = "")`; `AppVersion`, `AssetPattern`, `UpdateChannel`, `GitHub`; `SaveChanges()`, `LoadJson(string)` (ignora un `encryptedToken` heredado y restaura `API_URL`) |
+| `GitHubRepositoryInfo : IGitHubRepositoryInfo` (sealed) | `Owner`, `Repository`, `API_URL = "https://api.github.com"`, `IssueLabels` |
+| `GitHubUpdateService` | `(IAppUpdateInfo)` (anónimo); `(IAppUpdateInfo, IGitHubTokenProvider, HttpMessageHandler? = null)`; `Task<IReadOnlyList<GitHubRelease>> GetReleasesAsync(CancellationToken)` (hasta 100, errores tipados); `Task<GitHubRelease?> GetLatestReleaseAsync()` (heredada: `null` ante cualquier error) |
+| `GitHubUpdateManager : IGitHubReleaseUpdater` | Constructor `(IAppUpdateInfo, GitHubUpdateService, GitHubAssetDownloader, IVersionParser, IAssetSelector)` y otro con `GitHubUpdateOptions` al final; `DownloadProgress`; `CheckForUpdatesAsync()` y `DownloadUpdateAsync(...)` (heredadas); `TryCheckForUpdatesAsync`, `FindUpdateAsync`, `DownloadReleaseAssetAsync` |
+| `GitHubIssueReporter` | `(IAppUpdateInfo, IGitHubTokenProvider, HttpMessageHandler? = null)`; `Task CreateIssueAsync(string title, string body)` |
+| `GitHubUpdateOptions` (sealed) | `Channel` (`Stable` por omisión), `RequireChecksum` (`false`), `const ChecksumAssetName = "SHA256SUMS.txt"` |
+| `ReleaseChannel` (enum) | `Stable = 0`, `PreRelease = 1` |
+| `GitHubUpdateException : Exception` (sealed) | `(GitHubUpdateFailureReason, string message, HttpStatusCode? = null, Exception? = null)`; `Reason`, `StatusCode` |
+| `GitHubUpdateFailureReason` (enum) | `Unknown = 0`, `Unauthorized`, `Forbidden`, `NotFound`, `RateLimited`, `Network`, `Timeout`, `Canceled`, `IntegrityFailure`, `InvalidResponse`, `InvalidConfiguration`, `TokenUnavailable` |
+| `UpdateCheckResult` (sealed) / `UpdateCheckStatus` | `Status` (`UpToDate`, `UpdateAvailable`, `Failed`), `Release`, `AvailableVersion`, `FailureReason`, `StatusCode`, `Error`; fábricas `UpToDate()`, `UpdateAvailable(release, version)`, `Failed(reason, error)` |
 
 ### `KUtilitiesCore.GitHubUpdater.AssetDownloader`
 
 | Tipo | Miembros |
 |---|---|
-| `GitHubAssetDownloader` | `GitHubAssetDownloader(SecureString githubToken)`; evento `DownloadProgress`; `Task DownloadAsync(string url, string destinationPath, CancellationToken cancellationToken = default)` |
-| `DownloadProgressEventArgs : EventArgs` | `Status`, `Progress` (`int`), `Exception`; `static Create(DownloadStatus status, int downloadProgress = 0, Exception? exception = null)` |
+| `GitHubAssetDownloader` | `(IGitHubTokenProvider, HttpMessageHandler? = null)`; evento `DownloadProgress`; `Task DownloadAssetAsync(GitHubAsset, string destinationPath, CancellationToken)` (por la API, lanza `GitHubUpdateException`; borra el archivo ante fallo); `Task DownloadAsync(string url, string destinationPath, CancellationToken)` (heredada: no lanza, informa con `Failed`) |
+| `DownloadProgressEventArgs : EventArgs` | `Status`, `Progress`, `Exception`; `static Create(...)` |
 | `DownloadStatus` (enum) | `Wait`, `Downloading`, `Downloaded`, `Failed` |
-
-`DownloadAsync` tiene dos implementaciones seleccionadas por directiva `#if NET8_0_OR_GREATER`; con `net10.0` aplica la primera rama.
 
 ### `KUtilitiesCore.GitHubUpdater.Helpers`
 
 | Tipo | Miembros |
 |---|---|
-| `GitHubRelease` | `Id`, `TagName`, `Name`, `Body`, `Draft`, `Prerelease`, `CreatedAt`, `PublishedAt`, `Assets` (`List<GitHubAsset>?`) |
-| `GitHubAsset` | `Id`, `Name`, `Label`, `ContentType`, `Size`, `BrowserDownloadUrl` |
-| `DefaultVersionParser : IVersionParser` | `Version Parse(string tagName)`, `string GetChannel(string tagName)` |
-| `WildcardAssetSelector : IAssetSelector` | `GitHubAsset? Select(IEnumerable<GitHubAsset> assets, string pattern)` |
-| Extensiones de serialización (clase estática en `Utilities.cs`) | `ToJson<T>(this T, JsonSerializerOptions? = null)`, `FromJson<T>(this string, JsonSerializerOptions? = null)` y las variantes con `JsonSerializerSettings?` (Newtonsoft) |
+| `SemanticVersion` (sealed) | SemVer 2.0.0 con prefijo `v` opcional: `Major`, `Minor`, `Patch`, `PreRelease`, `Build`, `IsPreRelease`; `Parse`, `TryParse`; comparación y operadores (ignoran `+build`) |
+| `Sha256SumsFile` (sealed) | `static Parse(string)`; `TryGetHash(string fileName, out string? sha256Hex)` |
+| `GitHubRelease` | `Id`, `TagName`, `Name`, `Body`, `Draft`, `Prerelease`, `CreatedAt`, `PublishedAt`, `Assets` |
+| `GitHubAsset` | `Id`, `Name`, `Label`, `ContentType`, `Size`, `Url` (API; la que sirve en repos privados), `BrowserDownloadUrl` |
+| `DefaultVersionParser : IVersionParser` | `Parse` (descarta el sufijo de prelanzamiento) y `GetChannel`; solo ruta heredada |
+| `WildcardAssetSelector : IAssetSelector` | `Select(assets, pattern)` |
 
 ### `KUtilitiesCore.GitHubUpdater.Interface`
 
 | Tipo | Miembros |
 |---|---|
-| `IAppUpdateInfo` | `AppVersion`, `AssetPattern`, `UpdateChannel`, `GitHub`, `GetToken()`, `LoadJson(string)`, `SaveChanges()`, `SetPlaintextToken(string)` |
-| `IGitHubRepositoryInfo` | `API_URL`, `EncryptedToken` (solo lectura), `IssueLabels`, `Owner`, `Repository` |
+| `IGitHubTokenProvider` | `ValueTask<string?> GetTokenAsync(CancellationToken = default)`; `null`, vacío o espacios = anónimo |
+| `IGitHubReleaseUpdater : IGitHubUpdateManager` | `TryCheckForUpdatesAsync`, `FindUpdateAsync`, `DownloadReleaseAssetAsync` |
+| `IAppUpdateInfo` | `AppVersion`, `AssetPattern`, `UpdateChannel`, `GitHub`, `LoadJson`, `SaveChanges` |
+| `IGitHubRepositoryInfo` | `API_URL`, `IssueLabels`, `Owner`, `Repository` |
 | `IGitHubUpdateManager` | `DownloadProgress`, `CheckForUpdatesAsync()`, `DownloadUpdateAsync(...)` |
-| `IVersionParser` | `Parse(string tagName)`, `GetChannel(string tagName)` |
-| `IAssetSelector` | `Select(IEnumerable<GitHubAsset>, string pattern)` |
+| `IVersionParser`, `IAssetSelector` | Sin cambios |
+
+### Contratos de comportamiento
+
+- **Canales:** `Stable` solo ofrece releases sin `Prerelease` y sin identificador de prelanzamiento en el tag; `PreRelease` ofrece estables y prelanzamientos. **Ningún canal ofrece `Draft`.** El filtro de texto `UpdateChannel` se aplica además. Gana la mayor versión SemVer, no la más reciente por fecha. Los tags no SemVer se ignoran con un aviso en `Trace`.
+- **Descarga:** primera solicitud a `asset.Url` con `Accept: application/octet-stream` y `Authorization`; las redirecciones (301/302/303/307/308) se siguen a mano, solo a `https`, máximo 5, **sin** `Authorization`.
+- **Integridad:** con `RequireChecksum`, `SHA256SUMS.txt` (máx. 1 MB) se valida **antes** de bajar el instalador; luego se compara el SHA-256 del archivo. `SHA256SUMS.txt` nunca se elige como instalador.
+- **Hilos y recursos:** una instancia admite descargas concurrentes; el `HttpMessageHandler` inyectado no se libera y debe tener `AllowAutoRedirect = false`. `DownloadProgress` se dispara en el hilo de la continuación.
+- **Cancelación:** `OperationCanceledException` sin envolver en las APIs que lanzan; `Canceled` en `TryCheckForUpdatesAsync`.
 
 ## 4. Dependencias y paquetes
 
@@ -174,28 +214,46 @@ Si no se indica `filePath`, `AppUpdateInfo` usa el archivo `GitHubRepositoryInfo
 |---|---|
 | `KUtiitiesCore.Encryption/KUtilitiesCore.Encryption.csproj` | [KUtilitiesCore.Encryption](KUtilitiesCore.Encryption.md) |
 
-Acoplamientos notables: el cifrado del token usa `IEncryptionService` de Encryption; sin servicio inyectado, `AppUpdateInfo` crea uno AES mediante `FactoryEncryptionService.GetAesEncryptionService` con una clave literal embebida en `AppUpdateInfo.cs` (valor omitido en esta wiki). El archivo `Helpers/Utilities.cs` usa tanto `System.Text.Json` como Newtonsoft.
+Acoplamientos: `EncryptedFileTokenProvider` usa `IEncryptionService` (y DPAPI de Encryption, solo Windows). GitHubUpdater depende de `KUtilitiesCore.Encryption >= 3.0.0.0`, así que ambos paquetes se publican juntos. `Helpers/Utilities.cs` usa `System.Text.Json` y Newtonsoft.
 
 ## 5. Reglas de arquitectura y restricciones
 
 | Regla | Evidencia |
 |---|---|
-| El token se maneja cifrado y se expone como `SecureString` | `AppUpdateInfo.cs`, `Interface/IAppUpdateInfo.cs` |
+| El token sale de `IGitHubTokenProvider`, por operación, y nunca se guarda ni persiste en la biblioteca | `Helpers/GitHubHttp.cs`, `GitHubAssetDownloader.cs`, `GitHubUpdateService.cs` |
+| `IAppUpdateInfo` e `IGitHubRepositoryInfo` no exponen el token; `SaveChanges` no lo escribe | `AppUpdateInfo.cs` |
+| Fallas de GitHub, red, integridad, configuración y proveedor son `GitHubUpdateException` con `Reason` | `GitHubUpdateException.cs`, `Helpers/GitHubHttp.cs` |
+| Ni el token ni su texto cifrado aparecen en mensajes, resultados, eventos ni `Trace` | `TokenLeakTests` |
 | `GitHubUpdateManager` exige todas sus dependencias no nulas | `GitHubUpdateManager.cs` |
-| `EncryptedToken` solo puede asignarse dentro del ensamblado | `GitHubRepositoryInfo.cs` (`internal set`) |
-| Los eventos de progreso del descargador se reenvían desde el manager | `GitHubUpdateManager.cs` |
-| La URL base de la API es configurable (`API_URL`) | `GitHubRepositoryInfo.cs` |
+
+### Seguridad del token
+
+- En una aplicación instalada en la PC del cliente, **un token presente en esa PC lo puede extraer quien use el equipo**. DPAPI `CurrentUser` no protege frente al mismo usuario ni frente a malware con su sesión; `LocalMachine` no aísla entre usuarios locales.
+- Alternativas: (a) repositorio **público** con integridad (`RequireChecksum`) y sin token; (b) un intermediario del consumidor que emita tokens de corta duración detrás de `IGitHubTokenProvider` (Ejemplo 3). Use siempre un token *fine-grained* de solo lectura.
+- Si otra cuenta de Windows (por ejemplo, un instalador elevado) no puede descifrar el archivo, la operación falla con `TokenUnavailable` y la aplicación debe volver a aprovisionar el token.
 
 ### Qué NO hacer
 
-- No almacenar ni registrar el token en texto plano: usar `SetPlaintextToken` y `GetToken()`.
-- No depender de la clave por defecto de `AppUpdateInfo` en producción: inyectar un `IEncryptionService` propio.
-- No guardar la configuración en la ubicación temporal por defecto si debe persistir: indicar `filePath`.
-- No ejecutar `DownloadUpdateAsync` con una release sin assets que coincidan con `AssetPattern`.
+- No persistir el token con la configuración ni registrarlo: usar un proveedor.
+- No crear `EncryptedFileTokenProvider` en la carpeta temporal: pasar una ruta propia (por ejemplo, `%LOCALAPPDATA%\<app>`).
+- No pasar un `HttpMessageHandler` con `AllowAutoRedirect = true` (lanza `ArgumentException`).
+- No usar `AppVersion` de cuatro partes con las APIs nuevas (`InvalidConfiguration`); usar `X.Y.Z[-pre]`.
+- No esperar más de 100 releases: la paginación está fuera de alcance.
+- No llamar a `CreateWithDpapi` sin guarda `OperatingSystem.IsWindows()`.
+
+### Guía de migración 2.x → 3.0
+
+1. `new AppUpdateInfo(servicio, ruta)` → `new AppUpdateInfo(ruta)`.
+2. `info.SetPlaintextToken(t)` → `new InMemoryTokenProvider(t)` o `EncryptedFileTokenProvider.CreateWithDpapi(ruta).SetToken(t)`.
+3. `new GitHubAssetDownloader(info.GetToken())` → `new GitHubAssetDownloader(proveedor)`.
+4. `new GitHubIssueReporter(info)` → `new GitHubIssueReporter(info, proveedor)`.
+5. `new GitHubUpdateService(info)` → `new GitHubUpdateService(info, proveedor)` (sin proveedor queda anónimo).
+6. Un JSON 2.x se sigue cargando: el `encryptedToken` se ignora y el token se aprovisiona de nuevo.
+7. Pasar a `IGitHubReleaseUpdater` con `GitHubUpdateOptions { RequireChecksum = true }` y publicar `SHA256SUMS.txt`.
+8. Mientras no se migre, fije `2.0.1.1`.
 
 ### Puntos de extensión
 
-- Implementar `IVersionParser` para otros esquemas de etiquetas.
-- Implementar `IAssetSelector` para otros criterios de selección de asset.
-- Implementar `IAppUpdateInfo` para otro almacenamiento de configuración.
-- Apuntar `GitHubRepositoryInfo.API_URL` a una instancia de GitHub Enterprise.
+- Implementar `IGitHubTokenProvider` (API propia, intermediario de tokens).
+- Implementar `IVersionParser`, `IAssetSelector` o `IAppUpdateInfo`.
+- Apuntar `GitHubRepositoryInfo.API_URL` a GitHub Enterprise.
