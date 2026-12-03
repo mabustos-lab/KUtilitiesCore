@@ -109,12 +109,11 @@ namespace KUtilitiesCore.GitHubUpdater
                     "El propietario y el nombre del repositorio de GitHub son obligatorios.");
             }
 
-            if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out Uri? apiUri)
-                || (apiUri.Scheme != Uri.UriSchemeHttps && apiUri.Scheme != Uri.UriSchemeHttp))
+            if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out Uri? apiUri) || apiUri.Scheme != Uri.UriSchemeHttps)
             {
                 throw new GitHubUpdateException(
                     GitHubUpdateFailureReason.InvalidConfiguration,
-                    "La URL de la API de GitHub (API_URL) no es una URL absoluta válida.");
+                    "La URL de la API de GitHub (API_URL) debe ser una URL absoluta https.");
             }
 
             return new Uri($"{baseUrl}/repos/{Uri.EscapeDataString(owner)}/{Uri.EscapeDataString(repository)}/releases?per_page=100");
@@ -154,7 +153,10 @@ namespace KUtilitiesCore.GitHubUpdater
 
             client.DefaultRequestHeaders.UserAgent.ParseAdd("KUtilitiesCore-Updater");
 
-            if (!string.IsNullOrWhiteSpace(token))
+            // El token nunca viaja sin cifrar: con una API_URL que no sea https la consulta es anónima.
+            if (!string.IsNullOrWhiteSpace(token)
+                && Uri.TryCreate(_info.GitHub.API_URL, UriKind.Absolute, out Uri? legacyApiUri)
+                && legacyApiUri.Scheme == Uri.UriSchemeHttps)
             {
                 client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("token", token);
             }

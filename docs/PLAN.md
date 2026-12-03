@@ -36,6 +36,7 @@ Inicializar el AI Harness en KUtilitiesCore (2026-11-30).
 | ID | Propuesta | Motivo | Requiere |
 | :--- | :--- | :--- | :--- |
 | P-01 | Resolver las preguntas abiertas Q-01…Q-09 de `docs/MEMORY.md` | Desbloquean estándares y limpieza | Decisión |
+| P-13 | Menores de la revisión adversarial de `github-updater-private-releases` sin corregir: token con salto de línea da `Unknown` (m4); `Failed` no se emite si fallan las sumas antes de descargar (m6); `301` de un repositorio renombrado da `InvalidResponse` (m8); `SHA256SUMS.txt` con rutas (`./`, `dist/`) no coincide (m9); huecos de prueba (m10); `DownloadAsync(url)` envía el token por `http` (preexistente); sin tiempo de inactividad en la lectura del cuerpo | Endurecer el actualizador | Aprobación (change aparte) |
 | P-03 | Eliminar los 30 warnings de los proyectos de pruebas | Puerta «cero warnings» en toda la solución (Q-05) | Aprobación |
 | P-04 | Configuración de calidad compartida: `.editorconfig` y, opcionalmente, `Directory.Build.props` con `TreatWarningsAsErrors` en librerías | Hoy no hay analizadores ni formato común | ADR pendiente |
 | P-05 | Proyectos de pruebas MSTest para `DataAccess.EfCore` y `DataAccess.Http` | No tienen pruebas (`AGENTS.md` §6) | Aprobación (y, para EF Core, decidir proveedor de pruebas) |

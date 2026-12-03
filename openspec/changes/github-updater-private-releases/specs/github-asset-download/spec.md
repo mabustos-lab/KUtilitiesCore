@@ -105,7 +105,7 @@ Con `GitHubUpdateOptions.RequireChecksum = true`, `DownloadReleaseAssetAsync` DE
 #### Scenario: Suma incorrecta
 - **GIVEN** `SHA256SUMS.txt` lista un hash distinto
 - **WHEN** se descarga el asset
-- **THEN** el archivo se borra y se lanza `GitHubUpdateException` con `Reason = IntegrityFailure` y un mensaje en español con el nombre del asset y ambos hashes
+- **THEN** el archivo descargado se borra sin llegar al destino y se lanza `GitHubUpdateException` con `Reason = IntegrityFailure` y un mensaje en español con el nombre del asset y ambos hashes
 
 #### Scenario: Falta SHA256SUMS.txt
 - **GIVEN** la release no contiene `SHA256SUMS.txt`
@@ -121,6 +121,23 @@ Con `GitHubUpdateOptions.RequireChecksum = true`, `DownloadReleaseAssetAsync` DE
 - **GIVEN** `RequireChecksum = false` (valor por defecto)
 - **WHEN** se descarga el asset
 - **THEN** no se solicita `SHA256SUMS.txt`
+
+### Requirement: Entrega solo de archivos verificados
+Con `RequireChecksum = true`, `DownloadReleaseAssetAsync` DEBE (MUST) descargar a un archivo temporal de la misma carpeta, verificarlo y solo entonces moverlo a la ruta de destino y emitir `Downloaded`. Ante cualquier falla o cancelación DEBE (MUST) borrar el temporal, emitir `Failed`, no emitir `Downloaded` y NO DEBE (MUST NOT) crear ni modificar el archivo de destino.
+
+#### Scenario: Downloaded significa verificado
+- **GIVEN** una suma correcta
+- **WHEN** se recibe el evento `Downloaded`
+- **THEN** el destino ya contiene el archivo verificado y no queda ningún temporal
+
+#### Scenario: Nada sin verificar en el destino
+- **WHEN** la descarga está en curso (`Downloading`)
+- **THEN** la ruta de destino no contiene el archivo que se está descargando
+
+#### Scenario: Suma incorrecta con un instalador previo en el destino
+- **GIVEN** un archivo válido ya existente en la ruta de destino y una suma incorrecta
+- **WHEN** se descarga
+- **THEN** no se emite `Downloaded`, el último evento es `Failed`, el archivo previo se conserva sin cambios y no queda ningún temporal
 
 ### Requirement: Formato de SHA256SUMS.txt
 `Sha256SumsFile.Parse` DEBE (MUST) aceptar líneas `<64 hex><espacio><espacio o *><nombre>` como las de `sha256sum`, ignorar líneas vacías o que no cumplan el formato y buscar nombres sin distinguir mayúsculas; un nombre repetido con hashes distintos DEBE (MUST) tratarse como no listado.
@@ -156,6 +173,10 @@ Con `GitHubUpdateOptions.RequireChecksum = true`, `DownloadReleaseAssetAsync` DE
 #### Scenario: Proveedor nulo
 - **WHEN** `tokenProvider` es `null` en cualquiera de los dos constructores
 - **THEN** se lanza `ArgumentNullException`
+
+#### Scenario: Redirección automática oculta en un manejador delegante
+- **WHEN** se pasa un `DelegatingHandler` cuya cadena interna termina en un `HttpClientHandler` o `SocketsHttpHandler` con `AllowAutoRedirect = true`
+- **THEN** el constructor lanza `ArgumentException`
 
 ### Requirement: Descarga orquestada desde la release
 `GitHubUpdateManager.DownloadReleaseAssetAsync(GitHubRelease, string, CancellationToken)` DEBE (MUST) elegir el asset con `IAssetSelector` y `AssetPattern`, descargarlo por la API y aplicar la verificación de integridad configurada; si no hay asset que coincida, DEBE (MUST) lanzar `GitHubUpdateException` con `Reason = InvalidConfiguration`.

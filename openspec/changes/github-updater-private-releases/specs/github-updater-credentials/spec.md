@@ -48,6 +48,14 @@ Si `GetTokenAsync` lanza una excepción que no es la cancelación del llamador, 
 - **WHEN** se llama a `GetLatestReleaseAsync()`
 - **THEN** devuelve `null` sin lanzar, como ante cualquier otro error de esa ruta
 
+### Requirement: El token nunca viaja sin cifrar hacia la API
+La biblioteca NO DEBE (MUST NOT) enviar `Authorization` a una `API_URL` que no sea `https`. La ruta heredada `GetLatestReleaseAsync` envía la solicitud de forma anónima en ese caso.
+
+#### Scenario: Ruta heredada con API_URL http
+- **GIVEN** `API_URL` con `http` y un proveedor que devuelve un token
+- **WHEN** se llama a `GetLatestReleaseAsync()`
+- **THEN** la solicitud no lleva `Authorization`
+
 ### Requirement: Proveedor en memoria
 `InMemoryTokenProvider(string? token)` DEBE (MUST) devolver el valor recibido en cada llamada, sin escribir nada en disco.
 
@@ -114,6 +122,8 @@ Si el contenido del archivo no se puede descifrar, `GetTokenAsync` DEBE (MUST) l
 - **WHEN** se guarda una configuración con `SaveChanges`
 - **THEN** el archivo no contiene ninguna propiedad de token
 
+El JSON que escribía la versión 2.x nombra la URL `apI_URL`; `LoadJson` acepta ese nombre y `apiUrl`.
+
 #### Scenario: JSON heredado con token
 - **WHEN** `LoadJson` recibe un JSON de la versión 2.x que incluye `encryptedToken` y un `apiUrl` propio
 - **THEN** la carga no lanza, `GitHub.API_URL` toma el valor del JSON y el token se ignora
@@ -124,6 +134,13 @@ Si el contenido del archivo no se puede descifrar, `GetTokenAsync` DEBE (MUST) l
 #### Scenario: Argumentos nulos
 - **WHEN** `info` o `tokenProvider` son `null`
 - **THEN** el constructor lanza `ArgumentNullException`
+
+#### Scenario: Proveedor que falla al crear un issue
+- **GIVEN** un proveedor que lanza
+- **WHEN** se llama a `CreateIssueAsync`
+- **THEN** se lanza `GitHubUpdateException` con `Reason = TokenUnavailable` y no se envía ninguna solicitud
+
+El constructor admite además un `HttpMessageHandler?` opcional, con las mismas reglas que el servicio y el descargador.
 
 ### Requirement: El token no aparece en ninguna salida
 Ni el token ni su texto cifrado DEBEN (MUST NOT) aparecer en mensajes de excepción, en `Exception.ToString()`, en `UpdateCheckResult`, en los eventos `DownloadProgress` ni en lo que la biblioteca escribe a `Debug` o `Trace`.

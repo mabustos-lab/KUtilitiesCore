@@ -3,6 +3,15 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-03 — Hallazgos de la revisión adversarial
+
+- **Rama:** `feature/github-updater-private-releases` (PR 130).
+
+### Cambios
+
+- M1: con integridad, `Downloaded` solo se emite tras verificar (temporal + movimiento al destino). m1: guarda de redirección recorre `DelegatingHandler`. m2: `UpdateChannel` en blanco no filtra. m7: `API_URL` `https`; sin token por `http`. `GitHubIssueReporter`: falla del proveedor como `TokenUnavailable`.
+- Specs, diseño, tareas (grupo 17) y wiki actualizados; menores restantes en `PLAN.md` (P-13).
+
 ## 2026-12-03 — CI en .NET 10 y corrección de concurrencia
 
 - **Rama:** `feature/github-updater-private-releases` (PR 130).

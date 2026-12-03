@@ -143,8 +143,8 @@ sequenceDiagram
     GH-->>CDN: 302
     Mgr->>CDN: GET sin Authorization
     CDN-->>App: bytes (DownloadProgress)
-    Mgr->>Mgr: SHA-256 del archivo vs SHA256SUMS.txt
-    Mgr-->>App: asset, o IntegrityFailure (archivo borrado)
+    Mgr->>Mgr: SHA-256 del temporal vs SHA256SUMS.txt
+    Mgr-->>App: mueve al destino y emite Downloaded, o IntegrityFailure (temporal borrado)
 ```
 
 ## 3. Referencia del API principal
@@ -200,8 +200,9 @@ sequenceDiagram
 
 - **Canales:** `Stable` solo ofrece releases sin `Prerelease` y sin identificador de prelanzamiento en el tag; `PreRelease` ofrece estables y prelanzamientos. **Ningún canal ofrece `Draft`.** El filtro de texto `UpdateChannel` se aplica además. Gana la mayor versión SemVer, no la más reciente por fecha. Los tags no SemVer se ignoran con un aviso en `Trace`.
 - **Descarga:** primera solicitud a `asset.Url` con `Accept: application/octet-stream` y `Authorization`; las redirecciones (301/302/303/307/308) se siguen a mano, solo a `https`, máximo 5, **sin** `Authorization`.
-- **Integridad:** con `RequireChecksum`, `SHA256SUMS.txt` (máx. 1 MB) se valida **antes** de bajar el instalador; luego se compara el SHA-256 del archivo. `SHA256SUMS.txt` nunca se elige como instalador.
-- **Hilos y recursos:** una instancia admite descargas concurrentes; el `HttpMessageHandler` inyectado no se libera y debe tener `AllowAutoRedirect = false`. `DownloadProgress` se dispara en el hilo de la continuación.
+- **Integridad:** con `RequireChecksum`, `SHA256SUMS.txt` (máx. 1 MB) se valida **antes** de bajar el instalador; el instalador se descarga a un temporal, se compara su SHA-256 y solo entonces se mueve al destino y se emite `Downloaded`. Si algo falla o se cancela, se borra el temporal y un archivo previo en el destino se conserva. `SHA256SUMS.txt` nunca se elige como instalador. La ruta heredada `DownloadUpdateAsync` no verifica.
+- **Hilos y recursos:** una instancia admite descargas concurrentes; el `HttpMessageHandler` inyectado no se libera y debe tener `AllowAutoRedirect = false` (también al final de una cadena de `DelegatingHandler`).
+- **URL de la API:** las APIs nuevas exigen `API_URL` con `https` (`InvalidConfiguration`); `GetLatestReleaseAsync` no envía el token si no es `https`. `DownloadProgress` se dispara en el hilo de la continuación.
 - **Cancelación:** `OperationCanceledException` sin envolver en las APIs que lanzan; `Canceled` en `TryCheckForUpdatesAsync`.
 
 ## 4. Dependencias y paquetes
@@ -237,6 +238,7 @@ Acoplamientos: `EncryptedFileTokenProvider` usa `IEncryptionService` (y DPAPI de
 - No persistir el token con la configuración ni registrarlo: usar un proveedor.
 - No crear `EncryptedFileTokenProvider` en la carpeta temporal: pasar una ruta propia (por ejemplo, `%LOCALAPPDATA%\<app>`).
 - No pasar un `HttpMessageHandler` con `AllowAutoRedirect = true` (lanza `ArgumentException`).
+- No configurar `API_URL` con `http`: el token no se envía y las APIs nuevas la rechazan.
 - No usar `AppVersion` de cuatro partes con las APIs nuevas (`InvalidConfiguration`); usar `X.Y.Z[-pre]`.
 - No esperar más de 100 releases: la paginación está fuera de alcance.
 - No llamar a `CreateWithDpapi` sin guarda `OperatingSystem.IsWindows()`.

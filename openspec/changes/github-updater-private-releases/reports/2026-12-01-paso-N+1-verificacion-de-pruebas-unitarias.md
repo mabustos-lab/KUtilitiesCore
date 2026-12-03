@@ -164,6 +164,10 @@ Abreviaturas: **DPAPI** = `DpapiEncryptionServiceTests`; **EFP** = `EncryptedFil
 
 Al repetir la suite en `Release` falló de forma intermitente `GetTokenAsync_100ParallelReadsDuringSetToken_…`. Se corrigió `EncryptedFileTokenProvider` (bloqueo por archivo) y se agregó `SetToken_UnderContinuousReadsFromAnotherInstance_NeverFails`, que fallaba antes del cambio. Nuevo resultado en `Release`: 463 pruebas, 458 correctas, 5 omitidas, 0 fallidas (5 pasadas); 30 advertencias. La concurrencia entre procesos no se probó.
 
+## Actualización 2026-12-03: hallazgos de la revisión adversarial
+
+`ReviewFindingsTests` (11 pruebas) cubre M1, m1, m2, m5 y m7; 8 fallaban antes de los arreglos. Resultado en `Release`: 474 pruebas, 469 correctas, 5 omitidas, 0 fallidas (3 pasadas); 30 advertencias. Desde este cambio, `GitHubIssueReporter` sí envuelve la falla del proveedor (la desviación 2 de la lista anterior queda sin efecto).
+
 ## Resultado
 
 - Estado del paso N+1: **APROBADO** (0 fallidas; 30 advertencias de compilación, las mismas de la línea base).

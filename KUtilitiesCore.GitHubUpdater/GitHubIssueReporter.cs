@@ -6,6 +6,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Reflection.Emit;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace KUtilitiesCore.GitHubUpdater
@@ -50,9 +51,12 @@ namespace KUtilitiesCore.GitHubUpdater
         /// <param name="body">Descripción o cuerpo del issue.</param>
         /// <returns>Una tarea que representa la operación asincrónica.</returns>
         /// <exception cref="HttpRequestException">Se produce si la solicitud HTTP no es exitosa.</exception>
+        /// <exception cref="GitHubUpdateException">
+        /// El proveedor de token falló (<see cref="GitHubUpdateFailureReason.TokenUnavailable"/>); no se envía ninguna solicitud.
+        /// </exception>
         public async Task CreateIssueAsync(string title, string body)
         {
-            string? token = await _tokenProvider.GetTokenAsync().ConfigureAwait(false);
+            string? token = await Helpers.GitHubHttp.AcquireTokenAsync(_tokenProvider, CancellationToken.None).ConfigureAwait(false);
 
             using var ownedHandler = _httpMessageHandler == null
                 ? new SocketsHttpHandler

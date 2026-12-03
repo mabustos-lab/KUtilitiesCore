@@ -118,6 +118,46 @@ namespace KUtilitiesCore.GitHubUpdater.AssetDownloader
         }
 
         /// <summary>
+        /// Descarga un asset a un archivo temporal de la misma carpeta, lo verifica y solo entonces lo mueve al
+        /// destino y emite <see cref="DownloadStatus.Downloaded"/>.
+        /// </summary>
+        /// <remarks>
+        /// El destino nunca contiene un archivo sin verificar y un archivo previo se conserva si algo falla. Ante
+        /// cualquier excepción (descarga, verificación, cancelación o movimiento) se borra el temporal, se emite
+        /// <see cref="DownloadStatus.Failed"/> y se propaga. La verificación la define el llamador.
+        /// </remarks>
+        /// <param name="asset">Asset con la URL de la API.</param>
+        /// <param name="destinationPath">Ruta final del archivo.</param>
+        /// <param name="verifyAsync">Verificación sobre la ruta temporal; lanza si el archivo no es válido.</param>
+        /// <param name="cancellationToken">Token de cancelación.</param>
+        internal async Task DownloadVerifiedAsync(
+            GitHubAsset asset,
+            string destinationPath,
+            Func<string, CancellationToken, Task> verifyAsync,
+            CancellationToken cancellationToken)
+        {
+            Uri uri = RequireApiUrl(asset);
+            string temporaryPath = destinationPath + "." + Guid.NewGuid().ToString("N") + ".part";
+
+            OnProgresoDescarga(0, DownloadStatus.Wait, null);
+            try
+            {
+                string? token = await GitHubHttp.AcquireTokenAsync(_tokenProvider, cancellationToken).ConfigureAwait(false);
+                await DownloadCoreAsync(uri, temporaryPath, OctetStream, token, cancellationToken).ConfigureAwait(false);
+                await verifyAsync(temporaryPath, cancellationToken).ConfigureAwait(false);
+                cancellationToken.ThrowIfCancellationRequested();
+                File.Move(temporaryPath, destinationPath, overwrite: true);
+                OnProgresoDescarga(100, DownloadStatus.Downloaded, null);
+            }
+            catch (Exception ex)
+            {
+                TryDelete(temporaryPath);
+                OnProgresoDescarga(0, DownloadStatus.Failed, ex);
+                throw;
+            }
+        }
+
+        /// <summary>
         /// Descarga un archivo desde la URL especificada y lo guarda en la ruta de destino.
         /// Ruta heredada: no lanza; informa las fallas con <see cref="DownloadStatus.Failed"/>.
         /// </summary>

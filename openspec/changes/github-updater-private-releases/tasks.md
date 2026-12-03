@@ -242,6 +242,16 @@
 - [x] 16.2 Versionar `KUtilitiesCore.GitHubUpdaterTests/.env.example` sin valores secretos y documentarlo en `docs/development_guide.md`
 - [x] 16.3 Corregir `EncryptedFileTokenProvider`: `SetToken` fallaba con `UnauthorizedAccessException` ante lecturas continuas (hallado al probar en `Release`). Prueba que falla primero y bloqueo por archivo
 
+## 17. Hallazgos de la revisión adversarial (petición posterior al apply, 2026-12-03)
+
+- [x] 17.1 M1: con integridad, descargar a un temporal, verificar, mover al destino y solo entonces emitir `Downloaded`. Pruebas primero (secuencia de eventos, destino previo, temporales, destino durante la descarga)
+- [x] 17.2 m1: rechazar la redirección automática dentro de una cadena de `DelegatingHandler`. Prueba primero
+- [x] 17.3 m2: `UpdateChannel` en blanco no filtra. Prueba primero
+- [x] 17.4 m7: `API_URL` `https` en las APIs nuevas y sin `Authorization` por `http` en la ruta heredada. Pruebas primero
+- [x] 17.5 `GitHubIssueReporter`: la falla del proveedor es `TokenUnavailable`, como exige el spec (m5). Prueba primero
+- [x] 17.6 Documentación (wiki, XML doc) y registro de los menores restantes en `docs/PLAN.md`
+- [ ] 17.7 Compilación sin advertencias nuevas, suite en `Release`, CI del PR en verde y nueva revisión adversarial
+
 ## Orden de implementación
 
 0 → 1 (Encryption, del que depende `CreateWithDpapi`) → 2 → 3 (proveedores) → 4 (el token sale de la configuración; la solución vuelve a compilar con proveedores) → 5 → 6 → 7 → 8 → 9 → 10 → 11 → 12 → 13 → 14 → 15. Los grupos 5, 6 y 9 no dependen entre sí, pero se ejecutan en serie para avanzar en pasos pequeños (`AGENTS.md` §2.4).

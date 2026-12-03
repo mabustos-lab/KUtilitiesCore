@@ -85,6 +85,11 @@ Si `IAppUpdateInfo.UpdateChannel` no está vacío, la búsqueda nueva DEBE (MUST
 - **WHEN** se busca en el canal estable
 - **THEN** la release se excluye, porque `-qa` es un identificador de prelanzamiento en SemVer; el consumidor que use sufijos debe elegir `ReleaseChannel.PreRelease`
 
+#### Scenario: Texto de canal en blanco
+- **GIVEN** `UpdateChannel` formado solo por espacios
+- **WHEN** se busca una actualización
+- **THEN** no se aplica el filtro de texto
+
 ### Requirement: Elección por mayor versión
 Entre las releases elegibles, la candidata DEBE (MUST) ser la de mayor `SemanticVersion`, sin importar la fecha de creación o publicación; DEBE (MUST) ofrecerse solo si es estrictamente mayor que `IAppUpdateInfo.AppVersion`.
 
@@ -150,6 +155,14 @@ Si `IAppUpdateInfo.AppVersion` no es SemVer válido, `FindUpdateAsync` DEBE (MUS
 #### Scenario: Proveedor de token sin token disponible
 - **WHEN** el `IGitHubTokenProvider` lanza al pedirle el token
 - **THEN** se lanza `GitHubUpdateException` con `Reason = TokenUnavailable` sin consultar GitHub
+
+### Requirement: URL de la API segura
+Las APIs nuevas de consulta DEBEN (MUST) exigir que `API_URL` sea una URL absoluta `https`; en otro caso, y también si faltan propietario o repositorio, DEBEN (MUST) lanzar `GitHubUpdateException` con `Reason = InvalidConfiguration` sin consultar al proveedor ni enviar solicitudes.
+
+#### Scenario: API_URL sin cifrado
+- **GIVEN** `API_URL = "http://ghe.example.com/api/v3"`
+- **WHEN** se llama a `GetReleasesAsync`
+- **THEN** se lanza `GitHubUpdateException` con `Reason = InvalidConfiguration` y no se envía ninguna solicitud
 
 ### Requirement: Cancelación en las APIs que lanzan
 Las APIs nuevas que lanzan DEBEN (MUST) aceptar `CancellationToken` y, si el llamador lo cancela, propagar `OperationCanceledException` sin envolverla en `GitHubUpdateException`.

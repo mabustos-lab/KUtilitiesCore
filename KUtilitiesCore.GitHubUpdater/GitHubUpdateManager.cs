@@ -192,11 +192,18 @@ namespace KUtilitiesCore.GitHubUpdater
                 expectedHash = await ReadExpectedHashAsync(asset, checksumAsset, cancellationToken).ConfigureAwait(false);
             }
 
-            await _assetDownloader.DownloadAssetAsync(asset, destinationPath, cancellationToken).ConfigureAwait(false);
-
-            if (expectedHash != null)
+            if (expectedHash == null)
             {
-                await VerifyIntegrityAsync(asset, destinationPath, expectedHash, cancellationToken).ConfigureAwait(false);
+                await _assetDownloader.DownloadAssetAsync(asset, destinationPath, cancellationToken).ConfigureAwait(false);
+            }
+            else
+            {
+                // Downloaded solo se emite después de verificar: el destino nunca contiene un archivo sin comprobar.
+                await _assetDownloader.DownloadVerifiedAsync(
+                    asset,
+                    destinationPath,
+                    (path, ct) => VerifyIntegrityAsync(asset, path, expectedHash, ct),
+                    cancellationToken).ConfigureAwait(false);
             }
 
             return asset;
@@ -222,10 +229,10 @@ namespace KUtilitiesCore.GitHubUpdater
             return expected;
         }
 
-        private async Task VerifyIntegrityAsync(GitHubAsset asset, string destinationPath, string expectedHash, CancellationToken cancellationToken)
+        private static async Task VerifyIntegrityAsync(GitHubAsset asset, string filePath, string expectedHash, CancellationToken cancellationToken)
         {
             string actualHash;
-            await using (var stream = new FileStream(destinationPath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true))
+            await using (var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true))
             {
                 actualHash = Convert.ToHexString(await SHA256.HashDataAsync(stream, cancellationToken).ConfigureAwait(false)).ToLowerInvariant();
             }
@@ -233,20 +240,9 @@ namespace KUtilitiesCore.GitHubUpdater
             if (string.Equals(actualHash, expectedHash, StringComparison.OrdinalIgnoreCase))
                 return;
 
-            try
-            {
-                File.Delete(destinationPath);
-            }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
-            {
-                Trace.TraceWarning("No se pudo borrar el archivo descargado que falló la verificación de integridad.");
-            }
-
-            var failure = new GitHubUpdateException(
+            throw new GitHubUpdateException(
                 GitHubUpdateFailureReason.IntegrityFailure,
                 $"El SHA-256 de '{asset.Name}' no coincide: esperado {expectedHash}, obtenido {actualHash}.");
-            DownloadProgress?.Invoke(this, DownloadProgressEventArgs.Create(DownloadStatus.Failed, 0, failure));
-            throw failure;
         }
 
         private static bool IsChecksumAsset(GitHubAsset asset)
@@ -278,7 +274,7 @@ namespace KUtilitiesCore.GitHubUpdater
                 string tag = release.TagName ?? string.Empty;
 
                 // Filtro heredado por texto (sin distinguir mayúsculas), además del canal.
-                if (textChannel.Length > 0 && tag.IndexOf(textChannel, StringComparison.OrdinalIgnoreCase) < 0)
+                if (!string.IsNullOrWhiteSpace(textChannel) && tag.IndexOf(textChannel, StringComparison.OrdinalIgnoreCase) < 0)
                     continue;
 
                 if (!SemanticVersion.TryParse(tag, out SemanticVersion? version))

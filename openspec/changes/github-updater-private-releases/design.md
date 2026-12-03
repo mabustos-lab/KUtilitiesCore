@@ -124,7 +124,7 @@ public sealed class EncryptedFileTokenProvider : IGitHubTokenProvider
 ### Propiedad de recursos, hilos y orden
 
 - **Proveedor y `HttpMessageHandler` inyectados:** los libera quien los creó. La biblioteca usa `new HttpClient(handler, disposeHandler: false)` por operación.
-- **Sin manejador:** las APIs nuevas crean un `SocketsHttpHandler { AllowAutoRedirect = false }` por operación y lo liberan al terminar. Un `HttpClientHandler` o `SocketsHttpHandler` inyectado con `AllowAutoRedirect = true` produce `ArgumentException`.
+- **Sin manejador:** las APIs nuevas crean un `SocketsHttpHandler { AllowAutoRedirect = false }` por operación y lo liberan al terminar. Un `HttpClientHandler` o `SocketsHttpHandler` inyectado con `AllowAutoRedirect = true`, directamente o al final de una cadena de `DelegatingHandler`, produce `ArgumentException`.
 - **Token:** se pide **una vez por operación**, antes de la primera solicitud. Se guarda en una variable local y solo viaja en el encabezado de esa primera solicitud. Con verificación de integridad, leer `SHA256SUMS.txt` y descargar el instalador son dos operaciones, y cada una consulta al proveedor.
 - **Archivos:**
   - El descargador crea el destino con `FileMode.Create` y lo borra ante cualquier fallo o cancelación de la ruta nueva.
@@ -141,6 +141,14 @@ public sealed class EncryptedFileTokenProvider : IGitHubTokenProvider
   4. Descargar por la API.
   5. Calcular el SHA-256 y comparar. Si no coincide: borrar el archivo, emitir `Failed` y lanzar.
   6. Devolver el asset.
+
+### Precisiones posteriores al apply (2026-12-03)
+
+- `GetReleasesAsync` y `FindUpdateAsync` exigen `API_URL` absoluta `https`, propietario y repositorio (`InvalidConfiguration`); la ruta heredada omite `Authorization` si `API_URL` no es `https`.
+- `UpdateChannel` en blanco no filtra.
+- `GitHubIssueReporter(info, tokenProvider, HttpMessageHandler? = null)`; una falla del proveedor es `TokenUnavailable`.
+- `LoadJson` acepta `apI_URL` (nombre que escribía 2.x) y `apiUrl`.
+- En el orden de `DownloadReleaseAssetAsync`, los pasos de descarga, verificación y entrega siguen D8.
 
 ## Decisions
 
@@ -172,9 +180,9 @@ El token nunca llega al host de la URL prefirmada. Solo se aceptan destinos `htt
 
 Consulta al proveedor una vez. Si hay token y `asset.Url` es una URL absoluta `https`, descarga por la API; si no, usa `BrowserDownloadUrl` como antes. Captura las excepciones de la descarga (ya emitieron `Failed`) para conservar su contrato de no lanzar, y no verifica integridad.
 
-### D8. Integridad después de descargar, leyendo el archivo
+### D8. Integridad sobre un temporal; `Downloaded` solo tras verificar
 
-Mantiene el descargador ajeno a la integridad (SRP). **Alternativa rechazada:** `IncrementalHash` durante la escritura, que acopla las dos responsabilidades. `SHA256SUMS.txt` se valida antes de bajar el instalador para fallar rápido.
+El descargador sigue ajeno a la integridad (SRP): recibe del manager una verificación que ejecuta sobre un archivo temporal de la misma carpeta, antes de moverlo al destino y emitir `Downloaded`. Ante cualquier excepción borra el temporal y emite `Failed`, de modo que el destino nunca contiene un archivo sin verificar y un instalador previo válido se conserva. `SHA256SUMS.txt` se valida antes de bajar el instalador para fallar rápido. **Alternativas rechazadas:** verificar sobre el destino después de `Downloaded` (quien instala al recibir el evento ejecuta un archivo sin verificar; hallazgo M1 de la revisión adversarial) e `IncrementalHash` durante la escritura (acopla las dos responsabilidades).
 
 ### D9. Registro con `System.Diagnostics.Trace` en el código nuevo
 
@@ -209,6 +217,7 @@ Se quitan los `#if` y se agregan `[SupportedOSPlatform("windows")]` y la guarda 
 - **Sin caché:** descifra en cada llamada (la operación es barata), así el texto plano vive lo menos posible y un `SetToken` hecho por otro proceso se ve de inmediato.
 - **Ruta obligatoria:** sin valor por defecto en `%TEMP%`. El XML doc recomienda `%LOCALAPPDATA%\<app>`.
 - **Escritura atómica:** ningún lector ve contenido a medias.
+- **Bloqueo por archivo:** dentro de un proceso, lecturas y escrituras de la misma ruta se turnan, porque Windows no reemplaza un archivo abierto por un lector. Entre procesos solo hay reintentos.
 - **Si no se puede descifrar:** lanza `InvalidOperationException` sin datos. La biblioteca lo convierte en `TokenUnavailable` y la aplicación puede pedir que se vuelva a aprovisionar el token.
 
 ### D14. Una falla del proveedor es `TokenUnavailable`, sin enviar solicitud
