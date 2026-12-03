@@ -12,12 +12,17 @@
 - **Solución:** `dotnet test --solution KUtilitiesCore.sln` o `dotnet test --project <proyecto>`.
 - **Prevención:** usa siempre los comandos de `AGENTS.md` §3.
 
-### La CI compila con .NET 8
-- **Fecha/Estado:** 2026-11-30 · preventiva
-- **Síntoma:** `dotnet.yml` y `NuGet.yml` instalan .NET 8 (`dotnet-version: '8.0'`/`8.0.x`), pero los proyectos son `net10.0` y `global.json` exige 10.0.401; `dotnet.yml` además usa `dotnet test` sin `--solution`.
-- **Causa:** los workflows no se actualizaron en la migración a .NET 10.
-- **Solución:** pendiente (Q-04 en `MEMORY.md`).
-- **Prevención:** al cambiar el SDK, revisa `.github/workflows/`.
+### Windows no reemplaza un archivo que un lector tiene abierto
+- **Fecha/Estado:** 2026-12-03 · resuelta (dentro del proceso)
+- **Síntoma:** prueba intermitente de `EncryptedFileTokenProvider`; `SetToken` lanzaba `UnauthorizedAccessException`.
+- **Causa:** `File.Move(..., overwrite: true)` falla mientras hay un handle abierto en el destino, aun con `FileShare.Delete`; con lecturas continuas los reintentos se agotan.
+- **Solución/Prevención:** bloqueo por ruta compartido entre instancias; los reintentos quedan para otros procesos. Las pruebas de concurrencia deben mantener la contención de forma continua, no una sola ráfaga.
+
+### La CI instalaba .NET 8
+- **Fecha/Estado:** 2026-12-03 · resuelta
+- **Síntoma:** `dotnet.yml` y `NuGet.yml` instalaban .NET 8 aunque los proyectos son `net10.0`.
+- **Causa:** no se actualizaron al migrar. Las ejecuciones pasaban igual (por ejemplo, la publicación de `v2.0.1.1`) porque `global.json` hacía usar el SDK 10 preinstalado en el runner.
+- **Solución/Prevención:** `setup-dotnet` con `global-json-file: global.json`, sin versión escrita en el workflow.
 
 ### Warnings en proyectos de pruebas
 - **Fecha/Estado:** 2026-11-30 · activa

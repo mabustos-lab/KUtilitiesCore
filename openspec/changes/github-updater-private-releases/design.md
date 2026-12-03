@@ -261,7 +261,7 @@ Así se distingue «no pude obtener el token» (por ejemplo, el intermediario es
 
 - `NuGet.yml` publica toda la suite con la versión del tag: **`v3.0.0.0`**.
 - `GitHubUpdater` depende de `KUtilitiesCore.Encryption` `>= 3.0.0.0`, así que los dos paquetes se publican juntos.
-- Camino normal: etiquetar `v3.0.0.0` después de fusionar en `master`. Hoy está bloqueado porque la CI usa .NET 8 (`Q-04`).
+- Camino normal: etiquetar `v3.0.0.0` después de fusionar en `master`. (Corrección 2026-12-03: no estaba bloqueado, porque `global.json` hacía usar el SDK 10 del runner; los workflows ya instalan .NET 10, `Q-04` resuelta.)
 - Camino manual, solo el desarrollador: `dotnet pack` de los dos proyectos con `-c Release /p:Version=3.0.0.0 -o ./nupkgs` y `dotnet nuget push` a la fuente acordada.
 - El agente solo verifica el empaquetado local en una carpeta temporal.
 

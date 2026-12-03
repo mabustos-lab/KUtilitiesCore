@@ -3,6 +3,21 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-03 — CI en .NET 10 y corrección de concurrencia
+
+- **Rama:** `feature/github-updater-private-releases` (PR 130).
+
+### Cambios
+
+- `dotnet.yml` y `NuGet.yml` usan el SDK de `global.json`; `dotnet.yml` con `--solution` y también en `Dev-NET10` (Q-04 resuelta). Se corrigió la afirmación de que la publicación estaba bloqueada: `v2.0.1.1` se publicó con éxito.
+- `EncryptedFileTokenProvider`: `SetToken` fallaba con `UnauthorizedAccessException` ante lecturas continuas; ahora lecturas y escrituras del mismo archivo se turnan dentro del proceso.
+- `.env.example` de `GitHubUpdaterTests` versionado sin secretos.
+
+### Pruebas ejecutadas / no ejecutadas
+
+- `Release`: 0 errores, 30 warnings; suite 463 pruebas, 458 correctas, 5 omitidas, 5 pasadas seguidas.
+- La concurrencia **entre procesos** no se probó.
+
 ## 2026-12-03 — Integración real contra repositorio privado (tarea 11.3)
 
 - **Rama:** `feature/github-updater-private-releases` (sin commits).

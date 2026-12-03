@@ -160,6 +160,10 @@ Abreviaturas: **DPAPI** = `DpapiEncryptionServiceTests`; **EFP** = `EncryptedFil
 | Llamadas concurrentes | TRY `TenParallelCalls_ReturnTheSameStateWithoutExceptions` |
 | Error en la ruta heredada | LEG `GetLatestReleaseAsync_Http401_ReturnsNullWithoutThrowing`, `GetLatestReleaseAsync_SendsProviderTokenAndKeepsDateOrderAndTextFilter`; DISC `LegacyCheckForUpdates_StillUsesVersionParserAndDateOrder`; `GitHubUpdateManagerIntegrationTests.CheckForUpdatesAsync_*` |
 
+## Actualización 2026-12-03
+
+Al repetir la suite en `Release` falló de forma intermitente `GetTokenAsync_100ParallelReadsDuringSetToken_…`. Se corrigió `EncryptedFileTokenProvider` (bloqueo por archivo) y se agregó `SetToken_UnderContinuousReadsFromAnotherInstance_NeverFails`, que fallaba antes del cambio. Nuevo resultado en `Release`: 463 pruebas, 458 correctas, 5 omitidas, 0 fallidas (5 pasadas); 30 advertencias. La concurrencia entre procesos no se probó.
+
 ## Resultado
 
 - Estado del paso N+1: **APROBADO** (0 fallidas; 30 advertencias de compilación, las mismas de la línea base).

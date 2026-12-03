@@ -12,7 +12,8 @@ Change `github-updater-private-releases` (GitHubUpdater 3.0 para repositorios pr
 - [x] ADR-004 y `ARCHITECTURE.md` §4.5 (aprobado por el desarrollador).
 - [x] Evidencia de la prueba de integración real (2026-12-03, contra `mabustos-lab/TestPrivateRelease` v1.0.0).
 - [ ] Commits y PR contra `Dev-NET10`, adjuntando la evidencia.
-- [ ] `adversarial-review` en otra sesión, archivar y publicar `v3.0.0.0` (manual, `Q-04`).
+- [ ] `adversarial-review` en otra sesión, archivar y publicar `v3.0.0.0` (etiqueta tras fusionar en `master`).
+- [x] CI en .NET 10 y disparador en `Dev-NET10`; corregido el fallo de `SetToken` con lecturas concurrentes.
 - **Siguiente change propuesto:** firma Ed25519 de `SHA256SUMS.txt` (hoy solo se verifica el hash, no al publicador).
 
 ### Objetivo anterior
@@ -35,7 +36,6 @@ Inicializar el AI Harness en KUtilitiesCore (2026-11-30).
 | ID | Propuesta | Motivo | Requiere |
 | :--- | :--- | :--- | :--- |
 | P-01 | Resolver las preguntas abiertas Q-01…Q-09 de `docs/MEMORY.md` | Desbloquean estándares y limpieza | Decisión |
-| P-02 | Actualizar CI (`dotnet.yml`, `NuGet.yml`) a .NET 10, `dotnet test --solution` y disparador en `Dev-NET10` | La CI instala .NET 8 (Q-04) | Aprobación |
 | P-03 | Eliminar los 30 warnings de los proyectos de pruebas | Puerta «cero warnings» en toda la solución (Q-05) | Aprobación |
 | P-04 | Configuración de calidad compartida: `.editorconfig` y, opcionalmente, `Directory.Build.props` con `TreatWarningsAsErrors` en librerías | Hoy no hay analizadores ni formato común | ADR pendiente |
 | P-05 | Proyectos de pruebas MSTest para `DataAccess.EfCore` y `DataAccess.Http` | No tienen pruebas (`AGENTS.md` §6) | Aprobación (y, para EF Core, decidir proveedor de pruebas) |

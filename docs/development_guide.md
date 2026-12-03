@@ -55,6 +55,8 @@ Los skills viven solo en `IA-Specs/skills/`; cada agente los lee desde su carpet
   | `KUTILS_IT_REPO` | Nombre del repositorio |
   | `KUTILS_IT_ASSET_PATTERN` | Patrón del asset a descargar (por ejemplo, `*.msi`); la release debe publicar `SHA256SUMS.txt` |
   | `UpdateChannel` | Opcional: filtro de texto de canal para `GitHubUpdateServiceTests` |
+
+  Plantilla: copia `KUtilitiesCore.GitHubUpdaterTests/.env.example` a `.env` y completa el token en la copia; **nunca** en el archivo versionado.
 - Los archivos locales usan el patrón `*.local.*` / `*.Local.*` (ignorados); las plantillas versionables usan `*.local.example.*`.
 
 ## 5. Compilación
@@ -89,9 +91,9 @@ dotnet test --project KUtilitiesCore.DataAccessTests --filter "FullyQualifiedNam
 ## 7. Publicación
 
 - `.github/workflows/NuGet.yml` empaqueta y publica los paquetes `KUtilitiesCore.<Proyecto>` en NuGet.
-- **Atención:** los workflows instalan .NET 8 aunque el proyecto ya es net10 (ver `docs/PITFALLS.md`), así que la publicación por etiqueta está bloqueada mientras siga `Q-04`.
+- Los workflows instalan el SDK de `global.json` (.NET 10). `dotnet.yml` compila y prueba la solución en `push` y PR contra `master` y `Dev-NET10`.
 - `v3.0.0.0` (change `github-updater-private-releases`): `NuGet.yml` publica toda la suite con la versión del tag. `KUtilitiesCore.GitHubUpdater` depende de `KUtilitiesCore.Encryption >= 3.0.0.0`, así que **Encryption y GitHubUpdater se publican juntos**.
-- Camino manual (solo el desarrollador, mientras siga `Q-04`): `dotnet pack` de `KUtiitiesCore.Encryption` y `KUtilitiesCore.GitHubUpdater` con `-c Release /p:Version=3.0.0.0 -o ./nupkgs` y `dotnet nuget push` a la fuente acordada (**SUPUESTO:** nuget.org, `Q-12`).
+- Camino normal: etiquetar `v3.0.0.0` después de fusionar en `master`. Camino manual alternativo (solo el desarrollador): `dotnet pack` de `KUtiitiesCore.Encryption` y `KUtilitiesCore.GitHubUpdater` con `-c Release /p:Version=3.0.0.0 -o ./nupkgs` y `dotnet nuget push` a la fuente acordada (**SUPUESTO:** nuget.org, `Q-12`).
 - Versionado y notas de versión en general: por definir (pregunta abierta `Q-06`).
 
 ## 8. Problemas frecuentes

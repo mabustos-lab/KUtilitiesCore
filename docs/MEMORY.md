@@ -41,7 +41,6 @@
 | Q-01 | ¿Se adopta un estándar para el código cliente de SQL Server (`Dal`, `Logger`)? El estándar SQL del Harness trata objetos T-SQL/SSDT, que este repositorio no tiene, y no se copió. | Abierta | `Dal`, `Logger`, `adversarial-review` |
 | Q-02 | No hay estándar de WinForms en el repositorio base. ¿Se crea uno en `IA-Harness` o se aplica por analogía `docs/ia-harness-wpf.md`? | Abierta | `Data.Win` |
 | Q-03 | ¿Se migran los textos de UI de `Data.WPF` a `.resx` (localización), como exige `docs/ia-harness-wpf.md` §2? | Abierta | `Data.WPF` |
-| Q-04 | ¿Se actualizan los workflows de CI (`dotnet.yml`, `NuGet.yml`) de .NET 8 a .NET 10 y se agrega la rama `Dev-NET10` como disparador? | Abierta | CI, publicación NuGet |
 | Q-05 | ¿Se eliminan los 30 warnings de los proyectos de pruebas para que la puerta «cero warnings» aplique a toda la solución? | Abierta | Proyectos de pruebas |
 | Q-06 | ¿Política de versionado y notas de versión de los paquetes NuGet? | Abierta | Publicación |
 | Q-07 | El change `wpf-import-wizard` está fusionado pero sin archivar. ¿Se archiva? | Abierta | OpenSpec |
@@ -54,6 +53,7 @@
 | ID | Respuesta | Fecha |
 | :--- | :--- | :--- |
 | Q-10 | El desarrollador eliminó el token antiguo en GitHub. El historial no se reescribió: la cadena sigue en commits antiguos, pero ya no es válida. | 2026-12-03 |
+| Q-04 | Sí: los workflows usan el SDK de `global.json` (.NET 10) y `dotnet.yml` se dispara también en `Dev-NET10`. | 2026-12-03 |
 | Q-09 | Los comandos `.opencode/commands/opsx-*.md` los retiró `openspec update` (OpenSpec 2.x instala solo skills). | 2026-11-30 |
 
 ## Checkpoints

@@ -236,6 +236,12 @@
 - [x] 15.1 Empaquetar en una carpeta temporal con `dotnet pack` (`-c Release /p:Version=3.0.0.0 -o <temp>`) `KUtilitiesCore.Encryption` y `KUtilitiesCore.GitHubUpdater`. Verificar en el `.nuspec` de GitHubUpdater la dependencia `KUtilitiesCore.Encryption >= 3.0.0.0`, el `README.md` y la documentación XML. No publicar
 - [x] 15.2 Ejecutar `openspec validate github-updater-private-releases --strict` y confirmar que la tabla de trazabilidad del reporte cubre todos los escenarios
 
+## 16. CI en .NET 10 y plantilla de variables (petición posterior al apply, 2026-12-03)
+
+- [ ] 16.1 `dotnet.yml` y `NuGet.yml` instalan el SDK de `global.json` (.NET 10); `dotnet.yml` usa `--solution` y se dispara también en `Dev-NET10`. Verificar en local en `Release` y con el CI del PR en verde
+- [x] 16.2 Versionar `KUtilitiesCore.GitHubUpdaterTests/.env.example` sin valores secretos y documentarlo en `docs/development_guide.md`
+- [x] 16.3 Corregir `EncryptedFileTokenProvider`: `SetToken` fallaba con `UnauthorizedAccessException` ante lecturas continuas (hallado al probar en `Release`). Prueba que falla primero y bloqueo por archivo
+
 ## Orden de implementación
 
 0 → 1 (Encryption, del que depende `CreateWithDpapi`) → 2 → 3 (proveedores) → 4 (el token sale de la configuración; la solución vuelve a compilar con proveedores) → 5 → 6 → 7 → 8 → 9 → 10 → 11 → 12 → 13 → 14 → 15. Los grupos 5, 6 y 9 no dependen entre sí, pero se ejecutan en serie para avanzar en pasos pequeños (`AGENTS.md` §2.4).
