@@ -92,9 +92,10 @@ dotnet test --project KUtilitiesCore.DataAccessTests --filter "FullyQualifiedNam
 
 - `.github/workflows/NuGet.yml` empaqueta y publica los paquetes `KUtilitiesCore.<Proyecto>` en NuGet.
 - Los workflows instalan el SDK de `global.json` (.NET 10). `dotnet.yml` compila y prueba la solución en `push` y PR contra `master` y `Dev-NET10`.
-- `v3.0.0.0` (change `github-updater-private-releases`): `NuGet.yml` publica toda la suite con la versión del tag. `KUtilitiesCore.GitHubUpdater` depende de `KUtilitiesCore.Encryption >= 3.0.0.0`, así que **Encryption y GitHubUpdater se publican juntos**.
-- Camino normal: etiquetar `v3.0.0.0` después de fusionar en `master`. Camino manual alternativo (solo el desarrollador): `dotnet pack` de `KUtiitiesCore.Encryption` y `KUtilitiesCore.GitHubUpdater` con `-c Release /p:Version=3.0.0.0 -o ./nupkgs` y `dotnet nuget push` a la fuente acordada (**SUPUESTO:** nuget.org, `Q-12`).
-- Versionado y notas de versión en general: por definir (pregunta abierta `Q-06`).
+- `v3.0.0` (change `github-updater-private-releases`): `NuGet.yml` publica toda la suite con la versión del tag. `KUtilitiesCore.GitHubUpdater` depende de `KUtilitiesCore.Encryption >= 3.0.0.0`, así que **Encryption y GitHubUpdater se publican juntos**.
+- Camino normal: etiquetar `v3.0.0` después de fusionar en `master`. Camino manual alternativo (solo el desarrollador): `dotnet pack` de `KUtiitiesCore.Encryption` y `KUtilitiesCore.GitHubUpdater` con `-c Release /p:Version=3.0.0 -o ./nupkgs` y `dotnet nuget push` a nuget.org (`Q-12`, resuelta).
+- **Versionado (`Q-06`):** SemVer de tres partes, `vMAYOR.MENOR.PARCHE`; prelanzamientos como `v3.1.0-rc.1`. Una sola versión para toda la suite. MAYOR para cambios incompatibles, MENOR para funcionalidad compatible, PARCHE para correcciones.
+- **Notas de versión:** las genera GitHub a partir de los PR; en cada versión mayor se añade a mano una sección «Cambios incompatibles y migración».
 
 ## 8. Problemas frecuentes
 

@@ -28,7 +28,7 @@
 - **Fecha/Estado:** 2026-11-30 · activa
 - **Síntoma:** 30 warnings (`CS8618`, `CS8604`, `CS8601`, `CS8602`, `CS8625`, `MSTEST0056`) en `DataAccessTests`, `DataTests`, `GitHubUpdaterTests`, `LoggerTests` y `MVVMTests.EventCommandBinder`.
 - **Causa:** nullable habilitado en pruebas antiguas y regla nueva de MSTest 4.5.
-- **Solución:** pendiente (Q-05). Mientras tanto, la puerta «cero warnings» se verifica sobre las librerías y sobre los archivos que toque el change.
+- **Solución:** aprobada y pendiente de ejecutar (`P-03` en `docs/PLAN.md`). Mientras tanto, la puerta «cero warnings» se verifica sobre las librerías y sobre los archivos que toque el change.
 - **Prevención:** no agregues warnings nuevos en pruebas.
 
 ## Pruebas de `Dal` / `DataAccess`
@@ -63,6 +63,11 @@
 - **Fecha/Estado:** migrada · preventiva
 - **Causa:** `net10.0-windows` (WinForms/WPF).
 - **Prevención:** en CI usa `windows-latest`.
+
+### Probar la revalidación con debounce del asistente
+- **Fecha/Estado:** 2026-12-03 · vigente
+- **Síntoma:** una prueba que espera el temporizador real es lenta o intermitente.
+- **Solución:** inyectar `FakeDebounceTimer` (`Data.WPFTests`) y disparar `Elapsed` a mano; un hilo STA solo hace falta si se prueba la ventana, no el ViewModel ni el controlador.
 
 ### Ediciones pendientes de la grilla no se validan
 - **Fecha/Estado:** migrada · resuelta
