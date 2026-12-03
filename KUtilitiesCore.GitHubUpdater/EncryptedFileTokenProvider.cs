@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.IO;
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
@@ -18,6 +19,11 @@ namespace KUtilitiesCore.GitHubUpdater
     /// Persistir el token es una elección explícita del consumidor. El archivo se puede borrar o rotar sin tocar
     /// el JSON de configuración. No hay caché: cada <see cref="GetTokenAsync"/> lee y descifra de nuevo, de modo que
     /// el texto plano vive lo menos posible y un <see cref="SetToken"/> hecho por otro proceso se ve de inmediato.
+    /// </para>
+    /// <para>
+    /// Dentro de un proceso, las lecturas y escrituras del mismo archivo se turnan. Entre procesos no hay bloqueo:
+    /// si otro proceso mantiene el archivo abierto más tiempo que los reintentos, <see cref="SetToken"/> lanza
+    /// <see cref="IOException"/> o <see cref="UnauthorizedAccessException"/> y el token anterior se conserva.
     /// </para>
     /// <para>
     /// La ruta es obligatoria (no hay valor por omisión en la carpeta temporal). Se recomienda una carpeta del
@@ -46,7 +52,13 @@ namespace KUtilitiesCore.GitHubUpdater
     {
         private const int ReplaceAttempts = 10;
 
+        // Un bloqueo por archivo, compartido entre instancias: Windows no permite reemplazar un archivo
+        // mientras un lector lo tiene abierto, y las lecturas continuas dejarían sin turno a SetToken.
+        private static readonly ConcurrentDictionary<string, SemaphoreSlim> FileGates =
+            new(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+
         private readonly IEncryptionService _encryptionService;
+        private readonly SemaphoreSlim _fileGate;
 
         /// <summary>
         /// Inicializa el proveedor con un servicio de cifrado y la ruta del archivo.
@@ -60,6 +72,7 @@ namespace KUtilitiesCore.GitHubUpdater
             _encryptionService = encryptionService ?? throw new ArgumentNullException(nameof(encryptionService));
             ArgumentException.ThrowIfNullOrEmpty(filePath);
             FilePath = filePath;
+            _fileGate = FileGates.GetOrAdd(Path.GetFullPath(filePath), _ => new SemaphoreSlim(1, 1));
         }
 
         /// <summary>
@@ -99,7 +112,15 @@ namespace KUtilitiesCore.GitHubUpdater
             try
             {
                 File.WriteAllText(temp, cipher, new UTF8Encoding(false));
-                ReplaceFile(temp, FilePath);
+                _fileGate.Wait();
+                try
+                {
+                    ReplaceFile(temp, FilePath);
+                }
+                finally
+                {
+                    _fileGate.Release();
+                }
             }
             finally
             {
@@ -113,6 +134,7 @@ namespace KUtilitiesCore.GitHubUpdater
         /// </summary>
         public void ClearToken()
         {
+            _fileGate.Wait();
             try
             {
                 File.Delete(FilePath);
@@ -120,6 +142,10 @@ namespace KUtilitiesCore.GitHubUpdater
             catch (DirectoryNotFoundException)
             {
                 // La carpeta no existe: no hay token que borrar.
+            }
+            finally
+            {
+                _fileGate.Release();
             }
         }
 
@@ -137,6 +163,7 @@ namespace KUtilitiesCore.GitHubUpdater
             cancellationToken.ThrowIfCancellationRequested();
 
             string cipher;
+            await _fileGate.WaitAsync(cancellationToken).ConfigureAwait(false);
             try
             {
                 // FileShare.Delete permite que SetToken reemplace el archivo mientras se lee.
@@ -153,6 +180,10 @@ namespace KUtilitiesCore.GitHubUpdater
             catch (DirectoryNotFoundException)
             {
                 return null;
+            }
+            finally
+            {
+                _fileGate.Release();
             }
 
             cipher = cipher.Trim();
@@ -182,7 +213,7 @@ namespace KUtilitiesCore.GitHubUpdater
                 }
                 catch (Exception ex) when (attempt < ReplaceAttempts && (ex is IOException || ex is UnauthorizedAccessException))
                 {
-                    // Un lector con el archivo abierto puede bloquear el reemplazo unos instantes.
+                    // Un lector de otro proceso (o un antivirus) puede bloquear el reemplazo unos instantes.
                     Thread.Sleep(10 * attempt);
                 }
             }

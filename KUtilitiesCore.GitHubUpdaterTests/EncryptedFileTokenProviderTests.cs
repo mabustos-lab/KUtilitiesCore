@@ -127,6 +127,38 @@ namespace KUtilitiesCore.GitHubUpdaterTests
         }
 
         [TestMethod]
+        public async Task SetToken_UnderContinuousReadsFromAnotherInstance_NeverFails()
+        {
+            using var dir = new TempDirectory();
+            string path = dir.Combine("token.bin");
+            var writer = Create(path);
+            writer.SetToken("viejo");
+            var reader = Create(path);
+            using var done = new CancellationTokenSource();
+
+            var reads = Enumerable.Range(0, 32).Select(_ => Task.Run(async () =>
+            {
+                while (!done.IsCancellationRequested)
+                {
+                    string? value = await reader.GetTokenAsync();
+                    Assert.IsTrue(value == "viejo" || value == "nuevo", $"Valor inesperado: {value}");
+                }
+            })).ToList();
+
+            try
+            {
+                for (int i = 0; i < 20; i++)
+                    writer.SetToken("nuevo");
+            }
+            finally
+            {
+                await done.CancelAsync();
+            }
+
+            await Task.WhenAll(reads);
+        }
+
+        [TestMethod]
         public async Task GetTokenAsync_ReadsAgainOnEachCall_SeesChangesFromAnotherInstance()
         {
             using var dir = new TempDirectory();
