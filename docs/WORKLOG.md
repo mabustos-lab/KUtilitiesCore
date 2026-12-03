@@ -3,6 +3,11 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-03 — Archivado de `eliminate-test-warnings`
+
+- Change archivado en `openspec/changes/archive/2026-12-03-eliminate-test-warnings` y delta de `build-hygiene` sincronizado; `Purpose` editado a mano. PR 132.
+- La puerta pasa a «cero warnings en toda la solución». No se hizo revisión adversarial (solo pruebas y documentación).
+
 ## 2026-12-03 — Cero warnings en las pruebas (`eliminate-test-warnings`)
 
 - **Rama:** `feature/eliminate-test-warnings` (desde `Dev-NET10`), sin commit.
