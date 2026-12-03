@@ -16,20 +16,24 @@ namespace KUtilitiesCore.Data.DataImporter.Tests
     [TestClass()]
     public class ImportManagerTests
     {
-        private TestContext testContextInstance;
+        private readonly TestContext _testContext;
 
-        public TestContext TestContext { get { return testContextInstance; } set { testContextInstance = value; } }
+        public ImportManagerTests(TestContext testContext)
+        {
+            _testContext = testContext;
+        }
 
         [TestInitialize]
         public void InitializeFiles()
         {
-            CsvSourceReaderDatagenerator.RootPath = TestContext.TestRunDirectory;
+            Assert.IsNotNull(_testContext.TestRunDirectory);
+            CsvSourceReaderDatagenerator.RootPath = _testContext.TestRunDirectory;
             CsvSourceReaderDatagenerator.CreateDataTest();
         }
 
         [TestCleanup]
         public void Cleanup() { CsvSourceReaderDatagenerator.ClearFilesTest(); }
-        [TestMethod("ImportManager Basic Load Test")]
+        [TestMethod]
         public void ImportManagerBasicLoadTest()
         {
             var manager = new ImportManager();
@@ -38,7 +42,7 @@ namespace KUtilitiesCore.Data.DataImporter.Tests
             manager.LoadData(csvReader);
             Assert.IsTrue(ValidateImport(manager));
         }
-        [TestMethod("ImportManager Basic Load Test Excel")]
+        [TestMethod]
         public void ImportManagerBasicLoadExcelTest()
         {
             var manager = new ImportManager();
@@ -52,7 +56,7 @@ namespace KUtilitiesCore.Data.DataImporter.Tests
                 Assert.IsTrue(ValidateImport(manager));
             }            
         }
-        [TestMethod("ImportManager Empty Load IsValid Test")]
+        [TestMethod]
         public void ImportManager_EmptyLoad_IsValid_Test()
         {
             var manager = new ImportManager();
@@ -61,7 +65,7 @@ namespace KUtilitiesCore.Data.DataImporter.Tests
             manager.LoadData(csvReader);
             Assert.IsFalse(ValidateImport(manager));
         }
-        [TestMethod("ImportManager Diferent Mapping Load Test")]
+        [TestMethod]
         public void ImportManagerMappingLoadTest()
         {
             var manager = new ImportManager();
@@ -79,7 +83,7 @@ namespace KUtilitiesCore.Data.DataImporter.Tests
             Assert.IsTrue(ValidateImport(manager));
         }
 
-        [TestMethod("ImportManager ReadData Paints Column Errors On Provided Table")]
+        [TestMethod]
         public void ReadData_PaintsColumnErrors_OnProvidedTable()
         {
             var raw = new DataTable();
@@ -98,7 +102,7 @@ namespace KUtilitiesCore.Data.DataImporter.Tests
                 "La fila con valor no convertible debe quedar marcada con error en la tabla provista por el llamador.");
         }
 
-        [TestMethod("ImportManager ValidateDataTypes Applies DefaultValue On Provided Table")]
+        [TestMethod]
         public void ValidateDataTypes_AppliesDefaultValue_OnProvidedTable()
         {
             var raw = new DataTable();
@@ -117,7 +121,7 @@ namespace KUtilitiesCore.Data.DataImporter.Tests
                 "El valor por defecto debe aplicarse sobre la tabla provista por el llamador.");
         }
 
-        [TestMethod("ImportManager ValidateDataTypes Empty Table Returns False")]
+        [TestMethod]
         public void ValidateDataTypes_EmptyTable_ReturnsFalse()
         {
             var raw = new DataTable();
@@ -136,7 +140,7 @@ namespace KUtilitiesCore.Data.DataImporter.Tests
                 "El estado de errores debe ser coherente con el retorno: con cero filas IsValid debe ser false.");
         }
 
-        [TestMethod("ImportManager CreateResultTable Returns Typed Table Without Control Columns")]
+        [TestMethod]
         public void CreateResultTable_ReturnsTypedTable_WithoutControlColumns()
         {
             var raw = new DataTable();

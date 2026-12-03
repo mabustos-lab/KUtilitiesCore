@@ -93,7 +93,7 @@ namespace KUtilitiesCore.MVVMTests.EventCommandBinder.Models
         /// <summary>
         /// Action method that accepts a parameter, used to verify parameter binding.
         /// </summary>
-        public void ExecuteWithParam(string param)
+        public void ExecuteWithParam(string? param)
         {
             LastParam = param;
         }

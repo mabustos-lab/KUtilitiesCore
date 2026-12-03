@@ -3,6 +3,34 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-03 — Archivado de `eliminate-test-warnings`
+
+- Change archivado en `openspec/changes/archive/2026-12-03-eliminate-test-warnings` y delta de `build-hygiene` sincronizado; `Purpose` editado a mano. PR 132.
+- La puerta pasa a «cero warnings en toda la solución». No se hizo revisión adversarial (solo pruebas y documentación).
+
+## 2026-12-03 — Cero warnings en las pruebas (`eliminate-test-warnings`)
+
+- **Rama:** `feature/eliminate-test-warnings` (desde `Dev-NET10`), sin commit.
+
+### Cambios
+
+- Corregidos los 30 warnings de cinco proyectos de pruebas: campos asignados en el constructor, `TestContext` por constructor, modelos mapeados con `string?`, `DataReaderConverter.GetDefault()` en lugar de `null` y `[TestMethod]` sin argumento. Sin supresiones y sin tocar librerías ni `.csproj`.
+- La puerta pasa a cero warnings en toda la solución (`Debug` y `Release`).
+
+### Pruebas ejecutadas / no ejecutadas
+
+- Build `--no-incremental` en `Debug` y `Release`: de 30 warnings a 0.
+- Suite: 475 pruebas, 470 correctas, 5 omitidas, antes (`Debug`) y después (`Debug` y `Release`), con la misma lista y el mismo resultado por prueba. `DataAccessTests` contra SQL Server local: 48 de 48 (la CI omite las que usan SQL Server).
+- No ejecutado: CI (no hay PR).
+
+### Documentación actualizada
+
+- `AGENTS.md` §3 y §8, `development_guide.md` §5, `openspec/config.yaml`, `PITFALLS.md`, `MEMORY.md`, `PLAN.md` y el reporte del paso N+1.
+
+### Pendientes
+
+- Commit, PR contra `Dev-NET10`, `adversarial-review` y archivado (editar a mano el `Purpose` de `build-hygiene`).
+
 ## 2026-12-03 — Resolución de las preguntas abiertas
 
 - **Rama:** `feature/resolve-open-questions` (desde `Dev-NET10`).

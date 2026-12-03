@@ -17,15 +17,14 @@ namespace KUtilitiesCore.Dal.Tests
     [TestClass()]
     public class DaoContextTests
     {
-        private SecureConnectionBuilder? builder;
+        private readonly SecureConnectionBuilder builder;
         internal class ActiveTypeModel
         {
             public int ID { get; set; }
-            public string Context { get; set; }
-            public string Description { get; set; }
+            public string? Context { get; set; }
+            public string? Description { get; set; }
         }
-        [TestInitialize]
-        public void Initilize()
+        public DaoContextTests()
         {
             DbProviderFactories.RegisterFactory("System.Data.SqlClient", SqlClientFactory.Instance);
             builder = new SecureConnectionBuilder
@@ -64,7 +63,6 @@ namespace KUtilitiesCore.Dal.Tests
         [TestMethod()]
         public void Connection_AfterDispose_Throws_ObjectDisposed()
         {
-            // Builder local no nulo para no propagar advertencias de nulabilidad al ctor.
             SecureConnectionBuilder localBuilder = new()
             {
                 InitialCatalog = "SiomaxDB",
@@ -128,7 +126,7 @@ namespace KUtilitiesCore.Dal.Tests
         internal class UserDto
         {
             public int Id { get; set; }
-            public string Name { get; set; }
+            public string? Name { get; set; }
         }
 
         internal class InvoiceDto

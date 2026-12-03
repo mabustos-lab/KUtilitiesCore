@@ -21,10 +21,9 @@ namespace KUtilitiesCore.DataAccess.Tests
     [TestClass()]
     public class SecureConnectionBuilderTests
     {
-        private string idCode;
+        private readonly string idCode;
 
-        [TestInitialize]
-        public void Setup()
+        public SecureConnectionBuilderTests()
         {
             idCode=Guid.NewGuid().ToString();
 #if NET8_0_OR_GREATER

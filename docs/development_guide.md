@@ -66,7 +66,7 @@ dotnet build KUtilitiesCore.sln
 dotnet build KUtilitiesCore.Dal/KUtilitiesCore.Dal.csproj   # un proyecto
 ```
 
-La puerta de verificación es **cero warnings** (no hay linter ni analizadores).
+La puerta de verificación es **cero warnings en toda la solución**, librerías y pruebas, en `Debug` y `Release` (no hay linter ni analizadores). Verifícalo con `--no-incremental`: un build incremental puede ocultar warnings.
 
 ## 6. Pruebas
 
