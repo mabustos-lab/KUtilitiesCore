@@ -4,9 +4,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using System.Security;
-using KUtilitiesCore.Encryption;
-using KUtilitiesCore.Encryption.Extensions;
 using System.Diagnostics;
 using KUtilitiesCore.GitHubUpdater.Helpers;
 
@@ -32,12 +29,6 @@ namespace KUtilitiesCore.GitHubUpdater
         #region Fields
 
         /// <summary>
-        /// Servicio de cifrado utilizado para proteger los datos sensibles.
-        /// </summary>
-        [JsonIgnore]
-        private readonly IEncryptionService _encryptionService;
-
-        /// <summary>
         /// Ruta del archivo donde se almacena la configuración.
         /// </summary>
         [JsonIgnore]
@@ -48,12 +39,6 @@ namespace KUtilitiesCore.GitHubUpdater
         /// </summary>
         private readonly GitHubRepositoryInfo _gitHub;
 
-        /// <summary>
-        /// Token seguro almacenado en memoria para operaciones temporales.
-        /// </summary>
-        [JsonIgnore]
-        private SecureString secureToken;
-
         #endregion Fields
 
         #region Constructors
@@ -61,28 +46,16 @@ namespace KUtilitiesCore.GitHubUpdater
         /// <summary>
         /// Inicializa una nueva instancia de <see cref="AppUpdateInfo"/>.
         /// </summary>
-        /// <param name="encryptionService">
-        /// Servicio de cifrado a utilizar. Si es nulo, se utiliza un servicio AES por defecto cuya
-        /// clave fija está compilada dentro del ensamblado, por lo que solo proporciona un nivel de
-        /// protección de ofuscación y no seguridad real; el token de GitHub cifrado con ella podría
-        /// descifrarse con el propio binario. Para una protección genuina inyecte un
-        /// <see cref="IEncryptionService"/> con una clave propia o, en Windows, use el servicio
-        /// DPAPI de <see cref="FactoryEncryptionService"/> que delega la protección de la clave al
-        /// sistema operativo.
-        /// </param>
         /// <param name="filePath">
         /// Ruta del archivo de configuración. Si es vacío, se utiliza la ruta predeterminada.
         /// </param>
         /// <remarks>
-        /// El servicio AES por defecto existe únicamente como fallback de compatibilidad: una clave
-        /// compilada en el ensamblado puede extraerse con herramientas de desensamblado, de modo que
-        /// cualquier persona con acceso al binario podría descifrar el token almacenado.
+        /// La configuración no contiene el token de GitHub: este se entrega con un
+        /// <see cref="IGitHubTokenProvider"/> (por ejemplo, <see cref="InMemoryTokenProvider"/> o
+        /// <see cref="EncryptedFileTokenProvider"/>). Por eso ya no se recibe un servicio de cifrado.
         /// </remarks>
-        public AppUpdateInfo(Encryption.IEncryptionService? encryptionService = null,
-            string filePath = "")
+        public AppUpdateInfo(string filePath = "")
         {
-            encryptionService ??= FactoryEncryptionService.GetAesEncryptionService("@!KUtilities0000");
-            _encryptionService = encryptionService;
             UpdateChannel = string.Empty;
             AppVersion = string.Empty;
             AssetPattern = "*";
@@ -94,7 +67,6 @@ namespace KUtilitiesCore.GitHubUpdater
                     "GitHubRepositoryInfo.json");
             _filePath = filePath;
 
-            secureToken = new SecureString();
             _gitHub = new GitHubRepositoryInfo();
         }
 
@@ -131,24 +103,6 @@ namespace KUtilitiesCore.GitHubUpdater
         #region Methods
 
         /// <summary>
-        /// Obtiene el token desencriptado (solo cuando se necesita).
-        /// </summary>
-        /// <returns>Token de acceso personal en texto plano, o cadena vacía si no está disponible.</returns>
-        public SecureString GetToken()
-        {
-            if (secureToken.Length > 0)
-                return secureToken;
-            
-            //if (!string.IsNullOrEmpty(GitHub.EncryptedToken))
-            //{
-            //    secureToken = GitHub.GetSecuredToken(_encryptionService);
-            //    return _encryptionService.Decrypt(GitHub.EncryptedToken);
-            //}
-
-            return new SecureString();
-        }
-
-        /// <summary>
         /// Guarda la configuración de actualización de la aplicación.
         /// </summary>
         public void SaveChanges()
@@ -167,7 +121,7 @@ namespace KUtilitiesCore.GitHubUpdater
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"Ocurrio un problema al encriptar y serializar: {ex.Message}");
+                Debug.WriteLine($"Ocurrio un problema al serializar la configuración: {ex.Message}");
                 throw;
             }
             try
@@ -191,26 +145,25 @@ namespace KUtilitiesCore.GitHubUpdater
             }
         }
 
-        /// <summary>
-        /// Asigna el token en texto plano y lo encripta para almacenamiento seguro.
-        /// </summary>
-        /// <param name="token">Token de acceso personal en texto plano.</param>
-        /// <exception cref="ArgumentNullException">Si el token es nulo o vacío.</exception>
-        public void SetPlaintextToken(string token)
-        {
-            if (string.IsNullOrWhiteSpace(token))
-                throw new ArgumentNullException(nameof(token));
-
-            _gitHub.EncryptedToken = _encryptionService.Encrypt(token);
-            secureToken = token.ToSecureString();
-        }
-
         private class AppUpdateInfoDTO
         {
             public string? AppVersion { get; set; }
             public string? AssetPattern { get; set; }
             public string? UpdateChannel { get; set; }
-            public GitHubRepositoryInfo? GitHub { get; set; }
+            public GitHubRepositoryInfoDTO? GitHub { get; set; }
+        }
+
+        /// <summary>
+        /// Sección del repositorio tal como se lee del JSON. Ignora cualquier token heredado (2.x) y
+        /// acepta la URL de la API con el nombre que escribía 2.x (<c>apI_URL</c>) o como <c>apiUrl</c>.
+        /// </summary>
+        private class GitHubRepositoryInfoDTO
+        {
+            public string? API_URL { get; set; }
+            public string? ApiUrl { get; set; }
+            public string? Owner { get; set; }
+            public string? Repository { get; set; }
+            public string[]? IssueLabels { get; set; }
         }
 
         /// <summary>
@@ -228,10 +181,14 @@ namespace KUtilitiesCore.GitHubUpdater
 
                 if (deserialized.GitHub != null)
                 {
-                    _gitHub.EncryptedToken = deserialized.GitHub.EncryptedToken;
-                    _gitHub.Repository = deserialized.GitHub.Repository;
-                    _gitHub.IssueLabels = deserialized.GitHub.IssueLabels;
-                    _gitHub.Owner = deserialized.GitHub.Owner;
+                    string? apiUrl = !string.IsNullOrWhiteSpace(deserialized.GitHub.API_URL)
+                        ? deserialized.GitHub.API_URL
+                        : deserialized.GitHub.ApiUrl;
+                    if (!string.IsNullOrWhiteSpace(apiUrl))
+                        _gitHub.API_URL = apiUrl;
+                    _gitHub.Repository = deserialized.GitHub.Repository ?? string.Empty;
+                    _gitHub.IssueLabels = deserialized.GitHub.IssueLabels ?? _gitHub.IssueLabels;
+                    _gitHub.Owner = deserialized.GitHub.Owner ?? string.Empty;
                 }
             }
             catch (Exception ex)

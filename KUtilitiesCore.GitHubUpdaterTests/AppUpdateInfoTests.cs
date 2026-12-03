@@ -1,4 +1,3 @@
-using DotNetEnv;
 using KUtilitiesCore.GitHubUpdater;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -8,24 +7,20 @@ namespace KUtilitiesCore.GitHubUpdaterTests
     public sealed class AppUpdateInfoTests
     {
         [TestMethod]
-        public void AppUpdateInfo_PropiedadesYToken_SonAsignadasCorrectamente()
+        public void AppUpdateInfo_Propiedades_SonAsignadasCorrectamente()
         {
-            // Cargamos los secretos de .env
-            Env.TraversePath().Load();
             // Arrange
             var appUpdateInfo = new AppUpdateInfo();
             string version = "v1.0.0-test";
             string canal = "Production";
             string owner = "mabustos-lab";
             string repo = "master";
-            string token = Environment.GetEnvironmentVariable("GITHUB_TOKEN") ?? "Pruebatoken";
 
             // Act
             appUpdateInfo.AppVersion = version;
             appUpdateInfo.UpdateChannel = canal;
             appUpdateInfo.GitHub.Owner = owner;
             appUpdateInfo.GitHub.Repository = repo;
-            appUpdateInfo.SetPlaintextToken(token);
 
             // Assert
             Assert.AreEqual(version, appUpdateInfo.AppVersion);

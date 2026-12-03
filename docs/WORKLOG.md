@@ -3,6 +3,80 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-03 — Archivado de `github-updater-private-releases`
+
+- Revisión adversarial aprobada sobre `25bb8d7`. Change archivado en `openspec/changes/archive/2026-12-03-github-updater-private-releases` y specs sincronizadas (`encryption-dpapi`, `github-asset-download`, `github-release-discovery`, `github-updater-credentials`); `ARCHITECTURE.md` §4.5 al día.
+- `openspec validate --specs --strict`: las cuatro nuevas pasan; `build-hygiene` y `target-frameworks` fallan por requisitos demasiado largos (anterior a este change).
+- **Pendiente:** fusionar el PR 130 y publicar `v3.0.0.0`.
+
+## 2026-12-03 — Hallazgos de la revisión adversarial
+
+- **Rama:** `feature/github-updater-private-releases` (PR 130).
+
+### Cambios
+
+- M1: con integridad, `Downloaded` solo se emite tras verificar (temporal + movimiento al destino). m1: guarda de redirección recorre `DelegatingHandler`. m2: `UpdateChannel` en blanco no filtra. m7: `API_URL` `https`; sin token por `http`. `GitHubIssueReporter`: falla del proveedor como `TokenUnavailable`.
+- Specs, diseño, tareas (grupo 17) y wiki actualizados; menores restantes en `PLAN.md` (P-13).
+
+## 2026-12-03 — CI en .NET 10 y corrección de concurrencia
+
+- **Rama:** `feature/github-updater-private-releases` (PR 130).
+
+### Cambios
+
+- `dotnet.yml` y `NuGet.yml` usan el SDK de `global.json`; `dotnet.yml` con `--solution` y también en `Dev-NET10` (Q-04 resuelta). Se corrigió la afirmación de que la publicación estaba bloqueada: `v2.0.1.1` se publicó con éxito.
+- `EncryptedFileTokenProvider`: `SetToken` fallaba con `UnauthorizedAccessException` ante lecturas continuas; ahora lecturas y escrituras del mismo archivo se turnan dentro del proceso.
+- `.env.example` de `GitHubUpdaterTests` versionado sin secretos.
+
+### Pruebas ejecutadas / no ejecutadas
+
+- `Release`: 0 errores, 30 warnings; suite 463 pruebas, 458 correctas, 5 omitidas, 5 pasadas seguidas.
+- La concurrencia **entre procesos** no se probó.
+
+## 2026-12-03 — Integración real contra repositorio privado (tarea 11.3)
+
+- **Rama:** `feature/github-updater-private-releases` (sin commits).
+
+### Cambios
+
+- Repo aparte `mabustos-lab/TestPrivateRelease`: app WinForms mínima y workflow que publica el zip y `SHA256SUMS.txt` al subir un tag `vX.Y.Z[-pre]`; publicado `v1.0.0`. Usa objetos git SHA-256, por lo que se desactivó SourceLink en su `.csproj`.
+
+### Pruebas ejecutadas / no ejecutadas
+
+- `PrivateRepositoryIntegrationTests` (ejecutada por el desarrollador): 1 correcta, 0 omitidas. Evidencia: `openspec/changes/archive/2026-12-03-github-updater-private-releases/reports/2026-12-03-integracion-repositorio-privado.md`.
+
+### Seguridad
+
+- El desarrollador eliminó el token de la prueba, el `.env` local y el token antiguo del historial (Q-10, resuelta). Informó que eliminará el repositorio de prueba.
+
+### Pendientes
+
+- Commits y PR contra `Dev-NET10` con la evidencia; `adversarial-review` en otra sesión; archivar; publicar `v3.0.0.0`.
+
+## 2026-12-01 — `github-updater-private-releases` (implementación)
+
+- **Rama:** `feature/github-updater-private-releases` (desde `Dev-NET10`).
+
+### Cambios
+
+- `Encryption`: DPAPI compilado en `net10.0` con `[SupportedOSPlatform("windows")]` (H10).
+- `GitHubUpdater` 3.0 (BREAKING): `IGitHubTokenProvider` con `InMemoryTokenProvider` y `EncryptedFileTokenProvider`; el token sale de `IAppUpdateInfo`/`AppUpdateInfo`; descarga por la API con redirección manual sin token; verificación SHA-256 (`SHA256SUMS.txt`); `SemanticVersion`, canales, `GitHubUpdateException`/`UpdateCheckResult` e `IGitHubReleaseUpdater`.
+- Pruebas: manejador HTTP falso y dobles; migradas `AppUpdateInfoTests`, `GitHubUpdateServiceTests` y `GitHubUpdateManagerIntegrationTests`.
+
+### Pruebas ejecutadas / no ejecutadas
+
+- Compilación: 0 errores, 30 warnings (igual que la línea base). Suite: 462 pruebas, 457 correctas, 5 omitidas, 0 fallidas. Reporte: `openspec/changes/archive/2026-12-03-github-updater-private-releases/reports/2026-12-01-paso-N+1-verificacion-de-pruebas-unitarias.md`.
+- **No ejecutado:** prueba de integración contra el repositorio privado real (la hace el desarrollador, tarea 11.3); pruebas «fuera de Windows» (no hay CI en Linux).
+
+### Documentación actualizada
+
+- Wiki y README de `GitHubUpdater` y `Encryption`, `development_guide.md`, `AGENTS.md` §6 y §8, `MEMORY.md` (decisiones y `Q-12`), `PITFALLS.md`, `docs/adr/ARCHITECTURE.md` §4.5 y ADR-004 (aprobados).
+
+### Pendientes
+
+- Evidencia de la prueba de integración real; publicación manual de `v3.0.0.0`; revisión `adversarial-review`; archivar el change.
+- Q-10: el token del historial sigue sin resolverse.
+
 ## 2026-12-01 — Cierre de pendientes del AI Harness
 
 - **Rama:** `feature/ai-harness-init` (PR #129 abierto contra `Dev-NET10`).

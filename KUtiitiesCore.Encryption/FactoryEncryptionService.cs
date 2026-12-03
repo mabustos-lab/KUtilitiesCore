@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Linq;
+using System.Runtime.Versioning;
 using System.Security.Cryptography;
 
 namespace KUtilitiesCore.Encryption
@@ -29,7 +30,6 @@ namespace KUtilitiesCore.Encryption
         {
             return new Base64EncryptionService();
         }
-#if WINDOWS
         /// <summary>
         /// Implementación Data Protection API
         /// </summary>
@@ -37,14 +37,32 @@ namespace KUtilitiesCore.Encryption
         /// Es la alternativa recomendada frente a servicios con claves fijas (como
         /// <see cref="GetAesEncryptionService"/>) cuando el binario se distribuye: DPAPI delega al
         /// sistema operativo la protección de la clave, de modo que el ciphertext no puede
-        /// descifrarse con el propio ensamblado.
+        /// descifrarse con el propio ensamblado. Solo está disponible en Windows: el método
+        /// está anotado con <c>[SupportedOSPlatform("windows")]</c>, por lo que un consumidor que lo
+        /// llame sin guarda de plataforma recibe la advertencia CA1416.
         /// </remarks>
+        /// <param name="scope">Alcance de la protección: usuario actual (por omisión) o equipo.</param>
         /// <returns>Una instancia de <see cref="IEncryptionService"/> basada en DPAPI.</returns>
-        public static IEncryptionService GetDPAPIEncryptionService(DataProtectionScope scope= DataProtectionScope.CurrentUser)
+        /// <exception cref="PlatformNotSupportedException">El sistema operativo no es Windows.</exception>
+        /// <example>
+        /// <code>
+        /// if (OperatingSystem.IsWindows())
+        /// {
+        ///     IEncryptionService dpapi = FactoryEncryptionService.GetDPAPIEncryptionService();
+        ///     string cifrado = dpapi.Encrypt("secreto");
+        /// }
+        /// </code>
+        /// </example>
+        [SupportedOSPlatform("windows")]
+        public static IEncryptionService GetDPAPIEncryptionService(DataProtectionScope scope = DataProtectionScope.CurrentUser)
         {
-            return new DPAPIEncryptServise() {Scope = scope };
+            if (!OperatingSystem.IsWindows())
+            {
+                throw new PlatformNotSupportedException("DPAPI solo está disponible en Windows.");
+            }
+
+            return new DPAPIEncryptServise() { Scope = scope };
         }
-#endif
         /// <summary>
         /// Servicio de encriptación usando AES.
         /// </summary>

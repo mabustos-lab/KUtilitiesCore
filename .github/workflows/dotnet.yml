@@ -1,12 +1,12 @@
 # This workflow will build a .NET project
 # For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-net
-name: .NET 8 Unit Tests
+name: .NET 10 Unit Tests
 
 on:
   push:
-    branches: [ "master" ]
+    branches: [ "master", "Dev-NET10" ]
   pull_request:
-    branches: [ "master" ]
+    branches: [ "master", "Dev-NET10" ]
 
 jobs:
   test:
@@ -15,16 +15,16 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: Setup .NET 8
+      - name: Setup .NET 10
         uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: '8.0'
+          global-json-file: global.json
 
       - name: Restore dependencies
-        run: dotnet restore
+        run: dotnet restore KUtilitiesCore.sln
 
       - name: Build
-        run: dotnet build --no-restore --configuration Release
+        run: dotnet build KUtilitiesCore.sln --no-restore --configuration Release
 
       - name: Run unit tests
-        run: dotnet test --no-build --configuration Release --verbosity normal
+        run: dotnet test --solution KUtilitiesCore.sln --no-build --configuration Release

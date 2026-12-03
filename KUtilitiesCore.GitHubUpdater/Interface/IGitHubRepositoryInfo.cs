@@ -19,12 +19,6 @@ namespace KUtilitiesCore.GitHubUpdater.Interface
         string API_URL { get; set; }
 
         /// <summary>
-        /// Token de acceso personal para autenticación con la API de GitHub. Requerido para
-        /// operaciones autenticadas como la creación de issues.
-        /// </summary>
-        string EncryptedToken { get; }
-
-        /// <summary>
         /// Etiquetas que se asignarán automáticamente a los issues creados (por ejemplo, para
         /// reporte de errores).
         /// </summary>

@@ -8,25 +8,11 @@ namespace KUtilitiesCore.GitHubUpdater
 {
     /// <summary>
     /// Configuración del repositorio de GitHub del que el actualizador obtiene las releases:
-    /// propietario, nombre, URL de la API, etiquetas de issues y token de autenticación cifrado.
+    /// propietario, nombre, URL de la API y etiquetas de issues. No contiene credenciales: el token
+    /// lo entrega un <see cref="IGitHubTokenProvider"/>.
     /// </summary>
     public sealed class GitHubRepositoryInfo : IGitHubRepositoryInfo
     {
-        /// <summary>
-        /// Inicializa una instancia vacía con el token cifrado en cadena vacía,
-        /// apta para rellenarse mediante enlace de configuración.
-        /// </summary>
-        public GitHubRepositoryInfo()
-        {
-            EncryptedToken = string.Empty;
-        }
-
-        /// <summary>
-        /// Token de autenticación de GitHub almacenado cifrado (DPAPI),
-        /// de modo que nunca resida en claro en configuración.
-        /// </summary>
-        public string EncryptedToken { get; internal set; }
-
         /// <summary>
         /// Etiquetas que se aplican a los issues creados desde el cliente
         /// para distinguirlos del resto de incidencias del repositorio.

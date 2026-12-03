@@ -12,12 +12,17 @@
 - **Solución:** `dotnet test --solution KUtilitiesCore.sln` o `dotnet test --project <proyecto>`.
 - **Prevención:** usa siempre los comandos de `AGENTS.md` §3.
 
-### La CI compila con .NET 8
-- **Fecha/Estado:** 2026-11-30 · preventiva
-- **Síntoma:** `dotnet.yml` y `NuGet.yml` instalan .NET 8 (`dotnet-version: '8.0'`/`8.0.x`), pero los proyectos son `net10.0` y `global.json` exige 10.0.401; `dotnet.yml` además usa `dotnet test` sin `--solution`.
-- **Causa:** los workflows no se actualizaron en la migración a .NET 10.
-- **Solución:** pendiente (Q-04 en `MEMORY.md`).
-- **Prevención:** al cambiar el SDK, revisa `.github/workflows/`.
+### Windows no reemplaza un archivo que un lector tiene abierto
+- **Fecha/Estado:** 2026-12-03 · resuelta (dentro del proceso)
+- **Síntoma:** prueba intermitente de `EncryptedFileTokenProvider`; `SetToken` lanzaba `UnauthorizedAccessException`.
+- **Causa:** `File.Move(..., overwrite: true)` falla mientras hay un handle abierto en el destino, aun con `FileShare.Delete`; con lecturas continuas los reintentos se agotan.
+- **Solución/Prevención:** bloqueo por ruta compartido entre instancias; los reintentos quedan para otros procesos. Las pruebas de concurrencia deben mantener la contención de forma continua, no una sola ráfaga.
+
+### La CI instalaba .NET 8
+- **Fecha/Estado:** 2026-12-03 · resuelta
+- **Síntoma:** `dotnet.yml` y `NuGet.yml` instalaban .NET 8 aunque los proyectos son `net10.0`.
+- **Causa:** no se actualizaron al migrar. Las ejecuciones pasaban igual (por ejemplo, la publicación de `v2.0.1.1`) porque `global.json` hacía usar el SDK 10 preinstalado en el runner.
+- **Solución/Prevención:** `setup-dotnet` con `global-json-file: global.json`, sin versión escrita en el workflow.
 
 ### Warnings en proyectos de pruebas
 - **Fecha/Estado:** 2026-11-30 · activa
@@ -41,10 +46,16 @@
 - **Solución:** configura la secuencia completa; si el mock lanza `ObjectDisposedException` en `Dispose`, captúrala y usa `Assert.Inconclusive`.
 
 ### `GitHubUpdateServiceTest` falla con 401
-- **Fecha/Estado:** migrada · activa (preexistente, no es regresión)
-- **Síntoma:** `Assert.IsNotNull(release)` falla; log «401 (Unauthorized)».
-- **Causa:** llama a la API real de GitHub y necesita `GITHUB_TOKEN` válido (variable de entorno o `.env` local, ignorado por Git).
-- **Solución:** define el token o reporta la falla como preexistente.
+- **Fecha/Estado:** 2026-12-01 · resuelta (change `github-updater-private-releases`)
+- **Síntoma:** `Assert.IsNotNull(release)` fallaba con «401 (Unauthorized)».
+- **Causa:** llamaba a la API real de GitHub y necesitaba un token válido.
+- **Solución:** pasó al patrón de integración opcional (`KUTILS_IT_*`): sin las variables queda `Inconclusive`. Las pruebas unitarias usan un manejador HTTP falso.
+
+### DPAPI no se compilaba por `#if WINDOWS` / `#if windows`
+- **Fecha/Estado:** 2026-12-01 · resuelta
+- **Síntoma:** `FactoryEncryptionService.GetDPAPIEncryptionService` no existía en el paquete `net10.0` publicado.
+- **Causa:** el método estaba bajo `#if WINDOWS` y la clase bajo `#if windows` (minúsculas); con TFM `net10.0` ninguno de los símbolos se define.
+- **Solución/Prevención:** sin `#if`; `[SupportedOSPlatform("windows")]` y guarda `OperatingSystem.IsWindows()` (fuera de Windows lanza `PlatformNotSupportedException`). Quien lo llame sin guarda recibe `CA1416`.
 
 ## WPF / WinForms
 
@@ -80,9 +91,9 @@
 - **Solución/Prevención:** edita `tools/Sync-AgentSkills.ps1` solo con un editor que respete UTF-8 con BOM y CRLF, o con un reemplazo binario (Python `rb`/`wb`); compruébalo con `file` (debe decir «with BOM» y «CRLF»).
 
 ### Token de GitHub en el historial
-- **Fecha/Estado:** 2026-11-30 · activa (Q-10)
+- **Fecha/Estado:** 2026-11-30 · resuelta el 2026-12-03 (token eliminado por el desarrollador; historial sin reescribir)
 - **Síntoma:** `git log --all -G'github_pat_'` encuentra un token personal en `KUtilitiesCore.GitHubUpdaterTests/AppUpdateInfoTests.cs` (commits del 2026-04-02, presentes en `origin/master`); no está en HEAD.
-- **Solución:** revocar el token en GitHub de inmediato; reescribir el historial solo si el desarrollador lo decide.
+- **Solución:** el token se eliminó en GitHub; reescribir el historial solo si el desarrollador lo decide.
 - **Prevención:** tokens solo en variables de entorno o `.env` local (ignorado); nunca literales en pruebas.
 
 ### Enlace roto en el `AGENTS.md` anterior

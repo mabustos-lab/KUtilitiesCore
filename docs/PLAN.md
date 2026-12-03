@@ -5,6 +5,20 @@
 
 ## Objetivo activo
 
+Change `github-updater-private-releases` (GitHubUpdater 3.0 para repositorios privados), rama `feature/github-updater-private-releases`.
+
+- [x] Implementación y pruebas (grupos 0-13 de `tasks.md`; 462 pruebas, 0 fallidas).
+- [x] Documentación (wiki, README, guía, `AGENTS.md`, MEMORY, PITFALLS, WORKLOG).
+- [x] ADR-004 y `ARCHITECTURE.md` §4.5 (aprobado por el desarrollador).
+- [x] Evidencia de la prueba de integración real (2026-12-03, contra `mabustos-lab/TestPrivateRelease` v1.0.0).
+- [x] Commits y PR 130 contra `Dev-NET10`, con la evidencia.
+- [x] `adversarial-review` en otra sesión y archivado.
+- [ ] Fusionar el PR 130 y publicar `v3.0.0.0` (etiqueta tras fusionar en `master`).
+- [x] CI en .NET 10 y disparador en `Dev-NET10`; corregido el fallo de `SetToken` con lecturas concurrentes.
+- **Siguiente change propuesto:** firma Ed25519 de `SHA256SUMS.txt` (hoy solo se verifica el hash, no al publicador).
+
+### Objetivo anterior
+
 Inicializar el AI Harness en KUtilitiesCore (2026-11-30).
 
 - [x] Inspección del proyecto y del repositorio base (Fase 1).
@@ -23,7 +37,7 @@ Inicializar el AI Harness en KUtilitiesCore (2026-11-30).
 | ID | Propuesta | Motivo | Requiere |
 | :--- | :--- | :--- | :--- |
 | P-01 | Resolver las preguntas abiertas Q-01…Q-09 de `docs/MEMORY.md` | Desbloquean estándares y limpieza | Decisión |
-| P-02 | Actualizar CI (`dotnet.yml`, `NuGet.yml`) a .NET 10, `dotnet test --solution` y disparador en `Dev-NET10` | La CI instala .NET 8 (Q-04) | Aprobación |
+| P-13 | Menores de la revisión adversarial de `github-updater-private-releases` sin corregir: token con salto de línea da `Unknown` (m4); `Failed` no se emite si fallan las sumas antes de descargar (m6); `301` de un repositorio renombrado da `InvalidResponse` (m8); `SHA256SUMS.txt` con rutas (`./`, `dist/`) no coincide (m9); huecos de prueba (m10); `DownloadAsync(url)` y `DownloadUpdateAsync` envían el token a URLs de asset `http` (preexistente); un suscriptor que lanza en `Downloaded` produce `Downloaded` y luego `Failed`; sin tiempo de inactividad en la lectura del cuerpo | Endurecer el actualizador | Aprobación (change aparte) |
 | P-03 | Eliminar los 30 warnings de los proyectos de pruebas | Puerta «cero warnings» en toda la solución (Q-05) | Aprobación |
 | P-04 | Configuración de calidad compartida: `.editorconfig` y, opcionalmente, `Directory.Build.props` con `TreatWarningsAsErrors` en librerías | Hoy no hay analizadores ni formato común | ADR pendiente |
 | P-05 | Proyectos de pruebas MSTest para `DataAccess.EfCore` y `DataAccess.Http` | No tienen pruebas (`AGENTS.md` §6) | Aprobación (y, para EF Core, decidir proveedor de pruebas) |
