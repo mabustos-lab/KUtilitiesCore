@@ -139,13 +139,20 @@ public static class Ejemplo4
         config.ColumnMappings["Id"] = "Id";
         config.ColumnMappings["Nombre"] = "Nombre";
 
-        // Pasa siempre una transacción externa y confírmala: sin ella, el servicio
-        // abre una transacción local que no confirma (sql-client-standards.md §5 y §9).
-        using ITransaction tx = dao.BeginTransaction(System.Data.IsolationLevel.ReadCommitted);
-        new BulkOperationsService(config).BulkInsert(filas, dao, tx);
-        tx.Commit();
+        // Sin transacción externa, el servicio carga dentro de una transacción ReadCommitted
+        // propia: la confirma si termina bien y la revierte si falla.
+        new BulkOperationsService(config).BulkInsert(filas, dao);
     }
 }
+```
+
+Para confirmar la carga junto con otras operaciones, pasa tu transacción y finalízala tú:
+
+```csharp
+using ITransaction tx = dao.BeginTransaction(System.Data.IsolationLevel.ReadCommitted);
+dao.ExecuteNonQuery("DELETE FROM dbo.Persona", transaction: tx);
+new BulkOperationsService(config).BulkInsert(filas, dao, tx);
+tx.Commit();
 ```
 
 ### Flujo
@@ -201,6 +208,10 @@ Todos los métodos de ejecución reciben `(sql, IDaoParameterCollection? = null,
 | `IBulkOperationsService` | `BulkCopy<TContext>(DataTable, TContext, ITransaction? = null)`, `BulkCopy<TContext>(IDataReader, TContext, ITransaction? = null)`, `BulkInsert<T, TContext>(IEnumerable<T>, TContext, ITransaction? = null)`; `TContext : ISqlExecutorContext` |
 | `BulkOperationsService(BulkOperationsConfig)` | Implementa lo anterior |
 | `ObjectDataReader<T> : IDataReader` | `ObjectDataReader(IEnumerable<T> data)`; expone las propiedades de `T` como columnas; `GetData` lanza `NotSupportedException`; `GetBytes`/`GetChars` devuelven 0 |
+
+**Transacciones de la carga masiva.** Sin `ITransaction`, el servicio crea una transacción local `ReadCommitted`, la confirma o la revierte y la libera; el error de la carga se propaga sin envolver. Con `ITransaction`, la transacción es del llamador y el servicio no la confirma, revierte ni libera.
+
+> **Cambio de comportamiento:** antes, sin transacción externa, la carga se abría en `Snapshot` y nunca se confirmaba. Ahora persiste, y ya no exige `ALLOW_SNAPSHOT_ISOLATION`.
 
 `KeyColumnNameForUpdateDelete` está documentado como "para BulkUpdate/BulkDelete", pero `IBulkOperationsService` no declara tales métodos: No determinado su uso efectivo.
 
@@ -292,7 +303,7 @@ Acoplamientos notables: `DaoContext` usa `ILogger<DaoContext>` e `IMetrics` (Log
 - No referenciar `Paging` ni `SPHelper` de este proyecto: están fuera de la compilación.
 - No asumir que `SaveChanges()` confirma sin una transacción registrada con `BeginTransaction`.
 - No usar `GetResultUnsafe<TResult>` si el resultado no se mapeó con el delegado de `WithResult`: lanza `InvalidCastException` (`Helpers/ReaderResultSet.cs`).
-- No llamar a `BulkOperationsService` sin transacción externa: la transacción local que abre no se confirma (`BulkInsert/BulkOperationsService.cs`).
+- No esperar que `BulkOperationsService` finalice una transacción externa: confirmarla o revertirla es del llamador, también si la carga falla (`BulkInsert/BulkOperationsService.cs`).
 - No pasar `null` como valor de parámetro (usar `DBNull.Value`) ni cadenas de más de 500 caracteres sin indicar el tamaño: se truncan en silencio (`DaoParameterCollection.cs`).
 
 El código cliente nuevo o modificado sigue [`sql-client-standards.md`](sql-client-standards.md).
