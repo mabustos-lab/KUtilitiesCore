@@ -63,6 +63,19 @@
 - **Causa:** el método estaba bajo `#if WINDOWS` y la clase bajo `#if windows` (minúsculas); con TFM `net10.0` ninguno de los símbolos se define.
 - **Solución/Prevención:** sin `#if`; `[SupportedOSPlatform("windows")]` y guarda `OperatingSystem.IsWindows()` (fuera de Windows lanza `PlatformNotSupportedException`). Quien lo llame sin guarda recibe `CA1416`.
 
+### La carga masiva sin transacción externa no confirma
+- **Fecha/Estado:** 2026-12-03 · preventiva (detectada leyendo el código, sin reproducir)
+- **Síntoma esperado:** `BulkInsert`/`BulkCopy` sin `externalTransaction` no deja filas o deja la conexión del contexto con una transacción pendiente, y los comandos siguientes sin transacción fallan.
+- **Causa:** `BulkOperationsService.ExecuteBulkOperation` abre `context.BeginTransaction()` (`Snapshot`) cuando no recibe una y nunca llama a `Commit` ni la libera.
+- **Solución:** corrección propuesta en `P-16` (TDD, change aparte).
+- **Prevención:** pasa siempre una transacción externa y confírmala (`docs/sql-client-standards.md` §5).
+
+### Parámetros de texto truncados y `null` sin convertir
+- **Fecha/Estado:** 2026-12-03 · preventiva (detectada leyendo el código)
+- **Síntoma esperado:** un texto de más de 500 caracteres llega cortado a SQL Server; un parámetro con valor `null` da «expects the parameter ... which was not supplied».
+- **Causa:** `DaoParameterCollection.AddCore` asigna `Size = 500` a los `DbType.String` sin tamaño, y la colección no convierte `null` en `DBNull.Value`.
+- **Prevención:** indica el tamaño (o `-1` para `nvarchar(max)`) y pasa `DBNull.Value` (`docs/sql-client-standards.md` §1). Corrección propuesta en `P-16`.
+
 ## WPF / WinForms
 
 ### `Data.WinTests` y `Data.WPFTests` solo corren en Windows

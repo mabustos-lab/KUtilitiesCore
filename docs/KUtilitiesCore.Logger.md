@@ -244,6 +244,7 @@ Comportamiento de `GetLogger<T>(bool composite = false)`: sin proveedores devuel
 | No esperar que `FileLoggerServiceProvider` libere los `FileLogger` que crea: liberar la fábrica | `Providers/FileLoggerServiceProvider.cs`, `LoggerServiceFactory.cs` |
 | No contar con excepciones para detectar fallos de `SqlLogger` | `SqlLogger.cs` |
 | No registrar cadenas de conexión reales en código ni en documentación | `Options/SqlLoggerOptions.cs` |
+| No usar `SchemaName` ni `TableName` con valores que vengan de la entrada del usuario: se interpolan en el SQL | `SqlLogger.cs`, [`sql-client-standards.md`](sql-client-standards.md) §1 y §9 |
 
 **Puntos de extensión**
 

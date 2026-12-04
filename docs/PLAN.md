@@ -5,17 +5,26 @@
 
 ## Objetivo activo
 
-Change `github-updater-private-releases` (GitHubUpdater 3.0 para repositorios privados), rama `feature/github-updater-private-releases`.
+**Punto de reanudación (2026-12-03).** Rama `Dev-NET10` en `3368ff9`, sin changes de OpenSpec activos. Para continuar en un chat nuevo: «lee docs/PLAN.md y continúa con lo pendiente».
 
-- [x] Implementación y pruebas (grupos 0-13 de `tasks.md`; 462 pruebas, 0 fallidas).
-- [x] Documentación (wiki, README, guía, `AGENTS.md`, MEMORY, PITFALLS, WORKLOG).
-- [x] ADR-004 y `ARCHITECTURE.md` §4.5 (aprobado por el desarrollador).
-- [x] Evidencia de la prueba de integración real (2026-12-03, contra `mabustos-lab/TestPrivateRelease` v1.0.0).
-- [x] Commits y PR 130 contra `Dev-NET10`, con la evidencia.
-- [x] `adversarial-review` en otra sesión y archivado.
-- [ ] Fusionar el PR 130 y publicar `v3.0.0` (etiqueta tras fusionar en `master`).
-- [x] CI en .NET 10 y disparador en `Dev-NET10`; corregido el fallo de `SetToken` con lecturas concurrentes.
-- **Siguiente change propuesto:** firma Ed25519 de `SHA256SUMS.txt` (hoy solo se verifica el hash, no al publicador).
+### Hecho
+
+- [x] `github-updater-private-releases` (GitHubUpdater 3.0): implementado, revisado, archivado y fusionado (PR 130).
+- [x] Prueba de integración real contra un repositorio privado; token, `.env` y token antiguo eliminados.
+- [x] CI en .NET 10 y también en `Dev-NET10`; corregido `SetToken` con lecturas concurrentes.
+- [x] Preguntas abiertas de `MEMORY.md` resueltas y `wpf-import-wizard` archivado (PR 131).
+- [x] Guía WinForms aquí y en `IA-Harness` (commit `5df4b70`).
+- [x] `P-03` / `eliminate-test-warnings`: cero warnings en toda la solución (PR 132).
+
+### Pendiente (en este orden sugerido)
+
+- [x] Confirmar este `PLAN.md` (va en la rama `feature/sql-client-standards`).
+- [ ] Publicar `v3.0.0`: PR de `Dev-NET10` a `master` (20 commits) y, ya fusionado, etiqueta `v3.0.0` sobre `master`. Publica toda la suite en nuget.org y no se puede reemplazar; añadir la sección «Cambios incompatibles y migración» a las notas. `NuGet.yml` no se ha ejecutado desde el cambio a .NET 10.
+- [x] `P-14`: `docs/sql-client-standards.md` redactado y enlazado (rama `feature/sql-client-standards`).
+- [ ] `P-08`: textos de `Data.WPF` a `.resx` en español (change de OpenSpec y checklist manual de UI).
+- [ ] Decidir `P-16` (brechas de `sql-client-standards.md` §9, en especial la carga masiva que no confirma), `P-15` (nulabilidad de `translate` en `ExecuteReader`) y `P-13` (menores de la revisión adversarial, incluido el token por `http` en descargas heredadas).
+- [ ] Opcional: eliminar el repositorio de prueba `TestPrivateRelease` (el desarrollador dijo que lo haría) y la demo temporal del asistente WPF.
+- Propuesta sin aprobar: firma Ed25519 de `SHA256SUMS.txt`. Resto del backlog en la tabla de abajo.
 
 ### Objetivo anterior
 
@@ -37,7 +46,8 @@ Inicializar el AI Harness en KUtilitiesCore (2026-11-30).
 | ID | Propuesta | Motivo | Requiere |
 | :--- | :--- | :--- | :--- |
 | P-13 | Menores de la revisión adversarial de `github-updater-private-releases` sin corregir: token con salto de línea da `Unknown` (m4); `Failed` no se emite si fallan las sumas antes de descargar (m6); `301` de un repositorio renombrado da `InvalidResponse` (m8); `SHA256SUMS.txt` con rutas (`./`, `dist/`) no coincide (m9); huecos de prueba (m10); `DownloadAsync(url)` y `DownloadUpdateAsync` envían el token a URLs de asset `http` (preexistente); un suscriptor que lanza en `Downloaded` produce `Downloaded` y luego `Failed`; sin tiempo de inactividad en la lectura del cuerpo | Endurecer el actualizador | Aprobación (change aparte) |
-| P-14 | Redactar `docs/sql-client-standards.md` (parámetros, ciclo de vida de la conexión, transacciones, errores, carga masiva, asincronía, qué no se registra) y enlazarlo desde `AGENTS.md` §5 | Decidido en `Q-01` (2026-12-03) | Aprobado; pendiente de ejecutar |
+| P-14 | Redactar `docs/sql-client-standards.md` (parámetros, ciclo de vida de la conexión, transacciones, errores, carga masiva, asincronía, qué no se registra) y enlazarlo desde `AGENTS.md` §5 | Decidido en `Q-01` (2026-12-03) | Hecho el 2026-12-03 (rama `feature/sql-client-standards`) |
+| P-16 | Corregir las brechas de `docs/sql-client-standards.md` §9 con TDD: **la carga masiva sin transacción externa nunca confirma** (prioritaria), `CancellationToken` sin propagar en `DaoContextExt`, `Size = 500` y `null` sin `DBNull.Value` en `DaoParameterCollection`, y `SqlLogger` (`AddWithValue`, `]` sin duplicar, validación de tabla por tipo) | Hallazgos al redactar `P-14` (2026-12-03) | Aprobación (change aparte; puede cambiar comportamiento observable) |
 | P-15 | Decidir la nulabilidad de `translate` en `ExecuteReader`, `ExecuteReaderAsync` y `ExecuteReaderCore` de `Dal`: se declara `IDataReaderConverter` no anulable, pero la implementación acepta `null` y usa `DataReaderConverter.GetDefault()` | Hallazgo de `eliminate-test-warnings` (2026-12-03) | Aprobación (cambia un contrato público) |
 | P-03 | Eliminar los 30 warnings de los proyectos de pruebas (22 `CS86xx`, 8 `MSTEST0056`) en un change que solo toque pruebas, y actualizar `AGENTS.md` §3 y §8 a «cero warnings» en toda la solución | Decidido en `Q-05` (2026-12-03) | Hecho el 2026-12-03 (change `eliminate-test-warnings`); archivado, PR 132 |
 | P-04 | Configuración de calidad compartida: `.editorconfig` y, opcionalmente, `Directory.Build.props` con `TreatWarningsAsErrors` en librerías | Hoy no hay analizadores ni formato común | ADR pendiente |

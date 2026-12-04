@@ -3,6 +3,14 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-03 — Estándar de SQL cliente (`P-14`)
+
+- Rama `feature/sql-client-standards` desde `Dev-NET10`. Solo documentación: no se tocó código de producción ni de pruebas.
+- Nuevo `docs/sql-client-standards.md`, sacado del código de `Dal` (`DaoContext`, `DaoParameterCollection`, `DaoContextExt`, `BulkOperationsService`, `SecureConnectionBuilder`) y de `SqlLogger`; enlazado desde `AGENTS.md` §5 y §7, `docs/base-standards.md` §8, las wikis de `Dal` y `Logger` y el agente `backend-developer` (Claude, OpenCode y Codex).
+- Hallazgos (§9 del estándar, propuesta `P-16`): la carga masiva sin transacción externa abre una transacción que nunca confirma (el ejemplo 4 de la wiki de `Dal` se corrigió para pasar una); las cadenas sin tamaño se truncan a 500; `null` no se convierte en `DBNull.Value`; tres extensiones no propagan el `CancellationToken`. Registrados en `PITFALLS.md` como preventivos.
+- No ejecutado: compilación y pruebas (sin cambios de código); los hallazgos no se reprodujeron con pruebas (quedan para `P-16`, con TDD).
+- Pendiente: revisión del PR; copia genérica del estándar en `IA-Harness` (`P-09`).
+
 ## 2026-12-03 — Archivado de `eliminate-test-warnings`
 
 - Change archivado en `openspec/changes/archive/2026-12-03-eliminate-test-warnings` y delta de `build-hygiene` sincronizado; `Purpose` editado a mano. PR 132.
