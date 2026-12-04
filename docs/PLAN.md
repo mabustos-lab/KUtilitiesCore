@@ -5,7 +5,7 @@
 
 ## Objetivo activo
 
-**Punto de reanudación (2026-12-03).** Rama `Dev-NET10` en `3368ff9`, sin changes de OpenSpec activos. Para continuar en un chat nuevo: «lee docs/PLAN.md y continúa con lo pendiente».
+**Punto de reanudación (2026-12-03).** Rama `Dev-NET10` en `b605757`, sin changes de OpenSpec activos. Para continuar en un chat nuevo: «lee docs/PLAN.md y continúa con lo pendiente».
 
 ### Hecho
 
@@ -15,15 +15,16 @@
 - [x] Preguntas abiertas de `MEMORY.md` resueltas y `wpf-import-wizard` archivado (PR 131).
 - [x] Guía WinForms aquí y en `IA-Harness` (commit `5df4b70`).
 - [x] `P-03` / `eliminate-test-warnings`: cero warnings en toda la solución (PR 132).
+- [x] `P-14`, estándar de SQL cliente (PR 133), y `fix-bulk-local-transaction` (PR 135) fusionados en `Dev-NET10`.
 
 ### Pendiente (en este orden sugerido)
 
 - [x] Confirmar este `PLAN.md` (va en la rama `feature/sql-client-standards`).
-- [ ] Publicar `v3.0.0`: PR de `Dev-NET10` a `master` (20 commits) y, ya fusionado, etiqueta `v3.0.0` sobre `master`. Publica toda la suite en nuget.org y no se puede reemplazar; añadir la sección «Cambios incompatibles y migración» a las notas. `NuGet.yml` no se ha ejecutado desde el cambio a .NET 10.
+- [ ] Publicar `v3.0.0`: PR de `Dev-NET10` a `master` (25 commits en `b605757`) y, ya fusionado, etiqueta `v3.0.0` sobre `master`. Publica toda la suite en nuget.org y no se puede reemplazar; añadir la sección «Cambios incompatibles y migración» a las notas. `NuGet.yml` no se ha ejecutado desde el cambio a .NET 10.
 - [x] `P-14`: `docs/sql-client-standards.md` redactado y enlazado (rama `feature/sql-client-standards`).
 - [ ] `P-08`: textos de `Data.WPF` a `.resx` en español (change de OpenSpec y checklist manual de UI).
 - [x] `P-16`, primera parte (`fix-bulk-local-transaction`): la carga masiva sin transacción externa confirma o revierte su transacción `ReadCommitted`.
-- [x] `fix-bulk-local-transaction`: frase de `ARCHITECTURE.md` §4.3 corregida con aprobación (tarea 5.4), `adversarial-review` aprobada con brechas y change archivado. Falta fusionar el PR 133 y después el 134.
+- [x] `fix-bulk-local-transaction`: frase de `ARCHITECTURE.md` §4.3 corregida con aprobación (tarea 5.4), `adversarial-review` aprobada con brechas y change archivado. Fusionados en `Dev-NET10` el PR 133 y el PR 135 (sustituye al 134, cerrado sin fusionar).
 - [ ] Seguimiento de la revisión adversarial de `fix-bulk-local-transaction` (menores): contrato y `<exception>` en `IBulkOperationsService` con `<inheritdoc/>` y sin el `<remarks>` repetido (m5, m7); prueba versionada de `SqlException` del servidor con y sin `XACT_ABORT` (m3); `TransactionBase.Commit` marca la confirmación antes de confirmar, así que un `Commit` fallido no revierte ni libera (m4); la CI no ejecuta las pruebas de integración de `Dal` (m1, depende de `P-06`).
 - [ ] Decidir el resto de `P-16`, `P-15` (nulabilidad de `translate` en `ExecuteReader`) y `P-13` (menores de la revisión adversarial, incluido el token por `http` en descargas heredadas).
 - [ ] Opcional: eliminar el repositorio de prueba `TestPrivateRelease` (el desarrollador dijo que lo haría) y la demo temporal del asistente WPF.
