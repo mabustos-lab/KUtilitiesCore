@@ -23,7 +23,7 @@
 
 ### Pendientes
 
-- `adversarial-review` en otra sesión y archivado; frase de `ARCHITECTURE.md` §4.3 pendiente de aprobación.
+- `adversarial-review` en otra sesión y archivado. La frase de `ARCHITECTURE.md` §4.3 se corrigió tras la aprobación del desarrollador (2026-12-03).
 
 ## 2026-12-03 — Estándar de SQL cliente (`P-14`)
 

@@ -57,7 +57,7 @@ Responsabilidad única: `BulkOperationsService` sigue siendo dueño solo de la t
 - [x] 5.1 `docs/sql-client-standards.md`: §5 (ya no hace falta pasar transacción para que persista; sigue siendo la forma de agrupar con otras operaciones) y quitar la fila de la carga masiva de §9. `docs/PITFALLS.md`: marcar resuelta «La carga masiva sin transacción externa no confirma». Verificar con una búsqueda que no queda la advertencia antigua fuera del histórico
 - [x] 5.2 Wiki `docs/KUtilitiesCore.Dal.md`: ejemplo 4 y «Qué NO hacer» según el nuevo comportamiento
 - [x] 5.3 `AGENTS.md` §6 y `docs/development_guide.md` §4: la variable `KUTILS_IT_SQL_CONNECTION` y cómo ejecutar las pruebas de integración de `Dal`
-- [ ] 5.4 `docs/adr/ARCHITECTURE.md` §4.3 (archivo protegido): **pedir aprobación al desarrollador** para corregir la frase «del que depende `BulkOperationsService`»; aplicarla solo si la aprueba
+- [x] 5.4 `docs/adr/ARCHITECTURE.md` §4.3 (archivo protegido): **pedir aprobación al desarrollador** para corregir la frase «del que depende `BulkOperationsService`»; aplicarla solo si la aprueba (aprobada por el desarrollador el 2026-12-03)
 - [x] 5.5 `docs/PLAN.md` (`P-16`: carga masiva hecha, quedan las demás brechas) y entrada en `docs/WORKLOG.md`
 
 ## Workflow follow-up
