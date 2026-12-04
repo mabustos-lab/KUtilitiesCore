@@ -64,11 +64,17 @@
 - **Solución/Prevención:** sin `#if`; `[SupportedOSPlatform("windows")]` y guarda `OperatingSystem.IsWindows()` (fuera de Windows lanza `PlatformNotSupportedException`). Quien lo llame sin guarda recibe `CA1416`.
 
 ### La carga masiva sin transacción externa no confirma
-- **Fecha/Estado:** 2026-12-03 · preventiva (detectada leyendo el código, sin reproducir)
-- **Síntoma esperado:** `BulkInsert`/`BulkCopy` sin `externalTransaction` no deja filas o deja la conexión del contexto con una transacción pendiente, y los comandos siguientes sin transacción fallan.
-- **Causa:** `BulkOperationsService.ExecuteBulkOperation` abre `context.BeginTransaction()` (`Snapshot`) cuando no recibe una y nunca llama a `Commit` ni la libera.
-- **Solución:** corrección propuesta en `P-16` (TDD, change aparte).
-- **Prevención:** pasa siempre una transacción externa y confírmala (`docs/sql-client-standards.md` §5).
+- **Fecha/Estado:** 2026-12-03 · resuelta (change `fix-bulk-local-transaction`)
+- **Síntoma:** `BulkInsert`/`BulkCopy` sin `externalTransaction` fallaba con el error 3952 en bases sin `ALLOW_SNAPSHOT_ISOLATION`, y la conexión del contexto quedaba con una transacción pendiente.
+- **Causa:** `BulkOperationsService.ExecuteBulkOperation` abría `context.BeginTransaction()` (`Snapshot`) y nunca llamaba a `Commit` ni la liberaba.
+- **Solución:** transacción local `ReadCommitted` con `using` y `Commit` al final.
+- **Prevención:** quien abra una transacción la finaliza; prueba la persistencia desde otra conexión, después de liberar la que escribió.
+
+### La conexión del pool conserva el nivel de aislamiento
+- **Fecha/Estado:** 2026-12-03 · activa (observada en las pruebas de integración de la carga masiva)
+- **Síntoma:** un comando en autocommit falla con el error 3952 (snapshot no permitido) aunque no use transacción; la misma prueba aislada pasa.
+- **Causa:** `sp_reset_connection` no restablece el nivel de aislamiento: una conexión que usó `Snapshot` (el valor por omisión de `IDaoContext.BeginTransaction`) vuelve así al pool, incluso si la transacción falló.
+- **Solución/Prevención:** indica el nivel al abrir la transacción (`docs/sql-client-standards.md` §3); en pruebas de integración usa `Pooling = false`.
 
 ### Parámetros de texto truncados y `null` sin convertir
 - **Fecha/Estado:** 2026-12-03 · preventiva (detectada leyendo el código)

@@ -41,7 +41,8 @@
 ## 5. Carga masiva
 
 - Usa `BulkOperationsService` con `BulkOperationsConfig` (`BatchSize` 1000 y `BulkCopyTimeout` 600 por omisión). Solo funciona con `SqlConnection`; con otro proveedor lanza `InvalidOperationException`.
-- **Pasa siempre una transacción externa** y confírmala tú: sin ella, el servicio abre una transacción local que nunca confirma (§9).
+- **Sin transacción externa**, el servicio crea una transacción local `ReadCommitted` propia: la confirma si la carga termina bien, la revierte si falla y la libera siempre.
+- **Pasa una transacción externa** para confirmar la carga junto con otras operaciones (o con otro nivel de aislamiento): el servicio no la confirma, revierte ni libera, tampoco si la carga falla; hazlo tú.
 - Declara `ColumnMappings` cuando los nombres no coinciden; sin mapeos se emparejan por nombre de columna o propiedad. De `Options` solo se respetan `TableLock` y `KeepIdentity`.
 - Para grandes volúmenes, transmite con `IDataReader` u `ObjectDataReader<T>` (`BulkInsert`) en lugar de materializar un `DataTable`.
 
@@ -72,7 +73,6 @@ No se corrigen con este estándar; cada una necesita aprobación y su propio cha
 
 | Brecha | Dónde | Seguimiento |
 | :--- | :--- | :--- |
-| Sin transacción externa, la transacción local de la carga masiva nunca se confirma ni se libera | `BulkOperationsService.ExecuteBulkOperation` | `P-16` |
 | `DaoContext.ConnectionTimeout` fija el tiempo de espera del **comando**, no el de conexión | `DaoContext` | Documentado aquí |
 | Las extensiones `GetPublishedServerNameAsync`, `GetServerDateTimeAsync` y `SetSessionContextAsync` reciben el token pero no lo pasan a la ejecución | `DaoContextExt` | `P-16` |
 | Cadenas sin tamaño → `Size = 500` y truncamiento silencioso; `null` no se convierte en `DBNull.Value` | `DaoParameterCollection.AddCore` | `P-16` |

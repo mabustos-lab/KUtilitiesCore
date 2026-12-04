@@ -3,6 +3,28 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-03 — La carga masiva confirma su transacción local (`fix-bulk-local-transaction`)
+
+- **Rama:** `fix/fix-bulk-local-transaction`, desde `feature/sql-client-standards` (PR 133 sin fusionar).
+
+### Cambios
+
+- `BulkOperationsService` sin transacción externa usa una transacción local `ReadCommitted` que confirma o revierte y libera; la externa no se toca. XML docs actualizados.
+- Pruebas de integración opcionales (`KUTILS_IT_SQL_CONNECTION`) en `DataAccessTests`.
+
+### Pruebas ejecutadas / no ejecutadas
+
+- Contra `tempdb` local: rojo 7 de 11 y verde 11 de 11; `DataAccessTests` 59 de 59; solución 486 pruebas, 470 correctas y 16 omitidas (sin la variable); 0 warnings en `Debug` y `Release`.
+- No ejecutado: la CI no corre las pruebas nuevas; sin base con snapshot activo, Azure SQL ni reversión con la conexión rota.
+
+### Documentación actualizada
+
+- `sql-client-standards.md` §5 y §9, wiki de `Dal`, `AGENTS.md` §6, `development_guide.md` §4, `PITFALLS.md` (trampa nueva: el pool conserva el nivel de aislamiento), `MEMORY.md`, `PLAN.md` y el reporte del change.
+
+### Pendientes
+
+- `adversarial-review` en otra sesión y archivado; frase de `ARCHITECTURE.md` §4.3 pendiente de aprobación.
+
 ## 2026-12-03 — Estándar de SQL cliente (`P-14`)
 
 - Rama `feature/sql-client-standards` desde `Dev-NET10`. Solo documentación: no se tocó código de producción ni de pruebas.
