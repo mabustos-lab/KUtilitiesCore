@@ -136,8 +136,11 @@ namespace KUtilitiesCore.Data.WPF.Properties
         /// <summary>«Se encontraron {0} errores de validación.»</summary>
         public static string ImportWizard_ValidationErrorsFormat => Get(nameof(ImportWizard_ValidationErrorsFormat));
 
-        /// <summary>«Los datos contienen errores, favor de verificar.»</summary>
-        public static string ImportWizard_DataErrorsStatus => Get(nameof(ImportWizard_DataErrorsStatus));
+        /// <summary>«Los datos contienen 1 error; corrija las celdas o el mapeo.»</summary>
+        public static string ImportWizard_SingleDataErrorStatus => Get(nameof(ImportWizard_SingleDataErrorStatus));
+
+        /// <summary>«Los datos contienen {0} errores; corrija las celdas o el mapeo.»</summary>
+        public static string ImportWizard_DataErrorsStatusFormat => Get(nameof(ImportWizard_DataErrorsStatusFormat));
 
         /// <summary>«Error Crítico»</summary>
         public static string ImportWizard_CriticalErrorCaption => Get(nameof(ImportWizard_CriticalErrorCaption));

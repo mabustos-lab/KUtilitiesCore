@@ -30,7 +30,11 @@ La capa DEBE (SHALL) mapear y validar los datos al terminar con éxito una carga
 - **THEN** la solicitud se rechaza
 
 ### Requirement: Disponibilidad de la importación según los errores
-La capa DEBE (MUST) indicar que se puede importar solo cuando hay datos con filas, vigentes, sin errores en la última validación y sin una validación abortada.
+La capa DEBE (MUST) indicar que se puede importar solo cuando hay datos con filas, vigentes, con una validación completada sin errores.
+
+#### Scenario: Antes de validar
+- **WHEN** se notifica la carga completada y la validación todavía no ha terminado
+- **THEN** la importación está deshabilitada
 
 #### Scenario: Errores presentes
 - **WHEN** la última validación expone al menos un error
@@ -50,6 +54,14 @@ Si la validación posterior a la carga lanza una excepción, la capa DEBE (SHALL
 #### Scenario: Una regla lanza una excepción
 - **WHEN** una regla de validación lanza `InvalidOperationException` durante la validación inicial
 - **THEN** la carga devuelve éxito, el evento de fallo de validación entrega esa excepción, no se emite fallo de carga, no hay resultado y la importación está deshabilitada
+
+#### Scenario: Sin marcas parciales
+- **WHEN** la excepción ocurre después de haber marcado algunas filas
+- **THEN** la tabla queda sin marcas de error y la vista de solo errores queda vacía
+
+#### Scenario: Recuperación al revalidar
+- **WHEN** tras ese fallo se corrige la causa y se revalida sin errores
+- **THEN** la importación vuelve a estar habilitada
 
 #### Scenario: Recuperación al recargar
 - **WHEN** tras ese fallo se carga de nuevo y la validación termina sin errores

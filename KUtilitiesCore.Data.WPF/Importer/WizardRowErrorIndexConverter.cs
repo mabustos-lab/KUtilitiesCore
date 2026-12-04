@@ -6,8 +6,8 @@ namespace KUtilitiesCore.Data.WPF.Importer;
 
 /// <summary>
 /// Convierte el índice de fila de un <see cref="WizardRowError"/> a su texto de presentación
-/// en el grid de errores: los índices negativos (fallos generales, sin fila asociada) se
-/// muestran como "-".
+/// en el grid de errores: el número de fila empieza en 1, como en la vista previa, y los
+/// índices negativos (fallos generales, sin fila asociada) se muestran como "-".
 /// </summary>
 /// <remarks>
 /// Paridad con el grid de errores del formulario WinForms, que muestra "-" cuando el fallo
@@ -24,10 +24,10 @@ public sealed class WizardRowErrorIndexConverter : IValueConverter
     /// <param name="targetType">Tipo del destino del enlace; no utilizado (se asume texto).</param>
     /// <param name="parameter">Parámetro del enlace; no utilizado.</param>
     /// <param name="culture">Cultura para dar formato al índice; si es <see langword="null"/> se usa la cultura actual.</param>
-    /// <returns>El índice como texto, o "-" si es negativo o no numérico.</returns>
+    /// <returns>El número de fila (índice + 1), o "-" si el índice es negativo o no numérico.</returns>
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo? culture)
         => value is int index && index >= 0
-            ? index.ToString(culture ?? CultureInfo.CurrentCulture)
+            ? (index + 1).ToString(culture ?? CultureInfo.CurrentCulture)
             : NoRowIndexText;
 
     /// <summary>Conversión inversa no usada: el enlace del grid de errores es unidireccional.</summary>

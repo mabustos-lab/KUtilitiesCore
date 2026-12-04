@@ -109,6 +109,7 @@ sequenceDiagram
     Form->>Form: CreateReader()
     Form->>Ctl: LoadAsync(reader)
     Ctl-->>Form: LoadCompleted
+    Ctl-->>Form: ErrorsChanged o ValidationFailed
     User->>Form: editar grid / mapeo
     Form->>Ctl: ScheduleSilentRevalidation()
     User->>Form: Importar
@@ -137,6 +138,14 @@ sequenceDiagram
 | `WinFormsDebounceTimer : IWizardDebounceTimer, IDisposable` (sealed) | `WinFormsDebounceTimer()`, `Elapsed`, `Start(int)`, `Stop()`, `Dispose()` |
 
 Los métodos `*ForTesting` son públicos y existen para pruebas automatizadas; no son API de producción. `TableDataSourceReader` es un tipo anidado privado de `ImportWizardForm`.
+
+#### Señalización de errores
+
+- Al cargar se validan los datos, con cursor de espera: celdas e iconos nativos de `DataGridView` y lista de errores disponibles sin pulsar nada.
+- La vista previa muestra los encabezados de fila con el número desde 1 (posición en los datos cargados, también al filtrar) y, con error, el icono nativo cuyo tooltip es `DataRow.RowError`.
+- **Incompatibilidad** (change `import-wizard-validate-on-load`): «Aceptar e Importar» queda deshabilitado mientras haya errores (antes seguía habilitado) y el aviso indica cuántos hay.
+- Un fallo inesperado de la validación se notifica con `ShowMessage` y un aviso persistente; `OnProcessImportFinished` no se invoca en la validación inicial.
+- La lista de errores numera las filas desde 1 (antes desde 0).
 
 ## 4. Dependencias y paquetes
 

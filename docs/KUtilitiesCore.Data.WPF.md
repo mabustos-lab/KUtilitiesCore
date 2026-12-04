@@ -112,6 +112,7 @@ sequenceDiagram
     Win->>VM: FileName = ruta
     Win->>VM: LoadDataCommand
     VM->>Ctl: LoadAsync(reader)
+    Ctl-->>VM: ErrorsChanged o ValidationFailed
     Win->>VM: ImportCommand
     VM->>Ctl: Import()
     VM-->>Win: CloseRequested
@@ -147,8 +148,16 @@ Con `titleDialog` en `null` el diálogo usa el texto «Guardar exportación de d
 | `FieldMappingItem : INotifyPropertyChanged` (sealed) | `IgnoreSourceColumn = "(Ignorar)"`; `FieldName`, `DisplayName`, `Description`, `AvailableSourceColumns`, `SelectedSourceColumn` |
 | `DataGridErrorBehavior` (static) | `EnabledProperty`, `GetEnabled`, `SetEnabled`, `Refresh(DataGrid)` |
 | `RowErrorDescriptor` (static) / `CellErrorDescriptor` | `Describe(DataRow)` → `IReadOnlyList<CellErrorDescriptor>`; `CellErrorDescriptor(string columnName, string message)` |
-| `WizardRowErrorIndexConverter : IValueConverter` (sealed) | `NoRowIndexText = "-"`; `Convert`, `ConvertBack` |
+| `WizardRowErrorIndexConverter : IValueConverter` (sealed) | `NoRowIndexText = "-"`; `Convert` presenta el número de fila desde 1, `ConvertBack` |
 | `DispatcherDebounceTimer : IWizardDebounceTimer` (sealed) | `Elapsed`, `Start(int)`, `Stop()` |
+
+#### Señalización de errores
+
+- Al cargar se validan los datos: celdas marcadas, lista de errores y «Mostrar solo filas con errores» están disponibles sin pulsar nada. Mientras carga y valida, la ventana muestra el cursor de espera.
+- El encabezado de cada fila muestra su número desde 1 (posición en los datos cargados, también al filtrar) y, si hay error, un icono cuyo tooltip es `DataRow.RowError`. Lo aplica `DataGridErrorBehavior`; el tooltip ya no está en toda la fila.
+- Con errores, `ImportCommand` queda deshabilitado y la barra de estado indica cuántos hay. Con una celda en edición se rehabilita al salir de ella.
+- Un fallo inesperado de la validación se notifica con un diálogo y un aviso persistente.
+- La lista de errores numera las filas desde 1 (antes desde 0); `WizardRowError.RowIndex` sigue basado en 0.
 
 ### `KUtilitiesCore.Data.WPF.MessageService`
 
@@ -178,7 +187,7 @@ Acoplamientos notables: solo Windows (`net10.0-windows`). A diferencia de la var
 |---|---|
 | El estado del asistente vive en `ImportWizardController`; el ViewModel lo proyecta | `Importer/ImportWizardViewModel.cs` (`Controller`, propiedades delegadas) |
 | El ViewModel no abre diálogos: lanza `OpenFileRequested` / `CloseRequested` para que el host actúe | `Importer/ImportWizardViewModel.cs` |
-| `CanImport` exige además que `RowErrors` esté vacío | `Importer/ImportWizardViewModel.cs` |
+| `CanImport` es el del controlador (sin errores, datos vigentes) | `Importer/ImportWizardViewModel.cs` |
 | El debounce se implementa con `DispatcherDebounceTimer` | `Importer/DispatcherDebounceTimer.cs` |
 | Los textos de interfaz salen de `Properties/Strings.resx` (cultura neutra `es`, sin traducciones). `Strings.Designer.cs` se mantiene a mano. Única excepción: `FieldMappingItem.IgnoreSourceColumn` | `Properties/` |
 | Los diálogos de mensaje se construyen desde un modelo puro (`MessageDialogModel`) | `MessageService/MessageDialogModel.cs` |

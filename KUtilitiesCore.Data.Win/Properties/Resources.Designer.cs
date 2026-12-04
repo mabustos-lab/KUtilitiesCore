@@ -61,6 +61,69 @@ namespace KUtilitiesCore.Data.Win.Properties {
         }
         
         /// <summary>
+        ///   Busca una cadena traducida similar a Error Crítico
+        /// </summary>
+        internal static string ImportWizard_CriticalErrorCaption {
+            get {
+                return ResourceManager.GetString("ImportWizard_CriticalErrorCaption", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Error crítico en el proceso de importación: {0}
+        /// </summary>
+        internal static string ImportWizard_CriticalErrorMessageFormat {
+            get {
+                return ResourceManager.GetString("ImportWizard_CriticalErrorMessageFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Error crítico en la importación, favor de verificar.
+        /// </summary>
+        internal static string ImportWizard_CriticalErrorStatus {
+            get {
+                return ResourceManager.GetString("ImportWizard_CriticalErrorStatus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Los datos contienen {0} errores; corrija las celdas o el mapeo.
+        /// </summary>
+        internal static string ImportWizard_DataErrorsStatusFormat {
+            get {
+                return ResourceManager.GetString("ImportWizard_DataErrorsStatusFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a El archivo no contiene filas para importar.
+        /// </summary>
+        internal static string ImportWizard_NoRowsMessage {
+            get {
+                return ResourceManager.GetString("ImportWizard_NoRowsMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a La configuración de análisis cambió: recargue los datos.
+        /// </summary>
+        internal static string ImportWizard_OptionsChangedStatus {
+            get {
+                return ResourceManager.GetString("ImportWizard_OptionsChangedStatus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Los datos contienen 1 error; corrija las celdas o el mapeo.
+        /// </summary>
+        internal static string ImportWizard_SingleDataErrorStatus {
+            get {
+                return ResourceManager.GetString("ImportWizard_SingleDataErrorStatus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Busca un recurso adaptado de tipo System.Drawing.Bitmap.
         /// </summary>
         internal static System.Drawing.Bitmap Warn16x16 {

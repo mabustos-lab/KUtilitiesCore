@@ -130,3 +130,27 @@
 - **Fecha/Estado:** 2026-11-30 · resuelta
 - **Síntoma:** el `AGENTS.md` anterior enlazaba `./openspec-tasks-mandatory-steps.md`, que vive en `docs/`.
 - **Solución:** el `AGENTS.md` nuevo cita `docs/openspec-tasks-mandatory-steps.md`.
+
+### `DataGrid` de WPF: en `LoadingRow` las celdas aún no existen
+- **Fecha/Estado:** 2026-12-03 · resuelta
+- **Síntoma:** los errores presentes al enlazar la tabla no se marcan en las celdas hasta que algo repinta la fila.
+- **Causa:** `LoadingRow` se dispara antes de generar los contenedores de celda.
+- **Solución/Prevención:** repetir el trazado con `row.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, ...)` (`DataGridErrorBehavior`) y probar con la ventana mostrada.
+
+### `DataGridView`: el valor formateado del encabezado de fila no se dibuja
+- **Fecha/Estado:** 2026-12-03 · resuelta
+- **Síntoma:** una prueba sobre `HeaderCell.FormattedValue` pasa, pero el encabezado se ve vacío.
+- **Causa:** el valor puesto en `CellFormatting` no llega a pintarse en los encabezados de fila; asignar `HeaderCell.Value` durante el pintado altera el trazado de las filas siguientes.
+- **Solución/Prevención:** dibujar en `RowPostPaint` y probar los píxeles con `DrawToBitmap`.
+
+### Cambiar de rama en GitHub Desktop guarda en stash el trabajo de otra sesión
+- **Fecha/Estado:** 2026-12-03 · resuelta (restaurado por el desarrollador)
+- **Síntoma:** a mitad de una verificación, los archivos modificados desaparecen y la rama activa es otra.
+- **Causa:** la carpeta es compartida; GitHub Desktop cambió a `Dev-NET10` y guardó los cambios en un stash.
+- **Prevención:** no cambies de rama en una carpeta donde trabaja un agente; ante archivos que desaparecen, mira `git branch --show-current` y `git stash list` antes de tocar nada.
+
+### Un `ComboBox` en la plantilla de una fila de `DataGrid` no actualiza el origen al seleccionar
+- **Fecha/Estado:** 2026-12-03 · resuelta
+- **Síntoma:** el `ComboBox` muestra la nueva selección, pero el ViewModel conserva la anterior hasta salir de la fila.
+- **Causa:** la fila tiene un `BindingGroup`, que retiene los cambios de los enlaces con `UpdateSourceTrigger` por omisión.
+- **Solución/Prevención:** declarar `UpdateSourceTrigger=PropertyChanged` y probar seleccionando en el control de la ventana mostrada; asignar la propiedad del ViewModel no detecta el fallo.

@@ -34,7 +34,8 @@ namespace KUtilitiesCore.Data.WPFTests.Localization
             viewModel.ImportData();
 
             Assert.AreEqual("Se encontraron 3 errores de validación.", messages.LastMessage?.Message);
-            Assert.AreEqual("Los datos contienen errores, favor de verificar.", viewModel.StatusMessage);
+            // Requisito «Mensaje de estado de la validación»: el aviso indica el conteo.
+            Assert.AreEqual("Los datos contienen 3 errores; corrija las celdas o el mapeo.", viewModel.StatusMessage);
         }
 
         [TestMethod]

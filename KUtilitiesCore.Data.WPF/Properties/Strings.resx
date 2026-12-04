@@ -126,8 +126,11 @@
   <data name="ImportWizard_ValidationErrorsFormat" xml:space="preserve">
     <value>Se encontraron {0} errores de validación.</value>
   </data>
-  <data name="ImportWizard_DataErrorsStatus" xml:space="preserve">
-    <value>Los datos contienen errores, favor de verificar.</value>
+  <data name="ImportWizard_SingleDataErrorStatus" xml:space="preserve">
+    <value>Los datos contienen 1 error; corrija las celdas o el mapeo.</value>
+  </data>
+  <data name="ImportWizard_DataErrorsStatusFormat" xml:space="preserve">
+    <value>Los datos contienen {0} errores; corrija las celdas o el mapeo.</value>
   </data>
   <data name="ImportWizard_CriticalErrorCaption" xml:space="preserve">
     <value>Error Crítico</value>

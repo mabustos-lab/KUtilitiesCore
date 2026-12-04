@@ -106,13 +106,17 @@ Contratos fijados por changes archivados de OpenSpec (la spec viva está en `ope
 - `TransactionBase.Dispose` sin `Commit` previo hace rollback: un `using` sin `Commit()` revierte.
 - `SaveChangesAsync` es la fachada asíncrona: sin transacción completa síncronamente (`Task.FromResult(0)`); con transacción, delega el commit bloqueante al thread pool (sync-over-async documentado; `CommitAsync` se evaluó y se rechazó).
 
-### 4.4 Importación: `ImportManager` y asistentes (change `importwizard-etl-improvements`)
+### 4.4 Importación: `ImportManager` y asistentes (changes `importwizard-etl-improvements` e `import-wizard-validate-on-load`)
 
 - `ImportManager.ReadData(DataTable)` **adopta** la tabla del llamador sin clonarla: el llamador la libera; el manager pinta los errores (`SetColumnError`) sobre ella. `ValidateDataTypes()` devuelve `false` con cero filas, coherente con `ValidationErrors.IsValid`.
 - `ImportManager.CreateResultTable()` devuelve una proyección **tipada y propiedad del llamador** (columnas según `TargetType`, sin `_RowIndex`/`_IsValid`); `DataSource` sigue siendo todo `string` para pintar errores en la UI.
 - `ImportWizardForm.ResultData` es una proyección tipada creada con `CreateResultTable()` y liberada por el asistente: se puede leer tras liberar el formulario. `ValidationFailure.PropertyName` lleva el `FieldName`; la grilla de errores resuelve el `DisplayName`.
 - La vista previa enlaza un `DataView` con la columna `_HasError` (filtro `[_HasError] = true`); las ediciones pendientes de la grilla se confirman con `CurrencyManager.EndCurrentEdit()` antes de validar (`CommitPendingGridEdit`).
 - Costuras de prueba de WinForms: métodos gancho `[EditorBrowsable(EditorBrowsableState.Never)]` en los controles de configuración y la subclase `TestableImportWizardForm` en `KUtilitiesCore.Data.WinTests`.
+- `ImportManager.ValidateDataTypes()` señala todo fallo (obligatorio, tipo o regla de negocio) en la celda, cuando hay columna, y en `DataRow.RowError` con una línea `{DisplayName}: {mensaje}` por fallo. Una fila que incumple una regla no es válida.
+- `ImportWizardController.Load`/`LoadAsync` validan después de `LoadCompleted`, en el hilo del llamador y con `IsLoading` activo, solo si hay filas. Es síncrono porque `DataTable` tiene afinidad de hilo; se descartó validar en segundo plano.
+- `CanImport` es la única regla de disponibilidad para todas las vistas: filas, datos vigentes y una validación completada sin errores.
+- Una excepción en la validación inicial no es un fallo de lectura: se notifica por `ValidationFailed`, se descarta el resultado y la importación queda deshabilitada.
 
 ## 5. Flujo representativo (consulta con Unit of Work de `Dal`)
 
