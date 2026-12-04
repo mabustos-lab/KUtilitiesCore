@@ -123,7 +123,15 @@ sequenceDiagram
 
 | Tipo | Miembros |
 |---|---|
-| `Exporter` (static) | `static bool ShowExportDataDialog(this DataTable dt, string titleDialog = "Guardar exportación de datos.", string defaulFilename = "")`; `static string GetSeparator(string fileName)` |
+| `Exporter` (static) | `static bool ShowExportDataDialog(this DataTable dt, string? titleDialog = null, string defaulFilename = "")`; `static string GetSeparator(string fileName)` |
+
+Con `titleDialog` en `null` el diálogo usa el texto «Guardar exportación de datos.».
+
+### `KUtilitiesCore.Data.WPF.Properties`
+
+| Tipo | Miembros |
+|---|---|
+| `Strings` (static) | Una propiedad `string` de solo lectura por texto de interfaz (claves `Area_Significado`); `ResourceManager`, `Culture` |
 
 ### `KUtilitiesCore.Data.WPF.Importer`
 
@@ -172,6 +180,7 @@ Acoplamientos notables: solo Windows (`net10.0-windows`). A diferencia de la var
 | El ViewModel no abre diálogos: lanza `OpenFileRequested` / `CloseRequested` para que el host actúe | `Importer/ImportWizardViewModel.cs` |
 | `CanImport` exige además que `RowErrors` esté vacío | `Importer/ImportWizardViewModel.cs` |
 | El debounce se implementa con `DispatcherDebounceTimer` | `Importer/DispatcherDebounceTimer.cs` |
+| Los textos de interfaz salen de `Properties/Strings.resx` (cultura neutra `es`, sin traducciones). `Strings.Designer.cs` se mantiene a mano. Única excepción: `FieldMappingItem.IgnoreSourceColumn` | `Properties/` |
 | Los diálogos de mensaje se construyen desde un modelo puro (`MessageDialogModel`) | `MessageService/MessageDialogModel.cs` |
 
 ### Qué NO hacer

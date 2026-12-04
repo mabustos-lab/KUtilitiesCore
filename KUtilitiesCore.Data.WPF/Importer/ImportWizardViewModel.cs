@@ -2,6 +2,7 @@ using KUtilitiesCore.Data.DataImporter;
 using KUtilitiesCore.Data.DataImporter.Infraestructure.ClosedXml;
 using KUtilitiesCore.Data.DataImporter.Interfaces;
 using KUtilitiesCore.Data.ImportDefinition;
+using KUtilitiesCore.Data.WPF.Properties;
 using KUtilitiesCore.Data.Wizard;
 using KUtilitiesCore.Data.Wizard.Configuration;
 using KUtilitiesCore.MVVM;
@@ -10,6 +11,7 @@ using KUtilitiesCore.MVVM.MessageService;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Data;
+using System.Globalization;
 using System.IO;
 
 namespace KUtilitiesCore.Data.WPF.Importer
@@ -294,8 +296,8 @@ namespace KUtilitiesCore.Data.WPF.Importer
             }
             catch (Exception ex)
             {
-                StatusMessage = "Error al leer el archivo.";
-                NotifyCriticalError("Error de lectura", "Error al leer el archivo.", ex);
+                StatusMessage = Strings.ImportWizard_ReadErrorMessage;
+                NotifyCriticalError(Strings.ImportWizard_ReadErrorCaption, Strings.ImportWizard_ReadErrorMessage, ex);
             }
             finally
             {
@@ -313,13 +315,13 @@ namespace KUtilitiesCore.Data.WPF.Importer
             var table = _controller.LoadedDataView?.Table;
             if (table is null)
             {
-                _ = _messageService?.ShowWarningAsync("No hay datos cargados para importar.");
+                _ = _messageService?.ShowWarningAsync(Strings.ImportWizard_NoDataLoadedWarning);
                 return;
             }
 
             if (table.Rows.Count == 0)
             {
-                _ = _messageService?.ShowWarningAsync("El archivo no contiene filas para importar.");
+                _ = _messageService?.ShowWarningAsync(Strings.ImportWizard_NoRowsMessage);
                 return;
             }
 
@@ -332,19 +334,19 @@ namespace KUtilitiesCore.Data.WPF.Importer
                     if (AutoCloseOnSuccess)
                         CloseRequested?.Invoke(this, EventArgs.Empty);
                     else
-                        _ = _messageService?.ShowSuccessAsync("Importación completada y validada correctamente.");
+                        _ = _messageService?.ShowSuccessAsync(Strings.ImportWizard_ImportSucceededMessage);
                 }
                 else
                 {
-                    _ = _messageService?.ShowWarningAsync($"Se encontraron {args.ErrorCount} errores de validación.");
-                    StatusMessage = "Los datos contienen errores, favor de verificar.";
+                    _ = _messageService?.ShowWarningAsync(string.Format(CultureInfo.CurrentCulture, Strings.ImportWizard_ValidationErrorsFormat, args.ErrorCount));
+                    StatusMessage = Strings.ImportWizard_DataErrorsStatus;
                 }
             }
             catch (Exception ex)
             {
                 _controller.DiscardResult();
-                NotifyCriticalError("Error Crítico", "Error crítico en el proceso de importación", ex);
-                StatusMessage = "Error crítico en la importación, favor de verificar.";
+                NotifyCriticalError(Strings.ImportWizard_CriticalErrorCaption, Strings.ImportWizard_CriticalErrorHeading, ex);
+                StatusMessage = Strings.ImportWizard_CriticalErrorStatus;
             }
         }
 
@@ -374,8 +376,8 @@ namespace KUtilitiesCore.Data.WPF.Importer
             catch (Exception ex)
             {
                 _controller.DiscardResult();
-                NotifyCriticalError("Error Crítico", "Error crítico en el proceso de importación", ex);
-                StatusMessage = "Error crítico en la importación, favor de verificar.";
+                NotifyCriticalError(Strings.ImportWizard_CriticalErrorCaption, Strings.ImportWizard_CriticalErrorHeading, ex);
+                StatusMessage = Strings.ImportWizard_CriticalErrorStatus;
             }
         }
 
@@ -402,13 +404,13 @@ namespace KUtilitiesCore.Data.WPF.Importer
         {
             if (string.IsNullOrEmpty(FileName))
             {
-                _ = _messageService?.ShowWarningAsync("Seleccione un archivo primero.");
+                _ = _messageService?.ShowWarningAsync(Strings.ImportWizard_SelectFileWarning);
                 return null;
             }
 
             if (_currentConfig is null)
             {
-                _ = _messageService?.ShowWarningAsync("No hay configuración de importación disponible.");
+                _ = _messageService?.ShowWarningAsync(Strings.ImportWizard_NoConfigurationWarning);
                 return null;
             }
 
@@ -489,7 +491,7 @@ namespace KUtilitiesCore.Data.WPF.Importer
                 return;
 
             _controller.InvalidateData();
-            StatusMessage = "La configuración de análisis cambió: recargue los datos.";
+            StatusMessage = Strings.ImportWizard_OptionsChangedStatus;
             RaisePropertyChanged(nameof(IsDataStale));
             RaisePropertyChanged(nameof(CanImport));
         }
@@ -503,7 +505,7 @@ namespace KUtilitiesCore.Data.WPF.Importer
             var table = _controller.LoadedDataView?.Table;
             LoadedRowCount = table?.Rows.Count ?? 0;
             StatusMessage = LoadedRowCount == 0
-                ? "El archivo no contiene filas para importar."
+                ? Strings.ImportWizard_NoRowsMessage
                 : string.Empty;
             RebuildMapping();
             RaisePropertyChanged(nameof(LoadedDataView));
@@ -519,8 +521,8 @@ namespace KUtilitiesCore.Data.WPF.Importer
         /// </summary>
         private void OnControllerLoadFailed(object? sender, LoadFailedEventArgs e)
         {
-            StatusMessage = "Error al leer el archivo.";
-            NotifyCriticalError("Error de lectura", "Error al leer el archivo.", e.Exception);
+            StatusMessage = Strings.ImportWizard_ReadErrorMessage;
+            NotifyCriticalError(Strings.ImportWizard_ReadErrorCaption, Strings.ImportWizard_ReadErrorMessage, e.Exception);
             RaisePropertyChanged(nameof(CanImport));
         }
 
@@ -536,7 +538,7 @@ namespace KUtilitiesCore.Data.WPF.Importer
 
             StatusMessage = _controller.ResultData is not null
                 ? string.Empty
-                : "Los datos contienen errores, favor de verificar.";
+                : Strings.ImportWizard_DataErrorsStatus;
             RaisePropertyChanged(nameof(RowErrors));
             RaisePropertyChanged(nameof(ResultData));
             RaisePropertyChanged(nameof(CanImport));

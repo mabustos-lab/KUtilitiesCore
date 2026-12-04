@@ -2,6 +2,7 @@ using KUtilitiesCore.Data.DataImporter;
 using KUtilitiesCore.Data.ImportDefinition;
 using KUtilitiesCore.Data.Wizard;
 using KUtilitiesCore.Data.WPF.MessageService;
+using KUtilitiesCore.Data.WPF.Properties;
 using KUtilitiesCore.MVVM.MessageService;
 using System.ComponentModel;
 using System.Data;
@@ -42,7 +43,11 @@ namespace KUtilitiesCore.Data.WPF.Importer;
 /// </example>
 public partial class ImportWizardWindow : Window
 {
-    private const string OpenFileFilter = "Todos los archivos soportados|*.csv;*.tsv;*.psv;*.txt;*.xlsx;*.xls|Archivos de Texto (*.csv, *.tsv;*.psv;*.txt)|*.csv;*.tsv;*.psv;*.txt|Excel (*.xlsx, *.xls)|*.xlsx;*.xls";
+    private static readonly string OpenFileFilter = string.Join(
+        "|",
+        Strings.ImportWizard_AllSupportedFilesFilter, "*.csv;*.tsv;*.psv;*.txt;*.xlsx;*.xls",
+        Strings.ImportWizard_TextFilesFilter, "*.csv;*.tsv;*.psv;*.txt",
+        Strings.ImportWizard_ExcelFilesFilter, "*.xlsx;*.xls");
 
     private readonly ImportWizardViewModel _viewModel;
     private readonly DispatcherDebounceTimer _debounceTimer;

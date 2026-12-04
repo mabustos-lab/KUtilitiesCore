@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Common_HasHeaderCheckBox" xml:space="preserve">
+    <value>Tiene encabezados</value>
+  </data>
+  <data name="Common_AcceptButton" xml:space="preserve">
+    <value>Aceptar</value>
+  </data>
+  <data name="Common_CancelButton" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="Common_YesButton" xml:space="preserve">
+    <value>Sí</value>
+  </data>
+  <data name="Common_NoButton" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="CsvConfig_DelimiterLabel" xml:space="preserve">
+    <value>Delimitador:</value>
+  </data>
+  <data name="CsvConfig_TrimValuesCheckBox" xml:space="preserve">
+    <value>Quitar espacios en los valores</value>
+  </data>
+  <data name="CsvConfig_IgnoreEmptyLinesCheckBox" xml:space="preserve">
+    <value>Ignorar líneas vacías</value>
+  </data>
+  <data name="CsvConfig_CommaDelimiter" xml:space="preserve">
+    <value>Coma (,)</value>
+  </data>
+  <data name="CsvConfig_SemicolonDelimiter" xml:space="preserve">
+    <value>Punto y coma (;)</value>
+  </data>
+  <data name="CsvConfig_PipeDelimiter" xml:space="preserve">
+    <value>Pipe (|)</value>
+  </data>
+  <data name="CsvConfig_TabDelimiter" xml:space="preserve">
+    <value>Tabulación</value>
+  </data>
+  <data name="ExcelConfig_SheetLabel" xml:space="preserve">
+    <value>Hoja:</value>
+  </data>
+  <data name="ExcelConfig_StartRowLabel" xml:space="preserve">
+    <value>Fila inicial:</value>
+  </data>
+  <data name="ExcelConfig_EndRowLabel" xml:space="preserve">
+    <value>Fila final (0 = todas):</value>
+  </data>
+  <data name="ImportWizard_WindowTitle" xml:space="preserve">
+    <value>Asistente de Importación de Datos</value>
+  </data>
+  <data name="ImportWizard_FileLabel" xml:space="preserve">
+    <value>Archivo:</value>
+  </data>
+  <data name="ImportWizard_LoadButton" xml:space="preserve">
+    <value>Cargar</value>
+  </data>
+  <data name="ImportWizard_MappingGroupHeader" xml:space="preserve">
+    <value>Mapeo de Campos</value>
+  </data>
+  <data name="ImportWizard_TargetFieldColumn" xml:space="preserve">
+    <value>Campo Destino</value>
+  </data>
+  <data name="ImportWizard_SourceColumnColumn" xml:space="preserve">
+    <value>Columna Origen (Archivo)</value>
+  </data>
+  <data name="ImportWizard_PreviewTabHeader" xml:space="preserve">
+    <value>Datos Importados (Editable)</value>
+  </data>
+  <data name="ImportWizard_ErrorsOnlyCheckBox" xml:space="preserve">
+    <value>Mostrar solo filas con errores.</value>
+  </data>
+  <data name="ImportWizard_ErrorsTabHeader" xml:space="preserve">
+    <value>Errores de Validación</value>
+  </data>
+  <data name="ImportWizard_RowColumn" xml:space="preserve">
+    <value>Fila</value>
+  </data>
+  <data name="ImportWizard_FieldColumn" xml:space="preserve">
+    <value>Campo</value>
+  </data>
+  <data name="ImportWizard_MessageColumn" xml:space="preserve">
+    <value>Mensaje</value>
+  </data>
+  <data name="ImportWizard_ImportButton" xml:space="preserve">
+    <value>Aceptar e Importar</value>
+  </data>
+  <data name="ImportWizard_LoadedRowsFormat" xml:space="preserve">
+    <value>Filas cargadas: {0:N0}</value>
+  </data>
+  <data name="ImportWizard_AllSupportedFilesFilter" xml:space="preserve">
+    <value>Todos los archivos soportados</value>
+  </data>
+  <data name="ImportWizard_TextFilesFilter" xml:space="preserve">
+    <value>Archivos de Texto (*.csv, *.tsv;*.psv;*.txt)</value>
+  </data>
+  <data name="ImportWizard_ExcelFilesFilter" xml:space="preserve">
+    <value>Excel (*.xlsx, *.xls)</value>
+  </data>
+  <data name="ImportWizard_ReadErrorCaption" xml:space="preserve">
+    <value>Error de lectura</value>
+  </data>
+  <data name="ImportWizard_ReadErrorMessage" xml:space="preserve">
+    <value>Error al leer el archivo.</value>
+  </data>
+  <data name="ImportWizard_NoDataLoadedWarning" xml:space="preserve">
+    <value>No hay datos cargados para importar.</value>
+  </data>
+  <data name="ImportWizard_NoRowsMessage" xml:space="preserve">
+    <value>El archivo no contiene filas para importar.</value>
+  </data>
+  <data name="ImportWizard_ImportSucceededMessage" xml:space="preserve">
+    <value>Importación completada y validada correctamente.</value>
+  </data>
+  <data name="ImportWizard_ValidationErrorsFormat" xml:space="preserve">
+    <value>Se encontraron {0} errores de validación.</value>
+  </data>
+  <data name="ImportWizard_DataErrorsStatus" xml:space="preserve">
+    <value>Los datos contienen errores, favor de verificar.</value>
+  </data>
+  <data name="ImportWizard_CriticalErrorCaption" xml:space="preserve">
+    <value>Error Crítico</value>
+  </data>
+  <data name="ImportWizard_CriticalErrorHeading" xml:space="preserve">
+    <value>Error crítico en el proceso de importación</value>
+  </data>
+  <data name="ImportWizard_CriticalErrorStatus" xml:space="preserve">
+    <value>Error crítico en la importación, favor de verificar.</value>
+  </data>
+  <data name="ImportWizard_SelectFileWarning" xml:space="preserve">
+    <value>Seleccione un archivo primero.</value>
+  </data>
+  <data name="ImportWizard_NoConfigurationWarning" xml:space="preserve">
+    <value>No hay configuración de importación disponible.</value>
+  </data>
+  <data name="ImportWizard_OptionsChangedStatus" xml:space="preserve">
+    <value>La configuración de análisis cambió: recargue los datos.</value>
+  </data>
+  <data name="MessageDialog_DefaultTitle" xml:space="preserve">
+    <value>Mensaje</value>
+  </data>
+  <data name="MessageDialog_DetailsHeader" xml:space="preserve">
+    <value>Detalles técnicos</value>
+  </data>
+  <data name="Export_DialogTitle" xml:space="preserve">
+    <value>Guardar exportación de datos.</value>
+  </data>
+  <data name="Export_Caption" xml:space="preserve">
+    <value>Exportación</value>
+  </data>
+  <data name="Export_NoDataMessage" xml:space="preserve">
+    <value>No hay datos para exportar.</value>
+  </data>
+  <data name="Export_OpenFileQuestion" xml:space="preserve">
+    <value>¿Desea abrir el archivo después de exportar?</value>
+  </data>
+  <data name="Export_UnsupportedExtensionFormat" xml:space="preserve">
+    <value>La extensión '{0}' no está soportada.</value>
+  </data>
+  <data name="Export_InvalidFormatCaption" xml:space="preserve">
+    <value>Formato no válido</value>
+  </data>
+  <data name="Export_CompletedCaption" xml:space="preserve">
+    <value>Exportación completada</value>
+  </data>
+  <data name="Export_SucceededOpenedMessage" xml:space="preserve">
+    <value>Archivo exportado exitosamente y abierto en la aplicación predeterminada.</value>
+  </data>
+  <data name="Export_SucceededFormat" xml:space="preserve">
+    <value>Archivo exportado exitosamente a:
+{0}</value>
+  </data>
+  <data name="Export_UnsupportedFormatFormat" xml:space="preserve">
+    <value>Formato de archivo no soportado: {0}</value>
+  </data>
+  <data name="Export_FormatErrorCaption" xml:space="preserve">
+    <value>Error de formato</value>
+  </data>
+  <data name="Export_PermissionDeniedMessage" xml:space="preserve">
+    <value>No tiene permisos para escribir en la ubicación seleccionada.</value>
+  </data>
+  <data name="Export_PermissionErrorCaption" xml:space="preserve">
+    <value>Error de permisos</value>
+  </data>
+  <data name="Export_IoErrorFormat" xml:space="preserve">
+    <value>Error de E/S: {0}
+
+Verifique que el archivo no esté en uso por otra aplicación.</value>
+  </data>
+  <data name="Export_FileAccessErrorCaption" xml:space="preserve">
+    <value>Error de acceso al archivo</value>
+  </data>
+  <data name="Export_FailedFormat" xml:space="preserve">
+    <value>Error al exportar el archivo: {0}</value>
+  </data>
+  <data name="Export_ErrorCaption" xml:space="preserve">
+    <value>Error de exportación</value>
+  </data>
+</root>

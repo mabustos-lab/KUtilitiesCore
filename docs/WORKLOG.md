@@ -257,3 +257,27 @@
 - Sacar del índice las copias antiguas de `.agents/skills/` (comando en el resumen de cierre).
 - Revisión del desarrollador y commit; backlog en `docs/PLAN.md`; preguntas abiertas en `docs/MEMORY.md`.
 - Coincidencias de «Siomax» justificadas (contenido histórico ajeno al Harness): `docs/briefs/` (sin versionar, del desarrollador), `docs/superpowers/specs/2026-04-02-github-updater-refactor-design.md` y un reporte archivado de OpenSpec; mencionan a Siomax como consumidor real de KUtilitiesCore.
+
+## 2026-12-03 — Publicación aplazada y propuesta de `P-08`
+
+- El desarrollador aplazó `v3.0.0`.
+- Change `data-wpf-localize-ui-texts` propuesto y validado (`openspec validate --strict`) en `feature/data-wpf-resx`; `FieldMappingItem.IgnoreSourceColumn` se mantiene como constante.
+- Sin cambios de código ni pruebas ejecutadas; sin commit.
+
+## 2026-12-03 — Implementación de `data-wpf-localize-ui-texts`
+
+- Textos de `Data.WPF` migrados a `Properties/Strings.resx` con TDD; `Exporter.ShowExportDataDialog` usa `string? titleDialog = null`.
+- Compilación `Debug` y `Release` sin warnings; suite: 498 pruebas, 482 correctas, 16 omitidas, 0 fallidas.
+- Pendiente: checklist manual de UI (tarea 4.6), revisión, archivo y commits.
+
+## 2026-12-03 — Checklist de UI de `data-wpf-localize-ui-texts`
+
+- Aprobado por el desarrollador (15 pasos); 20 de 20 tareas completas.
+- Observación: los datos no se validan al cargar; se propone como change aparte.
+- Pendiente: revisión adversarial, archivo, commits y PR.
+
+## 2026-12-03 — Archivo de `data-wpf-localize-ui-texts`
+
+- Archivado y spec `wpf-ui-localization` creada; el desarrollador omitió la revisión adversarial.
+- Dos commits en `feature/data-wpf-resx` y PR contra `Dev-NET10`.
+- `import-wizard-validate-on-load` queda propuesto y sin versionar, para después de fusionar este PR.

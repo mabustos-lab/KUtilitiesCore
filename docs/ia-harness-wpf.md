@@ -26,7 +26,7 @@ Al recibir la instrucción de codificar o modificar cualquier sección en WPF, l
 ### 2.1. Estructura de Archivos de Recursos
 * **Archivos `.resx` Centralizados**: Todos los textos de la interfaz deben almacenarse en archivos de recursos globales (p. ej., `Resources.resx` para la cultura neutra/por defecto, `Resources.en.resx`, `Resources.es.resx`).
 * **Cultura Neutra Declarada**: Se debe declarar explícitamente el atributo `[assembly: NeutralResourcesLanguage("es")]` en la configuración de ensamblado para evitar búsquedas fallidas de ensamblados satélite durante el inicio.
-* **En KUtilitiesCore**: `KUtilitiesCore` ya usa `.resx` con cultura neutra y `en-US` (`Properties/Resources.resx`, `ValidationAtrributesStrings.resx`) y `Data.Win` tiene `.resx` por control. `Data.WPF` **todavía no tiene archivos de recursos**: sus textos están en XAML y C# (brecha registrada como Q-03 en `docs/MEMORY.md`). Un change que toque textos de `Data.WPF` no agrega más literales: propón el `.resx` o registra la excepción en el change.
+* **En KUtilitiesCore**: `KUtilitiesCore` ya usa `.resx` con cultura neutra y `en-US` (`Properties/Resources.resx`, `ValidationAtrributesStrings.resx`) y `Data.Win` tiene `.resx` por control. En `Data.WPF` los textos salen de `Properties/Strings.resx` (cultura neutra `es`, sin traducciones) con `Strings.Designer.cs` mantenido a mano; la única excepción es la constante `FieldMappingItem.IgnoreSourceColumn` («(Ignorar)»). Un change que toque textos de `Data.WPF` los agrega al `.resx`.
 
 ### 2.2. Consumo en XAML
 * **Enlace Estático a Recursos**: Enlazar los textos mediante la extensión de marcado `{x:Static}` apuntando a la clase fuertemente tipada de recursos generada automáticamente:
