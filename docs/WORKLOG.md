@@ -3,6 +3,12 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-03 — Fusión de los PR 133 y 135 en `Dev-NET10`
+
+- PR 133 fusionado con merge commit (`fb1afa9`). PR 134 cerrado sin fusionar: lo sustituye el PR 135 (rama `fix/bulk-local-transaction`, commits `3ac5db9` y `fa7080b`, árbol idéntico al del 134), fusionado con merge commit (`b605757`). Sin push forzado ni ramas borradas.
+- Verificado antes de fusionar el 135: `dotnet build --no-incremental` con 0 warnings en `Debug` y `Release`; `DataAccessTests` 59 de 59 y solución 486 pruebas, 481 correctas y 5 omitidas en `Debug` y `Release` (con `KUTILS_IT_SQL_CONNECTION`); CI en verde (la CI no ejecuta las pruebas de integración de `Dal`).
+- Pendiente: revisión del PR de este registro (rama `docs/record-merges`).
+
 ## 2026-12-03 — Archivado de `fix-bulk-local-transaction`
 
 - `adversarial-review` (otra sesión): aprobado con brechas, sin bloqueantes ni mayores; el revisor ejecutó las 59 pruebas de `DataAccessTests` contra `tempdb`. Se corrigieron m6 (PLAN y PR) y m8 (alcance de la transacción local en `<remarks>` y en `sql-client-standards.md` §5); el resto de menores queda en `PLAN.md`.
