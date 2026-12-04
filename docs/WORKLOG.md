@@ -275,3 +275,9 @@
 - Aprobado por el desarrollador (15 pasos); 20 de 20 tareas completas.
 - Observación: los datos no se validan al cargar; se propone como change aparte.
 - Pendiente: revisión adversarial, archivo, commits y PR.
+
+## 2026-12-03 — Archivo de `data-wpf-localize-ui-texts`
+
+- Archivado y spec `wpf-ui-localization` creada; el desarrollador omitió la revisión adversarial.
+- Dos commits en `feature/data-wpf-resx` y PR contra `Dev-NET10`.
+- `import-wizard-validate-on-load` queda propuesto y sin versionar, para después de fusionar este PR.

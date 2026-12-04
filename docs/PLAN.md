@@ -5,7 +5,7 @@
 
 ## Objetivo activo
 
-**Punto de reanudación (2026-12-03).** Rama `Dev-NET10` en `b605757`, sin changes de OpenSpec activos. Para continuar en un chat nuevo: «lee docs/PLAN.md y continúa con lo pendiente».
+**Punto de reanudación (2026-12-03).** Rama `Dev-NET10` en `b605757`, sin changes de OpenSpec activos al iniciar. Para continuar en un chat nuevo: «lee docs/PLAN.md y continúa con lo pendiente».
 
 ### Hecho
 
@@ -22,7 +22,8 @@
 - [x] Confirmar este `PLAN.md` (va en la rama `feature/sql-client-standards`).
 - [x] `P-14`: `docs/sql-client-standards.md` redactado y enlazado (rama `feature/sql-client-standards`).
 - [x] `P-08`: textos de `Data.WPF` a `.resx` en español (`data-wpf-localize-ui-texts`, rama `feature/data-wpf-resx`), implementado, verificado y con el checklist manual de UI aprobado. Para la próxima versión mayor: `titleDialog` de `Exporter` pasa a `string?`.
-- [ ] Revisar (`adversarial-review`), archivar `data-wpf-localize-ui-texts` y hacer sus dos commits y el PR contra `Dev-NET10`.
+- [x] `data-wpf-localize-ui-texts` archivado y spec `wpf-ui-localization` sincronizada (sin `adversarial-review`, por decisión del desarrollador).
+- [ ] Revisión y fusión del PR de `feature/data-wpf-resx` contra `Dev-NET10` por el desarrollador.
 - [ ] Validar al cargar en el asistente de importación (pedido por el desarrollador en el checklist de `P-08`): change aparte, en propuesta en otra sesión.
 - [x] `P-16`, primera parte (`fix-bulk-local-transaction`): la carga masiva sin transacción externa confirma o revierte su transacción `ReadCommitted`.
 - [x] `fix-bulk-local-transaction`: frase de `ARCHITECTURE.md` §4.3 corregida con aprobación (tarea 5.4), `adversarial-review` aprobada con brechas y change archivado. Fusionados en `Dev-NET10` el PR 133 y el PR 135 (sustituye al 134, cerrado sin fusionar).
