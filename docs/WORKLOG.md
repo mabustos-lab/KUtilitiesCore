@@ -3,6 +3,12 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-03 — Archivado de `fix-bulk-local-transaction`
+
+- `adversarial-review` (otra sesión): aprobado con brechas, sin bloqueantes ni mayores; el revisor ejecutó las 59 pruebas de `DataAccessTests` contra `tempdb`. Se corrigieron m6 (PLAN y PR) y m8 (alcance de la transacción local en `<remarks>` y en `sql-client-standards.md` §5); el resto de menores queda en `PLAN.md`.
+- Change archivado en `openspec/changes/archive/2026-12-03-fix-bulk-local-transaction` y delta de `dal-transactions` sincronizado (dos requisitos añadidos). `git mv` falló por un bloqueo de Windows: se copió y borró.
+- Pendiente: fusionar el PR 133 y después el 134.
+
 ## 2026-12-03 — La carga masiva confirma su transacción local (`fix-bulk-local-transaction`)
 
 - **Rama:** `fix/fix-bulk-local-transaction`, desde `feature/sql-client-standards` (PR 133 sin fusionar).
