@@ -6,7 +6,7 @@
 ## Contexto vigente
 
 - Rama de integración: `Dev-NET10` (la rama principal de PR históricos es `master`). Migración a .NET 10 completa (change `migrate-to-dotnet10`, archivado el 2026-10-02).
-- Change de OpenSpec activo: `wpf-import-wizard` (sin archivar; su código ya está fusionado en `Dev-NET10` por el PR #126).
+- Publicación de `v3.0.0` aplazada por el desarrollador (2026-12-03); ver `PLAN.md`, «Aplazado».
 - AI Harness inicializado el 2026-11-30 desde `IA-Harness` (ver `WORKLOG.md`, «Curación del Harness»).
 
 ## Decisiones técnicas
@@ -27,7 +27,7 @@
 
 - La solución completa (librerías y pruebas) compila con cero warnings en `Debug` y `Release` desde el change `eliminate-test-warnings` (2026-12-03); cualquier warning es una regresión.
 - Línea base de pruebas (2026-11-30): 225 en total, 223 correctas, 1 omitida, 1 fallida (`GitHubUpdateServiceTest`, 401 sin `GITHUB_TOKEN`, preexistente).
-- `Data.WPF` no tiene archivos `.resx`: sus textos de UI no salen de recursos (brecha frente a `docs/ia-harness-wpf.md` §2).
+- Los textos de UI de `Data.WPF` salen de `Properties/Strings.resx` (change `data-wpf-localize-ui-texts`); `FieldMappingItem.IgnoreSourceColumn` se mantiene como constante por decisión del desarrollador (2026-12-03).
 
 ## Preferencias del desarrollador
 

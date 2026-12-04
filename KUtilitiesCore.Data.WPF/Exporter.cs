@@ -1,5 +1,7 @@
 using KUtilitiesCore.Data.DataExporter;
+using KUtilitiesCore.Data.WPF.Properties;
 using System.Data;
+using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Input;
@@ -28,7 +30,8 @@ namespace KUtilitiesCore.Data.WPF
         /// mostrando un diálogo nativo de WPF para seleccionar el destino.
         /// </summary>
         /// <param name="dt">Tabla de datos a exportar. Debe contener al menos una fila.</param>
-        /// <param name="titleDialog">Título del diálogo de guardado.</param>
+        /// <param name="titleDialog">Título del diálogo de guardado; con <see langword="null"/> se usa
+        /// <see cref="Strings.Export_DialogTitle"/>.</param>
         /// <param name="defaulFilename">Nombre de archivo sugerido; si está vacío se genera
         /// uno con sello temporal a través de <see cref="ExportDialogPreparation.GetDefaultFileName"/>.</param>
         /// <returns><see langword="true"/> si la exportación se completó; <see langword="false"/>
@@ -44,12 +47,12 @@ namespace KUtilitiesCore.Data.WPF
         /// </example>
         public static bool ShowExportDataDialog(
             this DataTable dt,
-            string titleDialog = "Guardar exportación de datos.",
+            string? titleDialog = null,
             string defaulFilename = "")
         {
             if (!ExportDialogPreparation.ValidateSource(dt))
             {
-                MessageBox.Show("No hay datos para exportar.", "Exportación",
+                MessageBox.Show(Strings.Export_NoDataMessage, Strings.Export_Caption,
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return false;
             }
@@ -59,7 +62,7 @@ namespace KUtilitiesCore.Data.WPF
 
             Microsoft.Win32.SaveFileDialog saveFileDialog = new();
             saveFileDialog.Filter = ExportDialogPreparation.FileDialogFilter;
-            saveFileDialog.Title = titleDialog;
+            saveFileDialog.Title = titleDialog ?? Strings.Export_DialogTitle;
             saveFileDialog.FileName = defaulFilename;
             saveFileDialog.DefaultExt = ".xlsx";
             saveFileDialog.AddExtension = true;
@@ -73,8 +76,8 @@ namespace KUtilitiesCore.Data.WPF
             try
             {
                 bool abrirAlFinalizar = MessageBox.Show(
-                    "¿Desea abrir el archivo después de exportar?",
-                    "Exportación",
+                    Strings.Export_OpenFileQuestion,
+                    Strings.Export_Caption,
                     MessageBoxButton.YesNo,
                     MessageBoxImage.Question) == MessageBoxResult.Yes;
 
@@ -92,22 +95,22 @@ namespace KUtilitiesCore.Data.WPF
                         break;
 
                     default:
-                        MessageBox.Show($"La extensión '{fileExtension}' no está soportada.",
-                            "Formato no válido",
+                        MessageBox.Show(string.Format(CultureInfo.CurrentCulture, Strings.Export_UnsupportedExtensionFormat, fileExtension),
+                            Strings.Export_InvalidFormatCaption,
                             MessageBoxButton.OK, MessageBoxImage.Error);
                         return false;
                 }
 
                 if (abrirAlFinalizar)
                 {
-                    MessageBox.Show("Archivo exportado exitosamente y abierto en la aplicación predeterminada.",
-                        "Exportación completada",
+                    MessageBox.Show(Strings.Export_SucceededOpenedMessage,
+                        Strings.Export_CompletedCaption,
                         MessageBoxButton.OK, MessageBoxImage.Information);
                 }
                 else
                 {
-                    MessageBox.Show($"Archivo exportado exitosamente a:\n{selectedFile}",
-                        "Exportación completada",
+                    MessageBox.Show(string.Format(CultureInfo.CurrentCulture, Strings.Export_SucceededFormat, selectedFile),
+                        Strings.Export_CompletedCaption,
                         MessageBoxButton.OK, MessageBoxImage.Information);
                 }
 
@@ -115,22 +118,22 @@ namespace KUtilitiesCore.Data.WPF
             }
             catch (NotSupportedException ex)
             {
-                MessageBox.Show($"Formato de archivo no soportado: {ex.Message}",
-                    "Error de formato",
+                MessageBox.Show(string.Format(CultureInfo.CurrentCulture, Strings.Export_UnsupportedFormatFormat, ex.Message),
+                    Strings.Export_FormatErrorCaption,
                     MessageBoxButton.OK, MessageBoxImage.Error);
                 return false;
             }
             catch (UnauthorizedAccessException)
             {
-                MessageBox.Show("No tiene permisos para escribir en la ubicación seleccionada.",
-                    "Error de permisos",
+                MessageBox.Show(Strings.Export_PermissionDeniedMessage,
+                    Strings.Export_PermissionErrorCaption,
                     MessageBoxButton.OK, MessageBoxImage.Error);
                 return false;
             }
             catch (IOException ex)
             {
-                MessageBox.Show($"Error de E/S: {ex.Message}\n\nVerifique que el archivo no esté en uso por otra aplicación.",
-                    "Error de acceso al archivo",
+                MessageBox.Show(string.Format(CultureInfo.CurrentCulture, Strings.Export_IoErrorFormat, ex.Message),
+                    Strings.Export_FileAccessErrorCaption,
                     MessageBoxButton.OK, MessageBoxImage.Error);
                 return false;
             }
@@ -138,8 +141,8 @@ namespace KUtilitiesCore.Data.WPF
             {
                 System.Diagnostics.Debug.WriteLine($"Error en exportación: {ex}");
 
-                MessageBox.Show($"Error al exportar el archivo: {ex.Message}",
-                    "Error de exportación",
+                MessageBox.Show(string.Format(CultureInfo.CurrentCulture, Strings.Export_FailedFormat, ex.Message),
+                    Strings.Export_ErrorCaption,
                     MessageBoxButton.OK, MessageBoxImage.Error);
                 return false;
             }

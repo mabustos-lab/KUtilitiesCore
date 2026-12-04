@@ -20,15 +20,20 @@
 ### Pendiente (en este orden sugerido)
 
 - [x] Confirmar este `PLAN.md` (va en la rama `feature/sql-client-standards`).
-- [ ] Publicar `v3.0.0`: PR de `Dev-NET10` a `master` (25 commits en `b605757`) y, ya fusionado, etiqueta `v3.0.0` sobre `master`. Publica toda la suite en nuget.org y no se puede reemplazar; añadir la sección «Cambios incompatibles y migración» a las notas. `NuGet.yml` no se ha ejecutado desde el cambio a .NET 10.
 - [x] `P-14`: `docs/sql-client-standards.md` redactado y enlazado (rama `feature/sql-client-standards`).
-- [ ] `P-08`: textos de `Data.WPF` a `.resx` en español (change de OpenSpec y checklist manual de UI).
+- [x] `P-08`: textos de `Data.WPF` a `.resx` en español (`data-wpf-localize-ui-texts`, rama `feature/data-wpf-resx`), implementado, verificado y con el checklist manual de UI aprobado. Para la próxima versión mayor: `titleDialog` de `Exporter` pasa a `string?`.
+- [ ] Revisar (`adversarial-review`), archivar `data-wpf-localize-ui-texts` y hacer sus dos commits y el PR contra `Dev-NET10`.
+- [ ] Validar al cargar en el asistente de importación (pedido por el desarrollador en el checklist de `P-08`): change aparte, en propuesta en otra sesión.
 - [x] `P-16`, primera parte (`fix-bulk-local-transaction`): la carga masiva sin transacción externa confirma o revierte su transacción `ReadCommitted`.
 - [x] `fix-bulk-local-transaction`: frase de `ARCHITECTURE.md` §4.3 corregida con aprobación (tarea 5.4), `adversarial-review` aprobada con brechas y change archivado. Fusionados en `Dev-NET10` el PR 133 y el PR 135 (sustituye al 134, cerrado sin fusionar).
 - [ ] Seguimiento de la revisión adversarial de `fix-bulk-local-transaction` (menores): contrato y `<exception>` en `IBulkOperationsService` con `<inheritdoc/>` y sin el `<remarks>` repetido (m5, m7); prueba versionada de `SqlException` del servidor con y sin `XACT_ABORT` (m3); `TransactionBase.Commit` marca la confirmación antes de confirmar, así que un `Commit` fallido no revierte ni libera (m4); la CI no ejecuta las pruebas de integración de `Dal` (m1, depende de `P-06`).
 - [ ] Decidir el resto de `P-16`, `P-15` (nulabilidad de `translate` en `ExecuteReader`) y `P-13` (menores de la revisión adversarial, incluido el token por `http` en descargas heredadas).
 - [ ] Opcional: eliminar el repositorio de prueba `TestPrivateRelease` (el desarrollador dijo que lo haría) y la demo temporal del asistente WPF.
 - Propuesta sin aprobar: firma Ed25519 de `SHA256SUMS.txt`. Resto del backlog en la tabla de abajo.
+
+### Aplazado
+
+- Publicar `v3.0.0` (aplazado por el desarrollador el 2026-12-03): PR de `Dev-NET10` a `master` y, ya fusionado, etiqueta `v3.0.0` sobre `master`. Publica toda la suite en nuget.org y no se puede reemplazar; añadir la sección «Cambios incompatibles y migración» a las notas. `NuGet.yml` no se ha ejecutado desde el cambio a .NET 10.
 
 ### Objetivo anterior
 
@@ -43,7 +48,7 @@ Inicializar el AI Harness en KUtilitiesCore (2026-11-30).
 - [x] `.gitignore` endurecido (Fase 8).
 - [x] Validación y cierre (Fase 9).
 - [x] Commit `docs(harness): ...` en `feature/ai-harness-init` y PR #129 contra `Dev-NET10`.
-- [ ] Revisión y fusión del PR #129 por el desarrollador.
+- [x] Revisión y fusión del PR #129 por el desarrollador (fusionado el 2026-12-01).
 
 ## Backlog propuesto (requiere aprobación)
 

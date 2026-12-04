@@ -1,3 +1,4 @@
+using KUtilitiesCore.Data.WPF.Properties;
 using KUtilitiesCore.MVVM.MessageService;
 using System.Windows;
 using System.Windows.Media;
@@ -66,7 +67,7 @@ namespace KUtilitiesCore.Data.WPF.MessageService
                 return model.Caption;
             if (model.ShowHeading)
                 return model.Heading;
-            return "Mensaje";
+            return Strings.MessageDialog_DefaultTitle;
         }
 
         private void ApplyIcon(MessageDialogModel model)
