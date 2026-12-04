@@ -3,6 +3,34 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-03 — Archivado de `fix-bulk-local-transaction`
+
+- `adversarial-review` (otra sesión): aprobado con brechas, sin bloqueantes ni mayores; el revisor ejecutó las 59 pruebas de `DataAccessTests` contra `tempdb`. Se corrigieron m6 (PLAN y PR) y m8 (alcance de la transacción local en `<remarks>` y en `sql-client-standards.md` §5); el resto de menores queda en `PLAN.md`.
+- Change archivado en `openspec/changes/archive/2026-12-03-fix-bulk-local-transaction` y delta de `dal-transactions` sincronizado (dos requisitos añadidos). `git mv` falló por un bloqueo de Windows: se copió y borró.
+- Pendiente: fusionar el PR 133 y después el 134.
+
+## 2026-12-03 — La carga masiva confirma su transacción local (`fix-bulk-local-transaction`)
+
+- **Rama:** `fix/fix-bulk-local-transaction`, desde `feature/sql-client-standards` (PR 133 sin fusionar).
+
+### Cambios
+
+- `BulkOperationsService` sin transacción externa usa una transacción local `ReadCommitted` que confirma o revierte y libera; la externa no se toca. XML docs actualizados.
+- Pruebas de integración opcionales (`KUTILS_IT_SQL_CONNECTION`) en `DataAccessTests`.
+
+### Pruebas ejecutadas / no ejecutadas
+
+- Contra `tempdb` local: rojo 7 de 11 y verde 11 de 11; `DataAccessTests` 59 de 59; solución 486 pruebas, 470 correctas y 16 omitidas (sin la variable); 0 warnings en `Debug` y `Release`.
+- No ejecutado: la CI no corre las pruebas nuevas; sin base con snapshot activo, Azure SQL ni reversión con la conexión rota.
+
+### Documentación actualizada
+
+- `sql-client-standards.md` §5 y §9, wiki de `Dal`, `AGENTS.md` §6, `development_guide.md` §4, `PITFALLS.md` (trampa nueva: el pool conserva el nivel de aislamiento), `MEMORY.md`, `PLAN.md` y el reporte del change.
+
+### Pendientes
+
+- `adversarial-review` en otra sesión y archivado. La frase de `ARCHITECTURE.md` §4.3 se corrigió tras la aprobación del desarrollador (2026-12-03).
+
 ## 2026-12-03 — Estándar de SQL cliente (`P-14`)
 
 - Rama `feature/sql-client-standards` desde `Dev-NET10`. Solo documentación: no se tocó código de producción ni de pruebas.

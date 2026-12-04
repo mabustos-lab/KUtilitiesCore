@@ -72,7 +72,7 @@ No aplica: el proyecto no tiene objetos de base de datos (sin `.sqlproj` ni scri
 | Capa | Unitaria | Integración | E2E | Rendimiento / smoke |
 |---|---|---|---|---|
 | `KUtilitiesCore`, `Encryption`, `Logger`, `GitHubUpdater` | Existe (MSTest) | `GitHubUpdaterTests` corre sin red con un manejador HTTP falso; integración opcional contra un repo real con `KUTILS_IT_*` (`Inconclusive` si faltan) | No aplica | No existe |
-| `DataAccess`, `Dal` | Existe (MSTest + Moq; `DbDataReader` simulado) | No existe contra SQL Server real (propuesta en `docs/PLAN.md`) | No aplica | No existe |
+| `DataAccess`, `Dal` | Existe (MSTest + Moq; `DbDataReader` simulado) | Opcional contra SQL Server real solo para la carga masiva de `Dal` (`KUTILS_IT_SQL_CONNECTION`; `Inconclusive` si falta; `docs/development_guide.md` §4); el resto, propuesta en `docs/PLAN.md` | No aplica | No existe |
 | `DataAccess.EfCore`, `DataAccess.Http` | **No existe** (ningún proyecto de pruebas los referencia; propuesta en `docs/PLAN.md`) | No existe | No aplica | No existe |
 | `MVVM`, `MVVM.Messaging` | Existe (MSTest; `EventCommandBinder` con xunit.v3) | — | No aplica | No existe |
 | `Data`, `Data.Wizard` | Existe (`DataTests`) | Archivos CSV/Excel de prueba | No aplica | No existe |

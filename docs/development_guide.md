@@ -57,6 +57,12 @@ Los skills viven solo en `IA-Specs/skills/`; cada agente los lee desde su carpet
   | `UpdateChannel` | Opcional: filtro de texto de canal para `GitHubUpdateServiceTests` |
 
   Plantilla: copia `KUtilitiesCore.GitHubUpdaterTests/.env.example` a `.env` y completa el token en la copia; **nunca** en el archivo versionado.
+- Las pruebas de integración **opcionales** de la carga masiva de `Dal` (`BulkOperationsServiceIntegrationTests`) leen `KUTILS_IT_SQL_CONNECTION` solo del entorno (no de `.env`): una cadena de conexión completa a una base de pruebas con permiso para crear tablas. Cada prueba crea y borra su tabla `dbo.BulkIt_<guid>`. Sin la variable quedan `Inconclusive`, también en la CI. Ejemplo con el SQL Server local:
+
+  ```powershell
+  $env:KUTILS_IT_SQL_CONNECTION = "Server=localhost;Database=tempdb;Integrated Security=true;TrustServerCertificate=true"
+  dotnet test --project KUtilitiesCore.DataAccessTests --filter "FullyQualifiedName~BulkOperationsServiceIntegrationTests"
+  ```
 - Los archivos locales usan el patrón `*.local.*` / `*.Local.*` (ignorados); las plantillas versionables usan `*.local.example.*`.
 
 ## 5. Compilación
