@@ -3,6 +3,12 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-04 — Archivo de `import-wizard-validate-on-load`
+
+- Archivado en `openspec/changes/archive/2026-12-04-import-wizard-validate-on-load`; 10 requisitos añadidos y 2 modificados en tres specs. Windows bloqueó el borrado de la carpeta de origen: se verificó la copia y se eliminó el resto a mano.
+- `openspec validate --specs --strict` falla en `build-hygiene` y `target-frameworks`, que este change no toca.
+- Dos commits en `feature/import-wizard-validate-on-load` y PR contra `Dev-NET10`.
+
 ## 2026-12-04 — Revisión adversarial de `import-wizard-validate-on-load`
 
 - Revisión en sesión limpia (Opus 5.5): 0 bloqueantes, 2 mayores, 8 menores. Corregidos con pruebas; `CanImport` es `false` hasta validar.

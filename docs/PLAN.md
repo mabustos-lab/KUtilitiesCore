@@ -5,7 +5,7 @@
 
 ## Objetivo activo
 
-**Punto de reanudación (2026-12-03).** Rama `feature/import-wizard-validate-on-load` (desde `b0043e4`), con el change `import-wizard-validate-on-load` aplicado y sin commit. Para continuar en un chat nuevo: «lee docs/PLAN.md y continúa con lo pendiente».
+**Punto de reanudación (2026-12-04).** Rama `feature/import-wizard-validate-on-load`, con `import-wizard-validate-on-load` archivado y su PR contra `Dev-NET10` pendiente de revisión. Para continuar en un chat nuevo: «lee docs/PLAN.md y continúa con lo pendiente».
 
 ### Hecho
 
@@ -24,12 +24,13 @@
 - [x] `P-08`: textos de `Data.WPF` a `.resx` en español (`data-wpf-localize-ui-texts`, rama `feature/data-wpf-resx`), implementado, verificado y con el checklist manual de UI aprobado. Para la próxima versión mayor: `titleDialog` de `Exporter` pasa a `string?`.
 - [x] `data-wpf-localize-ui-texts` archivado y spec `wpf-ui-localization` sincronizada (sin `adversarial-review`, por decisión del desarrollador).
 - [x] PR 137 (`P-08`) fusionado en `Dev-NET10`.
-- [ ] Validar al cargar en el asistente de importación (`import-wizard-validate-on-load`, pedido en el checklist de `P-08`): implementado y verificado en `feature/import-wizard-validate-on-load`.
+- [x] Validar al cargar en el asistente de importación (`import-wizard-validate-on-load`, pedido en el checklist de `P-08`): implementado, revisado y archivado en `feature/import-wizard-validate-on-load`.
   - [x] Checklist manual de UI aprobado por el desarrollador, incluidos los pasos 13 y 14 tras la corrección del mapeo (tarea 5.6).
   - [x] Texto de `ARCHITECTURE.md` §4.4 aprobado y aplicado (tarea 6.2).
-  - [x] Revisión adversarial (`reports/2026-12-04-revision-adversarial.md`): 2 mayores y 8 menores corregidos.
+  - [x] Revisión adversarial (informe en `openspec/changes/archive/2026-12-04-import-wizard-validate-on-load/reports/`): 2 mayores y 8 menores corregidos.
   - [x] Paso 13 del checklist repetido en ambos asistentes (2026-12-04).
-  - [ ] Commits, archivo y PR contra `Dev-NET10`.
+  - [x] Commits y archivo; specs `import-wizard`, `import-wizard-core` y `single-source-import` sincronizadas.
+  - [ ] Revisión y fusión del PR contra `Dev-NET10` por el desarrollador.
 - [ ] Seguimientos de esa revisión: una regla que sigue lanzando durante la revalidación por edición llega sin capturar a la interfaz; borrar una fila de la vista previa hace que `Revalidate` lance `DeletedRowInaccessibleException` (previo al change); comprobar el ancho del número de fila en WinForms a 125-150 % de escala.
 - [ ] Publicar los cambios de comportamiento de `import-wizard-validate-on-load` solo en una versión mayor (confirmar con el desarrollador).
 - [x] `P-16`, primera parte (`fix-bulk-local-transaction`): la carga masiva sin transacción externa confirma o revierte su transacción `ReadCommitted`.
