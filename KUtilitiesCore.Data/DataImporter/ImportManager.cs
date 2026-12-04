@@ -206,9 +206,17 @@ namespace KUtilitiesCore.Data.DataImporter
         }
 
         /// <summary>
-        /// Valida los tipos de datos en C# (Int, DateTime, etc.). Este método debe llamarse al
-        /// cargar y cada vez que el usuario edite una celda en la UI.
+        /// Valida los tipos de datos en C# (Int, DateTime, etc.) y las reglas de negocio de cada
+        /// definición. Este método debe llamarse al cargar y cada vez que el usuario edite una
+        /// celda en la UI.
         /// </summary>
+        /// <remarks>
+        /// Cada fallo marca su celda (<c>SetColumnError</c>) en <see cref="DataSource"/> y en la
+        /// tabla provista, e invalida la fila. Además, la fila con fallos lleva en
+        /// <see cref="DataRow.RowError"/> un resumen con una línea «Campo: mensaje» por fallo,
+        /// tenga o no el campo una columna de origen; es lo que una vista enlazada obtiene de
+        /// <c>IDataErrorInfo.Error</c>.
+        /// </remarks>
         /// <returns>
         /// True si todos los datos son válidos; una tabla sin filas no es importable
         /// y también devuelve <c>false</c>, manteniendo coherencia con
@@ -412,14 +420,49 @@ namespace KUtilitiesCore.Data.DataImporter
         }
 
         /// <summary>
+        /// Anota un fallo sobre las celdas afectadas y lo suma al resumen de la fila.
+        /// </summary>
+        private static void MarkFailure(
+            IFieldDefinitionItem definition,
+            string message,
+            DataRow mappedRow,
+            DataRow rawRow,
+            DataColumn? sourceColumn,
+            List<string> rowSummary)
+        {
+            AppendColumnError(mappedRow, mappedRow.Table.Columns[definition.FieldName]!, message);
+
+            // Sin columna de origen no hay celda que marcar: el resumen de la fila es la
+            // única señal en la tabla provista.
+            if (sourceColumn != null)
+            {
+                AppendColumnError(rawRow, sourceColumn, message);
+            }
+
+            rowSummary.Add($"{definition.DisplayName}: {message}");
+        }
+
+        /// <summary>
+        /// Agrega el mensaje al error de la celda sin sobrescribir los anteriores.
+        /// </summary>
+        private static void AppendColumnError(DataRow row, DataColumn column, string message)
+        {
+            var current = row.GetColumnError(column);
+            row.SetColumnError(
+                column,
+                string.IsNullOrEmpty(current) ? message : current + Environment.NewLine + message);
+        }
+
+        /// <summary>
         /// Valida una fila individual
         /// </summary>
         private bool ValidateRow(DataRow row)
         {
-            bool rowValid = true;
             int rowIndex = (int)row["_RowIndex"];
+            DataRow rawRow = _rawDataSource.Rows[rowIndex];
+            var rowSummary = new List<string>();
             row.ClearErrors();
-            _rawDataSource.Rows[rowIndex].ClearErrors();
+            rawRow.ClearErrors();
 
             foreach (var def in ColumnDefinitions)
             {
@@ -436,20 +479,16 @@ namespace KUtilitiesCore.Data.DataImporter
                     {
                         row[def.FieldName] = def.DefaultValue.ToString();
                         if (dcSource != null)
-                            _rawDataSource.Rows[rowIndex][def.SourceColumnName] = def.DefaultValue.ToString();
+                            rawRow[dcSource] = def.DefaultValue.ToString();
                         continue;
                     }
 
                     string errMsg = $"El campo '{def.DisplayName}' es requerido.";
-                    rowValid = false;
                     // PropertyName identifica el campo de negocio (FieldName), no la columna
                     // del archivo: la columna origen varía por archivo y pertenece al
                     // transporte; el consumidor razona sobre el campo destino, estable.
                     ValidationErrors.AddError(new ValidationFailure(def.FieldName, errMsg, rowIndex));
-                    // validamos si existe esa columna en el DataSource
-                    if (dcSource != null)
-                        _rawDataSource.Rows[rowIndex].SetColumnError(def.SourceColumnName, errMsg);
-                    row.SetColumnError(def.FieldName, errMsg);
+                    MarkFailure(def, errMsg, row, rawRow, dcSource, rowSummary);
                     continue;
                 }
 
@@ -465,22 +504,30 @@ namespace KUtilitiesCore.Data.DataImporter
                 if (!def.IsValidValueType(value))
                 {
                     string errMsg = $"Se esperaba un valor de tipo [{def.TargetType?.Name ?? "desconocido"}] para el valor '{value}'.";
-                    rowValid = false;
                     // Mismo contrato que el campo requerido: PropertyName = FieldName.
                     ValidationErrors.AddError(new ValidationFailure(def.FieldName, errMsg, rowIndex, value));
-                    if (dcSource != null)
-                        _rawDataSource.Rows[rowIndex].SetColumnError(def.SourceColumnName, errMsg);
-                    row.SetColumnError(def.FieldName, errMsg);
+                    MarkFailure(def, errMsg, row, rawRow, dcSource, rowSummary);
                 }
                 else
                 {
                     // TypeConverter es null-safe: IsValidValueType ya exige un convertidor válido
                     // para llegar a esta rama, pero se usa ?. por si el contrato cambia.
-                    RunBusinessRules(def, def.TypeConverter?.TryConvert(value),rowIndex);
+                    foreach (var failure in RunBusinessRules(def, def.TypeConverter?.TryConvert(value), rowIndex))
+                    {
+                        MarkFailure(def, failure.ErrorMessage ?? string.Empty, row, rawRow, dcSource, rowSummary);
+                    }
                 }
             }
 
-            return rowValid;
+            if (rowSummary.Count == 0)
+            {
+                return true;
+            }
+
+            var rowError = string.Join(Environment.NewLine, rowSummary);
+            row.RowError = rowError;
+            rawRow.RowError = rowError;
+            return false;
         }
 
         /// <summary>
@@ -488,23 +535,32 @@ namespace KUtilitiesCore.Data.DataImporter
         /// El valor puede ser <c>null</c> cuando el convertidor no logró convertir; las reglas
         /// deciden si lo aceptan o lo reportan como fallo.
         /// </summary>
-        private void RunBusinessRules(IFieldDefinitionItem definition, object? convertedValue, int currentRowIndex)
+        /// <returns>Los fallos de las reglas, ya registrados en <see cref="ValidationErrors"/>.</returns>
+        private List<ValidationFailure> RunBusinessRules(IFieldDefinitionItem definition, object? convertedValue, int currentRowIndex)
         {
-            if (definition.ValidationRules != null && definition.ValidationRules.Count > 0)
+            var failures = new List<ValidationFailure>();
+            if (definition.ValidationRules == null)
             {
-                foreach (var rule in definition.ValidationRules)
+                return failures;
+            }
+
+            foreach (var rule in definition.ValidationRules)
+            {
+                var ruleFailures = rule.Validate(convertedValue, definition.FieldName);
+                if (ruleFailures == null)
                 {
-                    var ruleFailures = rule.Validate(convertedValue, definition.FieldName);
-                    if (ruleFailures != null)
-                    {
-                        foreach (var item in ruleFailures)
-                        {
-                            item.IndexRow = currentRowIndex;
-                            ValidationErrors.Errors.Add(item);
-                        }
-                    }
+                    continue;
+                }
+
+                foreach (var item in ruleFailures)
+                {
+                    item.IndexRow = currentRowIndex;
+                    ValidationErrors.Errors.Add(item);
+                    failures.Add(item);
                 }
             }
+
+            return failures;
         }
 
         #endregion Methods

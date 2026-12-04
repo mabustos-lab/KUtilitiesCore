@@ -60,7 +60,7 @@ La barra de estado DEBE (SHALL) mostrar un solo aviso, por este orden de priorid
 - **THEN** se notifica el error con su detalle, el aviso persistente es «Error crítico en la importación, favor de verificar.» y la acción de importar queda deshabilitada
 
 ### Requirement: Indicador de espera durante la carga y validación
-El asistente DEBE (SHALL) mostrar un indicador de espera desde que inicia la carga hasta que termina la validación inicial, y retirarlo tanto en el éxito como en el fallo.
+El asistente DEBE (SHALL) mostrar un indicador de espera desde que inicia la carga hasta que termina la validación inicial, y retirarlo tanto en el éxito como en el fallo, antes de mostrar el diálogo del fallo.
 
 #### Scenario: Archivo grande
 - **WHEN** el usuario carga un archivo cuya validación tarda de forma perceptible
@@ -69,6 +69,25 @@ El asistente DEBE (SHALL) mostrar un indicador de espera desde que inicia la car
 #### Scenario: Carga fallida
 - **WHEN** la lectura o la validación fallan
 - **THEN** el indicador se retira
+
+### Requirement: Número e indicador de error por fila
+La vista previa DEBE (SHALL) mostrar en el encabezado de cada fila su número, desde 1 según los datos cargados, y en las filas con error un icono cuyo tooltip es el resumen de errores de la fila. La lista de errores DEBE usar la misma numeración.
+
+#### Scenario: Fila con error
+- **WHEN** la segunda fila cargada tiene un valor que incumple una regla
+- **THEN** su encabezado muestra el número 2 y un icono con el mensaje, y la lista de errores cita la fila 2
+
+#### Scenario: Filtro de filas con error
+- **WHEN** el usuario activa «solo filas con errores» y la única fila con error es la segunda
+- **THEN** la fila visible conserva el número 2
+
+#### Scenario: Corrección
+- **WHEN** el usuario corrige la fila y transcurre el intervalo de estabilización
+- **THEN** el icono desaparece y el número permanece
+
+#### Scenario: Fallo sin fila
+- **WHEN** la lista contiene un fallo general
+- **THEN** su columna de fila muestra «-»
 
 ## MODIFIED Requirements
 

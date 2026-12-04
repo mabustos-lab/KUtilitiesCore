@@ -5,7 +5,7 @@
 
 ## Objetivo activo
 
-**Punto de reanudación (2026-12-03).** Rama `Dev-NET10` en `b605757`, sin changes de OpenSpec activos al iniciar. Para continuar en un chat nuevo: «lee docs/PLAN.md y continúa con lo pendiente».
+**Punto de reanudación (2026-12-03).** Rama `feature/import-wizard-validate-on-load` (desde `b0043e4`), con el change `import-wizard-validate-on-load` aplicado y sin commit. Para continuar en un chat nuevo: «lee docs/PLAN.md y continúa con lo pendiente».
 
 ### Hecho
 
@@ -23,8 +23,15 @@
 - [x] `P-14`: `docs/sql-client-standards.md` redactado y enlazado (rama `feature/sql-client-standards`).
 - [x] `P-08`: textos de `Data.WPF` a `.resx` en español (`data-wpf-localize-ui-texts`, rama `feature/data-wpf-resx`), implementado, verificado y con el checklist manual de UI aprobado. Para la próxima versión mayor: `titleDialog` de `Exporter` pasa a `string?`.
 - [x] `data-wpf-localize-ui-texts` archivado y spec `wpf-ui-localization` sincronizada (sin `adversarial-review`, por decisión del desarrollador).
-- [ ] Revisión y fusión del PR de `feature/data-wpf-resx` contra `Dev-NET10` por el desarrollador.
-- [ ] Validar al cargar en el asistente de importación (pedido por el desarrollador en el checklist de `P-08`): change aparte, en propuesta en otra sesión.
+- [x] PR 137 (`P-08`) fusionado en `Dev-NET10`.
+- [ ] Validar al cargar en el asistente de importación (`import-wizard-validate-on-load`, pedido en el checklist de `P-08`): implementado y verificado en `feature/import-wizard-validate-on-load`.
+  - [x] Checklist manual de UI aprobado por el desarrollador, incluidos los pasos 13 y 14 tras la corrección del mapeo (tarea 5.6).
+  - [x] Texto de `ARCHITECTURE.md` §4.4 aprobado y aplicado (tarea 6.2).
+  - [x] Revisión adversarial (`reports/2026-12-04-revision-adversarial.md`): 2 mayores y 8 menores corregidos.
+  - [x] Paso 13 del checklist repetido en ambos asistentes (2026-12-04).
+  - [ ] Commits, archivo y PR contra `Dev-NET10`.
+- [ ] Seguimientos de esa revisión: una regla que sigue lanzando durante la revalidación por edición llega sin capturar a la interfaz; borrar una fila de la vista previa hace que `Revalidate` lance `DeletedRowInaccessibleException` (previo al change); comprobar el ancho del número de fila en WinForms a 125-150 % de escala.
+- [ ] Publicar los cambios de comportamiento de `import-wizard-validate-on-load` solo en una versión mayor (confirmar con el desarrollador).
 - [x] `P-16`, primera parte (`fix-bulk-local-transaction`): la carga masiva sin transacción externa confirma o revierte su transacción `ReadCommitted`.
 - [x] `fix-bulk-local-transaction`: frase de `ARCHITECTURE.md` §4.3 corregida con aprobación (tarea 5.4), `adversarial-review` aprobada con brechas y change archivado. Fusionados en `Dev-NET10` el PR 133 y el PR 135 (sustituye al 134, cerrado sin fusionar).
 - [ ] Seguimiento de la revisión adversarial de `fix-bulk-local-transaction` (menores): contrato y `<exception>` en `IBulkOperationsService` con `<inheritdoc/>` y sin el `<remarks>` repetido (m5, m7); prueba versionada de `SqlException` del servidor con y sin `XACT_ABORT` (m3); `TransactionBase.Commit` marca la confirmación antes de confirmar, así que un `Commit` fallido no revierte ni libera (m4); la CI no ejecuta las pruebas de integración de `Dal` (m1, depende de `P-06`).
@@ -64,7 +71,7 @@ Inicializar el AI Harness en KUtilitiesCore (2026-11-30).
 | P-05 | Proyectos de pruebas MSTest para `DataAccess.EfCore` y `DataAccess.Http` | No tienen pruebas (`AGENTS.md` §6) | Aprobación (y, para EF Core, decidir proveedor de pruebas) |
 | P-06 | Pruebas de integración de `Dal`/`Logger` contra SQL Server real (Testcontainers o instancia local) | Hoy solo hay `DbDataReader` simulado | ADR pendiente (Testcontainers es dependencia nueva) |
 | P-07 | Automatización de UI para `Data.WPF`/`Data.Win` (p. ej. FlaUI) | Hoy el E2E es checklist manual | ADR pendiente (dependencia nueva) |
-| P-08 | Migrar los textos de `Data.WPF` (XAML y C#) a un `.resx` neutro en español, sin traducciones, y repetir el checklist manual de UI | Decidido en `Q-03` (2026-12-03) | Aprobado; pendiente de ejecutar |
+| P-08 | Migrar los textos de `Data.WPF` (XAML y C#) a un `.resx` neutro en español, sin traducciones, y repetir el checklist manual de UI | Decidido en `Q-03` (2026-12-03) | Hecho el 2026-12-03 (change `data-wpf-localize-ui-texts`, PR 137) |
 | P-09 | Mejorar en `IA-Harness` la guía `docs/ia-harness-winforms.md` (versión inicial copiada el 2026-12-03) y registrarla en el prompt de inicialización; crear allí el estándar de SQL cliente tras `P-14` | `Q-01`, `Q-02` | Se hace en el repositorio base |
 | P-11 | Evaluar herramientas de contexto y ahorro de tokens (CodeGraph, Graphify, RTK) como parte documentada del Harness | Ya se usan localmente (`.codegraph/`, `graphify-out` en `.gitignore`) pero no están documentadas | Aprobación |
 

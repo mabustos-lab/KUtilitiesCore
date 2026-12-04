@@ -174,6 +174,136 @@ namespace KUtilitiesCore.Data.DataImporter.Tests
                 "La celda vacia sin DefaultValue debe quedar en DBNull.");
         }
 
+        [TestMethod]
+        public void ValidateDataTypes_BrokenBusinessRule_MarksCellRowAndInvalidatesRow()
+        {
+            var raw = CreateRawTable(("Eva", "15"));
+            var manager = CreateManager(raw, GetAdultMapping());
+
+            bool result = manager.ValidateDataTypes();
+
+            Assert.IsFalse(result);
+            Assert.IsTrue(raw.Rows[0].HasErrors, "The provided row must be marked.");
+            Assert.AreEqual(AdultMessage, raw.Rows[0].GetColumnError("Edad"), "The source cell must carry the rule message.");
+            Assert.AreEqual(AdultMessage, manager.DataSource.Rows[0].GetColumnError("Age"), "The mapped cell must carry the rule message.");
+            Assert.AreEqual(0, manager.GetValidRows().Count(), "A row that breaks a rule is not valid.");
+            Assert.AreEqual(1, manager.GetInvalidRows().Count());
+        }
+
+        [TestMethod]
+        public void ValidateDataTypes_TwoBrokenRulesOnSameCell_ConcatenatesMessages()
+        {
+            var raw = CreateRawTable(("Eva", "15"));
+            var mapping = GetAdultMapping();
+            mapping["Age"].WithRules(rules => rules.GreaterThan(100, "Debe superar 100."));
+            var manager = CreateManager(raw, mapping);
+
+            manager.ValidateDataTypes();
+
+            Assert.AreEqual(2, manager.ValidationErrors.Errors.Count);
+            Assert.AreEqual(AdultMessage + Environment.NewLine + "Debe superar 100.", raw.Rows[0].GetColumnError("Edad"));
+        }
+
+        [TestMethod]
+        public void ValidateDataTypes_CorrectedValue_ClearsCellAndRowErrors()
+        {
+            var raw = CreateRawTable(("Eva", "15"));
+            var manager = CreateManager(raw, GetAdultMapping());
+            manager.ValidateDataTypes();
+
+            raw.Rows[0]["Edad"] = "20";
+            manager.ReadData(raw);
+            bool result = manager.ValidateDataTypes();
+
+            Assert.IsTrue(result);
+            Assert.IsFalse(raw.Rows[0].HasErrors);
+            Assert.AreEqual(string.Empty, raw.Rows[0].RowError);
+            Assert.AreEqual(1, manager.GetValidRows().Count());
+        }
+
+        [TestMethod]
+        public void ValidateDataTypes_SeveralFailingFields_SummarizesThemInRowError()
+        {
+            var raw = CreateRawTable((string.Empty, "15"), ("Ana", "30"));
+            var manager = CreateManager(raw, GetAdultMapping());
+
+            manager.ValidateDataTypes();
+
+            var expected = "Nombre: El campo 'Nombre' es requerido." + Environment.NewLine + "Edad: " + AdultMessage;
+            Assert.AreEqual(expected, raw.Rows[0].RowError);
+            Assert.AreEqual(expected, manager.DataSource.Rows[0].RowError);
+            Assert.AreEqual(string.Empty, raw.Rows[1].RowError, "A valid row has no summary.");
+        }
+
+        [TestMethod]
+        public void ValidateDataTypes_RequiredFieldWithoutSourceColumn_SetsRowError()
+        {
+            var raw = new DataTable();
+            raw.Columns.Add("Nombre", typeof(string));
+            raw.Rows.Add("Juan");
+            raw.Rows.Add("Ana");
+            var manager = CreateManager(raw, GetSimpleMapping());
+
+            manager.ValidateDataTypes();
+
+            foreach (DataRow row in raw.Rows)
+            {
+                Assert.IsTrue(row.HasErrors);
+                Assert.AreEqual("Edad: El campo 'Edad' es requerido.", row.RowError);
+            }
+        }
+
+        [TestMethod]
+        public void ValidateDataTypes_RevalidationAfterMapping_ClearsRowError()
+        {
+            var raw = new DataTable();
+            raw.Columns.Add("Nombre", typeof(string));
+            raw.Columns.Add("Anios", typeof(string));
+            raw.Rows.Add("Juan", "30");
+            var manager = CreateManager(raw, GetSimpleMapping());
+            manager.ValidateDataTypes();
+            Assert.IsTrue(raw.Rows[0].HasErrors);
+
+            var mapping = GetSimpleMapping();
+            mapping["Age"].SourceColumnName = "Anios";
+            manager.SetMapping(mapping);
+            manager.ReadData(raw);
+            bool result = manager.ValidateDataTypes();
+
+            Assert.IsTrue(result);
+            Assert.IsFalse(raw.Rows[0].HasErrors);
+        }
+
+        private const string AdultMessage = "Debe ser mayor o igual a 18.";
+
+        private static DataTable CreateRawTable(params (string Name, string Age)[] rows)
+        {
+            var raw = new DataTable();
+            raw.Columns.Add("Nombre", typeof(string));
+            raw.Columns.Add("Edad", typeof(string));
+            foreach (var (name, age) in rows)
+            {
+                raw.Rows.Add(name, age);
+            }
+
+            return raw;
+        }
+
+        private static ImportManager CreateManager(DataTable raw, FieldDefinitionCollection mapping)
+        {
+            var manager = new ImportManager();
+            manager.SetMapping(mapping);
+            manager.ReadData(raw);
+            return manager;
+        }
+
+        private static FieldDefinitionCollection GetAdultMapping()
+        {
+            var mapping = GetSimpleMapping();
+            mapping["Age"].WithRules(rules => rules.GreaterThanOrEqualTo(18, AdultMessage));
+            return mapping;
+        }
+
         private bool ValidateImport(ImportManager manager)
         {
             bool isValid = manager.ValidateDataTypes();

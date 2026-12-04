@@ -68,8 +68,9 @@
                     <DataGridTemplateColumn Header="{x:Static p:Strings.ImportWizard_SourceColumnColumn}" Width="*" IsReadOnly="True">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
+                                <!-- El BindingGroup de la fila retendría la selección hasta salir de ella. -->
                                 <ComboBox ItemsSource="{Binding AvailableSourceColumns}"
-                                           SelectedItem="{Binding SelectedSourceColumn}"
+                                           SelectedItem="{Binding SelectedSourceColumn, UpdateSourceTrigger=PropertyChanged}"
                                            Margin="4,0"/>
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
@@ -88,6 +89,7 @@
                     <DataGrid x:Name="dgvPreview"
                               AutoGenerateColumns="True"
                               CanUserAddRows="False"
+                              RowHeaderWidth="72"
                               importer:DataGridErrorBehavior.Enabled="True"
                               AutoGeneratingColumn="OnPreviewAutoGeneratingColumn"
                               CellEditEnding="OnPreviewCellEditEnding"/>

@@ -224,12 +224,12 @@
             this.dgvPreview.Dock = System.Windows.Forms.DockStyle.Fill;
             this.dgvPreview.Location = new System.Drawing.Point(3, 3);
             this.dgvPreview.Name = "dgvPreview";
-            this.dgvPreview.RowHeadersVisible = false;
-            this.dgvPreview.RowHeadersWidth = 51;
+            this.dgvPreview.RowHeadersWidth = 90;
             this.dgvPreview.RowTemplate.Height = 24;
             this.dgvPreview.Size = new System.Drawing.Size(715, 382);
             this.dgvPreview.TabIndex = 0;
             this.dgvPreview.CellEndEdit += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvPreview_CellEndEdit);
+            this.dgvPreview.RowPostPaint += new System.Windows.Forms.DataGridViewRowPostPaintEventHandler(this.dgvPreview_RowPostPaint);
             // 
             // statusStrip1
             // 

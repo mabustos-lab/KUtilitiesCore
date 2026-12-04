@@ -26,11 +26,13 @@ Es la misma pausa que ya ocurre al editar e importar. `DataTable` tiene afinidad
 
 ### D3. `CanImport` calculado en el controlador
 ```csharp
-/// <summary>Indica si la importación puede ejecutarse: datos con filas, vigentes,
-/// sin errores y sin una validación inicial abortada.</summary>
+/// <summary>Indica si la importación puede ejecutarse: datos con filas, vigentes
+/// y con una validación completada sin errores.</summary>
 public bool CanImport { get; }
 ```
 `ImportWizardViewModel.CanImport` pasa a devolver el del controlador. WinForms asigna `btnImport.Enabled = _controller.CanImport` también en el manejador de `ErrorsChanged`. En WPF el comando ya se refresca al notificar propiedades (`ViewModelHelperBase`).
+Una sola marca interna («validado») se activa al completar `Revalidate()` y se retira al adoptar, reiniciar o interrumpirse la validación; por eso es `false` durante `LoadCompleted`.
+
 **Rechazado:** repetir el filtro de errores en WinForms.
 
 `ImportData` de ambas vistas conserva su guard y su diálogo: sigue siendo alcanzable por derivadas y cuando se pulsa importar con una edición sin confirmar.
@@ -48,27 +50,37 @@ public sealed class ValidationFailedEventArgs : EventArgs
     public Exception Exception { get; }
 }
 ```
-La validación va en su propio `try`, fuera del de lectura, para no presentarlo como «Error al leer el archivo». Ante el fallo: `DiscardResult`, limpiar `RowErrors`, marcar la validación como abortada y disparar el evento. La marca se borra al cargar, reiniciar o completar una revalidación. Ambas vistas muestran diálogo con el detalle (es un fallo inesperado, no un error de datos) y el aviso persistente. La ruta del debounce no cambia.
+La validación va en su propio `try`, fuera del de lectura, para no presentarlo como «Error al leer el archivo». Ante el fallo: `DiscardResult`, retirar las marcas parciales de la tabla, limpiar `RowErrors` y disparar el evento. La importación se rehabilita al completar una carga o una revalidación. Ambas vistas muestran diálogo con el detalle (es un fallo inesperado, no un error de datos) y el aviso persistente. La ruta del debounce no cambia.
 **Rechazado:** reutilizar `LoadFailed` (mensaje engañoso); dejar propagar la excepción (`Load` hoy no propaga).
 
 El hook `OnProcessImportFinished` de WinForms no se invoca en la validación inicial: no hubo proceso de importación.
 
 ### D5. Pintado en `ImportManager`
 - `RunBusinessRules` pinta cada fallo en la celda de la tabla mapeada y en la de origen, y `ValidateRow` devuelve `false`.
-- Sin columna de origen, el mensaje va a `DataRow.RowError` de la tabla provista (también en las rutas de requerido y de tipo).
-- Varios mensajes sobre el mismo destino se concatenan con salto de línea, sin sobrescribir.
+- Toda fila con errores recibe en `DataRow.RowError` (tabla provista y mapeada) un resumen: una línea `{DisplayName}: {mensaje}` por fallo, en las rutas de requerido, tipo y reglas, con o sin columna de origen. Es lo que `DataRowView` expone como `IDataErrorInfo.Error`.
+- Varios mensajes sobre la misma celda se concatenan con salto de línea, sin sobrescribir y sin prefijo.
 - `ValidateRow` ya llama a `ClearErrors()` en ambas filas, así que revalidar limpia.
 
-WPF ya presenta el error de fila como tooltip. WinForms tiene ocultos los encabezados de fila: la fila entra en el filtro y en la lista, sin icono propio.
+**Rechazado:** componer el resumen en cada vista (duplica la regla e ignora a otros consumidores).
+
+### D8. Número e indicador de fila en la vista previa (propuesta del desarrollador)
+- El encabezado de cada fila muestra su número desde 1 según la posición en la tabla cargada, no en la vista filtrada.
+- Con error, el encabezado muestra además un icono cuyo tooltip es `RowError`.
+- WinForms: `RowHeadersVisible = true` en `dgvPreview`; el icono y su tooltip son los nativos de `DataGridView` (`ShowRowErrors`) y el número se dibuja en `RowPostPaint`. **Rechazado:** `CellFormatting` del encabezado (formatea el valor pero no lo dibuja) y asignar `HeaderCell.Value` (materializa las filas compartidas).
+- WPF: el behavior existente (`DataGridErrorBehavior`) asigna el encabezado de fila; sin controles nuevos publicados. El tooltip que tenía toda la fila pasa al icono. El behavior repite el trazado tras el layout, porque en `LoadingRow` las celdas aún no existen y al cargar quedarían sin marcar.
+- La lista de errores de ambos asistentes presenta `RowIndex + 1`; los fallos sin fila siguen como «-». La API (`RowIndex`, `IndexRow`) no cambia.
+- El icono nativo de WinForms convive con el número sin solaparse (comprobado en captura el 2026-12-03); el checklist lo confirma con la escala de pantalla del desarrollador.
 
 ### D6. Textos y estado
-- WPF: claves nuevas en `Properties/Strings.resx` (singular y plural con `{0}`); sustituyen a `ImportWizard_DataErrorsStatus`, que aún no se ha publicado (**SUPUESTO**: confirmar antes de borrarla).
+- WPF: claves nuevas en `Properties/Strings.resx` (singular y plural con `{0}`); sustituyen a `ImportWizard_DataErrorsStatus`, que no se había publicado en ninguna etiqueta (retirada aprobada por el desarrollador el 2026-12-03).
 - WinForms: las mismas claves en `Properties/Resources.resx` (`docs/ia-harness-winforms.md`: sin literales nuevos).
 - Un único método por vista resuelve el aviso con la prioridad del spec; lo usan `ErrorsChanged`, `OnProcessImportFinished`, `ImportData` y la invalidación. Así editar con datos obsoletos ya no borra el aviso de recarga.
 - WinForms vacía el grid de errores cuando `RowErrors` está vacío, porque hoy lee los fallos del `ImportManager`, que conserva los de la carga anterior.
 
 ### D7. Indicador de espera
 WPF: la ventana pone `Cursor = Cursors.Wait` mientras `IsLoading`. WinForms: `UseWaitCursor` durante `LoadData`/`LoadDataAsync`, además del `Cursor.Current` actual.
+
+Ambas vistas retiran el indicador antes de mostrar el diálogo de un fallo; en WPF el ViewModel avisa a la ventana con un evento `internal`, porque `IsLoading` sigue activo. **Rechazado:** poner `IsLoading = false` antes del diálogo (dejaría los comandos evaluados con la carga en curso).
 
 ### Hilos, propiedad y orden
 Todo en el hilo del consumidor. No cambia la propiedad de la tabla (llamador) ni del resultado (controlador). Orden: adoptar → `LoadCompleted` → validar → `ErrorsChanged` o `ValidationFailed` → `IsLoading = false`.

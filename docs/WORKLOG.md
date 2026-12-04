@@ -3,6 +3,26 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-04 — Revisión adversarial de `import-wizard-validate-on-load`
+
+- Revisión en sesión limpia (Opus 5.5): 0 bloqueantes, 2 mayores, 8 menores. Corregidos con pruebas; `CanImport` es `false` hasta validar.
+- Pruebas: build `Debug` y `Release` sin warnings; solución 552, 536 correctas, 16 omitidas.
+- El desarrollador repitió el paso 13 en ambos asistentes: correcto. Commits, archivo y PR a continuación.
+
+## 2026-12-03 — Implementación de `import-wizard-validate-on-load`
+
+- **Rama:** `feature/import-wizard-validate-on-load`, desde `b0043e4`. Sin commit.
+- **Cambios:** los dos asistentes validan al cargar; la importación queda deshabilitada con errores; número de fila desde 1 e icono con el resumen de la fila; evento `ImportWizardController.ValidationFailed`.
+- **Pruebas ejecutadas:** build `--no-incremental` en `Debug` y `Release` sin warnings; solución 537 pruebas, 521 correctas, 16 omitidas, 0 fallidas.
+- **Checklist manual de UI:** ejecutado por el desarrollador; falló la corrección por mapeo en WPF (defecto previo), ya corregida con TDD. Suite repetida: 538 pruebas, 522 correctas, 16 omitidas. El desarrollador repitió los pasos 13 y 14: checklist aprobado.
+- **Documentación:** wiki de `Data`, `Data.Wizard`, `Data.WPF` y `Data.Win`; `PLAN.md`, `PITFALLS.md`, `ARCHITECTURE.md` §4.4 (aprobado); reporte y checklist en `reports/` del change.
+- **Pendientes:** commits, PR, revisión y archivo.
+- **Nota de migración para la próxima versión mayor:**
+  - `Load`/`LoadAsync` validan: disparan `ErrorsChanged`, aplican `DefaultValue` en la tabla y materializan `ResultData`.
+  - `ImportWizardController.CanImport` es `false` con errores o datos obsoletos; WinForms deshabilita el botón.
+  - `ImportManager`: las reglas de negocio marcan la celda e invalidan la fila; toda fila con errores recibe `RowError`.
+  - Las listas de errores numeran las filas desde 1; `RowIndex`/`IndexRow` no cambian.
+
 ## 2026-12-03 — Fusión de los PR 133 y 135 en `Dev-NET10`
 
 - PR 133 fusionado con merge commit (`fb1afa9`). PR 134 cerrado sin fusionar: lo sustituye el PR 135 (rama `fix/bulk-local-transaction`, commits `3ac5db9` y `fa7080b`, árbol idéntico al del 134), fusionado con merge commit (`b605757`). Sin push forzado ni ramas borradas.
