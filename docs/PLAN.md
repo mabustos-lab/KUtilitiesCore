@@ -23,7 +23,8 @@
 - [x] `P-14`: `docs/sql-client-standards.md` redactado y enlazado (rama `feature/sql-client-standards`).
 - [ ] `P-08`: textos de `Data.WPF` a `.resx` en español (change de OpenSpec y checklist manual de UI).
 - [x] `P-16`, primera parte (`fix-bulk-local-transaction`): la carga masiva sin transacción externa confirma o revierte su transacción `ReadCommitted`.
-- [ ] `fix-bulk-local-transaction`: revisar el PR, `adversarial-review` en otra sesión y archivar; corregir con aprobación la frase de `ARCHITECTURE.md` §4.3 (tarea 5.4).
+- [x] `fix-bulk-local-transaction`: frase de `ARCHITECTURE.md` §4.3 corregida con aprobación (tarea 5.4), `adversarial-review` aprobada con brechas y change archivado. Falta fusionar el PR 133 y después el 134.
+- [ ] Seguimiento de la revisión adversarial de `fix-bulk-local-transaction` (menores): contrato y `<exception>` en `IBulkOperationsService` con `<inheritdoc/>` y sin el `<remarks>` repetido (m5, m7); prueba versionada de `SqlException` del servidor con y sin `XACT_ABORT` (m3); `TransactionBase.Commit` marca la confirmación antes de confirmar, así que un `Commit` fallido no revierte ni libera (m4); la CI no ejecuta las pruebas de integración de `Dal` (m1, depende de `P-06`).
 - [ ] Decidir el resto de `P-16`, `P-15` (nulabilidad de `translate` en `ExecuteReader`) y `P-13` (menores de la revisión adversarial, incluido el token por `http` en descargas heredadas).
 - [ ] Opcional: eliminar el repositorio de prueba `TestPrivateRelease` (el desarrollador dijo que lo haría) y la demo temporal del asistente WPF.
 - Propuesta sin aprobar: firma Ed25519 de `SHA256SUMS.txt`. Resto del backlog en la tabla de abajo.

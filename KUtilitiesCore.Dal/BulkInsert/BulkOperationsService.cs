@@ -49,6 +49,12 @@ namespace KUtilitiesCore.Dal.BulkInsert
         /// datos, ni <c>SqlBulkCopyOptions.UseInternalTransaction</c> porque confirma cada lote por
         /// separado (un fallo dejaría filas parciales) y no admite una transacción externa.
         /// </para>
+        /// <para>
+        /// La transacción local cubre toda la carga: <c>BatchSize</c> fija el tamaño de los lotes,
+        /// pero no limita el log ni la duración de los bloqueos (con <c>TableLock</c>, la tabla queda
+        /// bloqueada hasta la confirmación). Además, la sesión queda en <c>READ COMMITTED</c> y el
+        /// pool de conexiones no lo restablece; si necesitas otro nivel, pasa una transacción externa.
+        /// </para>
         /// </remarks>
         public void BulkCopy<TContext>(DataTable dataTable, TContext context, ITransaction? externalTransaction = null)
             where TContext : ISqlExecutorContext
@@ -83,6 +89,12 @@ namespace KUtilitiesCore.Dal.BulkInsert
         /// No se usa <c>Snapshot</c> porque exige <c>ALLOW_SNAPSHOT_ISOLATION ON</c> en la base de
         /// datos, ni <c>SqlBulkCopyOptions.UseInternalTransaction</c> porque confirma cada lote por
         /// separado (un fallo dejaría filas parciales) y no admite una transacción externa.
+        /// </para>
+        /// <para>
+        /// La transacción local cubre toda la carga: <c>BatchSize</c> fija el tamaño de los lotes,
+        /// pero no limita el log ni la duración de los bloqueos (con <c>TableLock</c>, la tabla queda
+        /// bloqueada hasta la confirmación). Además, la sesión queda en <c>READ COMMITTED</c> y el
+        /// pool de conexiones no lo restablece; si necesitas otro nivel, pasa una transacción externa.
         /// </para>
         /// </remarks>
         public void BulkCopy<TContext>(IDataReader reader, TContext context, ITransaction? externalTransaction = null)
@@ -119,6 +131,12 @@ namespace KUtilitiesCore.Dal.BulkInsert
         /// No se usa <c>Snapshot</c> porque exige <c>ALLOW_SNAPSHOT_ISOLATION ON</c> en la base de
         /// datos, ni <c>SqlBulkCopyOptions.UseInternalTransaction</c> porque confirma cada lote por
         /// separado (un fallo dejaría filas parciales) y no admite una transacción externa.
+        /// </para>
+        /// <para>
+        /// La transacción local cubre toda la carga: <c>BatchSize</c> fija el tamaño de los lotes,
+        /// pero no limita el log ni la duración de los bloqueos (con <c>TableLock</c>, la tabla queda
+        /// bloqueada hasta la confirmación). Además, la sesión queda en <c>READ COMMITTED</c> y el
+        /// pool de conexiones no lo restablece; si necesitas otro nivel, pasa una transacción externa.
         /// </para>
         /// </remarks>
         public void BulkInsert<T, TContext>(IEnumerable<T> items, TContext context, ITransaction? externalTransaction = null)

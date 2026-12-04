@@ -41,7 +41,7 @@
 ## 5. Carga masiva
 
 - Usa `BulkOperationsService` con `BulkOperationsConfig` (`BatchSize` 1000 y `BulkCopyTimeout` 600 por omisión). Solo funciona con `SqlConnection`; con otro proveedor lanza `InvalidOperationException`.
-- **Sin transacción externa**, el servicio crea una transacción local `ReadCommitted` propia: la confirma si la carga termina bien, la revierte si falla y la libera siempre.
+- **Sin transacción externa**, el servicio crea una transacción local `ReadCommitted` propia: la confirma si la carga termina bien, la revierte si falla y la libera siempre. Esa transacción cubre **toda** la carga: `BatchSize` no limita el log ni la duración de los bloqueos (con `TableLock`, la tabla queda bloqueada hasta el final), y la sesión queda en `READ COMMITTED`, que el pool no restablece.
 - **Pasa una transacción externa** para confirmar la carga junto con otras operaciones (o con otro nivel de aislamiento): el servicio no la confirma, revierte ni libera, tampoco si la carga falla; hazlo tú.
 - Declara `ColumnMappings` cuando los nombres no coinciden; sin mapeos se emparejan por nombre de columna o propiedad. De `Options` solo se respetan `TableLock` y `KeepIdentity`.
 - Para grandes volúmenes, transmite con `IDataReader` u `ObjectDataReader<T>` (`BulkInsert`) en lugar de materializar un `DataTable`.
