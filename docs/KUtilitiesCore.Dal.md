@@ -194,9 +194,16 @@ sequenceDiagram
 | `DaoParameterCollection` | Sealed | `DaoParameterCollection(Func<DbParameter>)` |
 | `ITransaction : IDisposable` | Transacción | `Commit()`, `Rollback()` |
 | `TransactionBase` | Base | `TransactionBase(DbTransaction)`, `GetTransactionObject()` |
-| `DaoContextExt` | Extensiones | `EnableSqlLogging<TDbConnection>`, `GetPublishedServerNameAsync`, `GetServerDateTimeAsync`, `SetSessionContextAsync`; el token cancela la apertura y la ejecución |
+| `DaoContextExt` | Extensiones | `EnableSqlLogging<TDbConnection>`, `GetPublishedServerNameAsync`, `GetServerDateTimeAsync`, `SetSessionContextAsync`; el token cancela la apertura y la ejecución (llega `OperationCanceledException`) |
 
 Todos los métodos de ejecución reciben `(sql, IDaoParameterCollection? = null, CommandType = Text, ITransaction? = null)`; las variantes async añaden `CancellationToken`. `ExecuteReader` recibe además un `IDataReaderConverter` como segundo argumento.
+
+Cancelación en las variantes async (`ExecuteNonQueryAsync`, `ScalarAsync`, `ExecuteReaderAsync`, `FillDataSetAsync`):
+
+- Cancelar antes o durante la ejecución lanza `OperationCanceledException` y la tarea queda `Canceled`. Durante la ejecución, `CancellationToken` es el token recibido e `InnerException` la excepción del proveedor; se registra en nivel `Debug`.
+- Un error del servidor (número distinto de 0 y severidad 11 o mayor) sigue llegando como `DataAccessException`, aunque el token esté cancelado.
+- La transacción del llamador no se confirma, revierte ni libera: liberarla sin `Commit` la revierte. El mismo contexto sigue utilizable.
+- La lectura de filas posterior a la ejecución no observa el token. En `UpdateDataSetAsync` el token solo evita empezar.
 
 **Hooks de conexión.** `OnConnectionOpened` (`Action<ISqlExecutorContext>?`) se invoca tras abrir la conexión, después del logging SQL y antes de `OnConnectionOpenedAsync` (`Func<ISqlExecutorContext, Task>?`). Fuente: comentarios XML de `ISqlExecutorContext.cs`.
 
@@ -307,7 +314,7 @@ Acoplamientos notables: `DaoContext` usa `ILogger<DaoContext>` e `IMetrics` (Log
 - No cambiar `DbParameter.Value` después de `Add` por un texto más largo: el tamaño de la cadena se fija al agregar y un texto de más de 4000 caracteres se truncaría (`DaoParameterCollection.cs`).
 - No confiar en que el servidor rechace un texto largo: al guardarlo en una columna más corta da error (`DataAccessException`), pero un parámetro de procedimiento más corto lo trunca sin avisar.
 - No pasar `DBNull.Value` a las sobrecargas genéricas de `Add` ni a `SetSessionContextAsync`: lanzan `NotSupportedException`; usa `null`.
-- No esperar `OperationCanceledException` si se cancela durante la ejecución: hoy llega `DataAccessException` (`DaoContext.cs`).
+- No capturar `DataAccessException` para detectar una cancelación: llega `OperationCanceledException` (`DaoContext.cs`).
 - No usar valores de más de 4000 caracteres en `SetSessionContextAsync`: `sql_variant` no admite `nvarchar(max)` (`DaoContextExt.cs`).
 
 El código cliente nuevo o modificado sigue [`sql-client-standards.md`](sql-client-standards.md).

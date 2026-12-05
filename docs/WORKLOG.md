@@ -3,6 +3,31 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-05 — Pruebas de `P-24` (cancelación en `Dal`)
+
+- **Origen:** el desarrollador pidió añadir las pruebas que señaló la revisión adversarial; el change ya estaba archivado y solo cambian pruebas.
+- **Cambios:** criterio de error del servidor comprobado sin SQL Server (conexión rechazada), tiempo de espera `-2` y lote `PRINT` + `THROW` (integración), registro `Debug` en los cuatro métodos y `GetPublishedServerNameAsync`.
+- **Pruebas:** solución con SQL Server local 694, 689 correctas y 5 omitidas, `Debug` y `Release` sin warnings; `DataAccessTests` sin la variable 132, 102 correctas y 30 omitidas. Cada mutante de la revisión (hallazgos 1 a 3) hace fallar alguna prueba.
+- **No verificado:** la CI de GitHub con estas pruebas; sigue sin ejecutar las de integración.
+
+## 2026-12-05 — Revisión adversarial y archivo de `fix-dal-async-cancellation`
+
+- **Rama:** `fix/fix-dal-async-cancellation` (PR 143 contra `Dev-NET10`, sin fusionar).
+- **Revisión:** en sesión aparte con `adversarial-review`; veredicto aprobado con brechas, sin bloqueantes ni mayores. Hallazgos menores: huecos de pruebas (`P-24`), `ConfigureAwait(false)` en `ExecuteReaderAsync` (`P-25`, previo), notas de la versión para implementadores externos de `ISqlExecutorContext`/`IDaoContext`, y `PITFALLS.md` y `PLAN.md` imprecisos (corregidos). Preguntas `Q-13` (dependencia de la versión de SqlClient) y `Q-14` (§4.7 de `ARCHITECTURE.md` sin ADR). El desarrollador decidió archivar y dejarlos como seguimiento.
+- **Cambios:** change archivado en `openspec/changes/archive/2026-12-05-fix-dal-async-cancellation/`; spec nueva `dal-async-cancellation` y requisito «El token de cancelación llega a la ejecución» de `dal-context-extensions` sincronizado.
+- **Verificación:** `dotnet build KUtilitiesCore.sln --no-incremental -c Release` sin warnings; `openspec validate --specs` 18 de 18; con SQL Server local, `dotnet test --project KUtilitiesCore.DataAccessTests --filter "FullyQualifiedName~Cancellation"` 22 de 22.
+- **No verificado:** la suite completa no se volvió a ejecutar al archivar (solo cambian specs y documentación).
+- **Pendiente:** fusión del PR 143; `P-24`, `P-25`, `Q-13`, `Q-14`.
+
+## 2026-12-05 — Implementación de `fix-dal-async-cancellation`
+
+- **Rama:** `fix/fix-dal-async-cancellation`, con PR contra `Dev-NET10`.
+- **Cambios:** los métodos asíncronos de `DaoContext` lanzan `OperationCanceledException` al cancelar durante la ejecución, sin ocultar errores del servidor (`P-17`); XML docs y pruebas.
+- **Pruebas:** con SQL Server local, `DataAccessTests` 125 de 125 y solución 687, 682 correctas y 5 omitidas, en `Debug` y `Release` sin warnings; sin la variable, `DataAccessTests` 97 correctas y 28 omitidas.
+- **No verificado:** la CI no tiene `KUTILS_IT_SQL_CONNECTION`; `XACT_ABORT ON` y cancelación durante la lectura de filas.
+- **Documentación:** wiki de `Dal`, `PITFALLS.md`, `PLAN.md` (`P-20` a `P-23`).
+- **Pendiente:** revisión adversarial en otra sesión, fusión y archivo. El desarrollador aprobó los cambios de `sql-client-standards.md` (§4 y §9) y `ARCHITECTURE.md` §4.7.
+
 ## 2026-12-05 — Archivo y fusión de `fix-sqllogger-sql-client`
 
 - **Cambios:** PR 141 fusionado en `Dev-NET10` (`35b88b0`); change archivado en `openspec/changes/archive/2026-12-05-fix-sqllogger-sql-client/`; spec nueva `sql-logger`. Cierra `P-16`.

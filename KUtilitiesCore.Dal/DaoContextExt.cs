@@ -49,6 +49,9 @@ namespace KUtilitiesCore.Dal
         /// <param name="context">Contexto de ejecución SQL cuya conexión se usará.</param>
         /// <param name="cancellationToken">Token para cancelar la apertura de la conexión y la ejecución del comando.</param>
         /// <returns>El nombre del servidor publicado como una cadena.</returns>
+        /// <exception cref="OperationCanceledException">
+        /// El token se canceló durante la apertura de la conexión o la ejecución del comando.
+        /// </exception>
         public static async Task<string> GetPublishedServerNameAsync<TDAO>(this TDAO context,
             CancellationToken cancellationToken = default) where TDAO : ISqlExecutorContext
         {
@@ -66,6 +69,9 @@ namespace KUtilitiesCore.Dal
         /// <param name="context">Contexto de ejecución SQL cuya conexión se usará.</param>
         /// <param name="cancellationToken">Token para cancelar la apertura de la conexión y la ejecución del comando.</param>
         /// <returns>Un <see cref="DateTime"/> que representa la fecha y hora actual del servidor.</returns>
+        /// <exception cref="OperationCanceledException">
+        /// El token se canceló durante la apertura de la conexión o la ejecución del comando.
+        /// </exception>
         public static async Task<DateTime> GetServerDateTimeAsync<TDAO>(this TDAO context,
             CancellationToken cancellationToken = default) where TDAO : ISqlExecutorContext
         {
@@ -101,6 +107,9 @@ namespace KUtilitiesCore.Dal
         ///             .ConfigureAwait(false);
         /// </code>
         /// </example>
+        /// <exception cref="OperationCanceledException">
+        /// El token se canceló durante la apertura de la conexión o la ejecución del comando.
+        /// </exception>
         public static async Task SetSessionContextAsync<TDAO>(this TDAO context,
             KeyValuePair<string, object> sessionValue, CancellationToken cancellationToken = default)
             where TDAO : ISqlExecutorContext
