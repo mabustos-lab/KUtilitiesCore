@@ -244,7 +244,16 @@ Comportamiento de `GetLogger<T>(bool composite = false)`: sin proveedores devuel
 | No esperar que `FileLoggerServiceProvider` libere los `FileLogger` que crea: liberar la fábrica | `Providers/FileLoggerServiceProvider.cs`, `LoggerServiceFactory.cs` |
 | No contar con excepciones para detectar fallos de `SqlLogger` | `SqlLogger.cs` |
 | No registrar cadenas de conexión reales en código ni en documentación | `Options/SqlLoggerOptions.cs` |
-| No usar `SchemaName` ni `TableName` con valores que vengan de la entrada del usuario: se interpolan en el SQL | `SqlLogger.cs`, [`sql-client-standards.md`](sql-client-standards.md) §1 y §9 |
+| No usar `SchemaName` ni `TableName` con valores que vengan de la entrada del usuario: se delimitan y no permiten inyección, pero eligen en qué tabla se escribe | `SqlLogger.cs`, [`sql-client-standards.md`](sql-client-standards.md) §1 |
+
+**Comportamiento de `SqlLogger`**
+
+- Cada valor viaja con el tipo y tamaño de su columna: `Timestamp` `datetime2(7)`, `EventId` `int`, `LogLevel` `nvarchar(50)`, `Category` y `UserName` `nvarchar(255)`, `ApplicationName` `nvarchar(100)`, `Message` y `Exception` `nvarchar(max)`.
+- Un valor nulo (mensaje, excepción o `ResolveUser` que devuelve `null`) se guarda como `NULL`.
+- Un `LogLevel`, `Category`, `UserName` o `ApplicationName` más largo que su columna se recorta; la entrada no se pierde.
+- `SchemaName` y `TableName` se tratan como identificadores delimitados (admiten `]`, `'` y espacios) y se leen al construir el logger. El esquema no se crea.
+- Con `AutoCreateTable`, la tabla se comprueba o crea una vez por destino (cadena de conexión, esquema y tabla) en el proceso, para todas las categorías. Un fallo no se recuerda: el siguiente logger reintenta.
+- Los errores no se propagan: se escriben en la salida de depuración.
 
 **Puntos de extensión**
 
