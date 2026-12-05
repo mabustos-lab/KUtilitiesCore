@@ -5,7 +5,7 @@
 
 ## Objetivo activo
 
-**Punto de reanudación (2026-12-05).** `import-wizard-validate-on-load` fusionado en `Dev-NET10` (PR 138). `fix-wizard-revalidation-failures` confirmado y archivado en `fix/fix-wizard-revalidation-failures` (26 de 26 tareas, H1 a H5 corregidos); sin push: falta abrir el PR contra `Dev-NET10`. No hay change activo. Para continuar en un chat nuevo: «lee docs/PLAN.md y continúa con lo pendiente».
+**Punto de reanudación (2026-12-05).** `import-wizard-validate-on-load` fusionado en `Dev-NET10` (PR 138). `fix-wizard-revalidation-failures` archivado y fusionado en `Dev-NET10` (PR 139, CI en verde). Change activo: `fix-dal-sql-parameters` en `fix/fix-dal-sql-parameters` (sin push ni PR; revisión adversarial hecha y hallazgos corregidos; falta archivar). `fix-sqllogger-sql-client` propuesto y sin versionar. Para continuar en un chat nuevo: «lee docs/PLAN.md y continúa con lo pendiente».
 
 ### Hecho
 
@@ -31,7 +31,7 @@
   - [x] Paso 13 del checklist repetido en ambos asistentes (2026-12-04).
   - [x] Commits y archivo; specs `import-wizard`, `import-wizard-core` y `single-source-import` sincronizadas.
   - [x] PR 138 fusionado en `Dev-NET10` por el desarrollador (2026-12-04).
-- [ ] `fix-wizard-revalidation-failures` (dos seguimientos de esa revisión: excepción sin capturar en la revalidación diferida y borrado de filas en la vista previa).
+- [x] `fix-wizard-revalidation-failures` (dos seguimientos de esa revisión: excepción sin capturar en la revalidación diferida y borrado de filas en la vista previa).
   - [x] Implementado y verificado el 2026-12-04: 0 warnings en `Debug` y `Release`; solución 586 pruebas, 570 correctas, 16 omitidas.
   - [x] Checklist manual de UI ejecutado por el desarrollador: sin errores críticos (tarea 4.4).
   - [x] Texto de `ARCHITECTURE.md` §4.4 aprobado y aplicado (tarea 4.6).
@@ -40,7 +40,7 @@
   - [x] El desarrollador repitió el bloque «Regla que lanza» del checklist: todo correcto (2026-12-05, tarea 4.10).
   - [x] Revisión adversarial (2026-12-05): H1 a H5 corregidos; solución 602 pruebas, 586 correctas, 16 omitidas.
   - [x] Commits y archivo (2026-12-05); specs `import-wizard`, `import-wizard-core` y `single-source-import` sincronizadas.
-  - [ ] Push y PR contra `Dev-NET10`.
+  - [x] Push, PR 139 y fusión en `Dev-NET10` (2026-12-05).
   - Seguimientos sin abordar de esa revisión:
     - [ ] H6: en WinForms el detalle del fallo solo se abre con el ratón y no se alcanza si el aviso no cabe en la barra.
     - [ ] H7: una excepción de un suscriptor de `ErrorsChanged` o `ValidationFailed` se presenta como fallo de una regla o queda sin capturar.
@@ -79,7 +79,8 @@ Inicializar el AI Harness en KUtilitiesCore (2026-11-30).
 | :--- | :--- | :--- | :--- |
 | P-13 | Menores de la revisión adversarial de `github-updater-private-releases` sin corregir: token con salto de línea da `Unknown` (m4); `Failed` no se emite si fallan las sumas antes de descargar (m6); `301` de un repositorio renombrado da `InvalidResponse` (m8); `SHA256SUMS.txt` con rutas (`./`, `dist/`) no coincide (m9); huecos de prueba (m10); `DownloadAsync(url)` y `DownloadUpdateAsync` envían el token a URLs de asset `http` (preexistente); un suscriptor que lanza en `Downloaded` produce `Downloaded` y luego `Failed`; sin tiempo de inactividad en la lectura del cuerpo | Endurecer el actualizador | Aprobación (change aparte) |
 | P-14 | Redactar `docs/sql-client-standards.md` (parámetros, ciclo de vida de la conexión, transacciones, errores, carga masiva, asincronía, qué no se registra) y enlazarlo desde `AGENTS.md` §5 | Decidido en `Q-01` (2026-12-03) | Hecho el 2026-12-03 (rama `feature/sql-client-standards`) |
-| P-16 | Corregir las brechas de `docs/sql-client-standards.md` §9 con TDD. Hecha la carga masiva (change `fix-bulk-local-transaction`). Quedan: `CancellationToken` sin propagar en `DaoContextExt`, `Size = 500` y `null` sin `DBNull.Value` en `DaoParameterCollection`, y `SqlLogger` (`AddWithValue`, `]` sin duplicar, validación de tabla por tipo) | Hallazgos al redactar `P-14` (2026-12-03) | Aprobación (change aparte; puede cambiar comportamiento observable) |
+| P-16 | Corregir las brechas de `docs/sql-client-standards.md` §9 con TDD. Hecha la carga masiva (change `fix-bulk-local-transaction`). Hechos los parámetros y la cancelación (change `fix-dal-sql-parameters`, sin archivar). Queda `SqlLogger` (change `fix-sqllogger-sql-client`): (`AddWithValue`, `]` sin duplicar, validación de tabla por tipo) | Hallazgos al redactar `P-14` (2026-12-03) | Aprobación (change aparte; puede cambiar comportamiento observable) |
+| P-17 | Lanzar `OperationCanceledException` cuando se cancela durante la ejecución en los métodos asíncronos de `DaoContext` (hoy llega `DataAccessException` con la `SqlException` dentro). Debe modificar el escenario «Cancelación durante la ejecución» de la spec `dal-context-extensions` | Revisión adversarial de `fix-dal-sql-parameters`, H1 (2026-12-05) | Aprobación (change aparte; cambia el tipo de excepción observable) |
 | P-15 | Decidir la nulabilidad de `translate` en `ExecuteReader`, `ExecuteReaderAsync` y `ExecuteReaderCore` de `Dal`: se declara `IDataReaderConverter` no anulable, pero la implementación acepta `null` y usa `DataReaderConverter.GetDefault()` | Hallazgo de `eliminate-test-warnings` (2026-12-03) | Aprobación (cambia un contrato público) |
 | P-03 | Eliminar los 30 warnings de los proyectos de pruebas (22 `CS86xx`, 8 `MSTEST0056`) en un change que solo toque pruebas, y actualizar `AGENTS.md` §3 y §8 a «cero warnings» en toda la solución | Decidido en `Q-05` (2026-12-03) | Hecho el 2026-12-03 (change `eliminate-test-warnings`); archivado, PR 132 |
 | P-04 | Configuración de calidad compartida: `.editorconfig` y, opcionalmente, `Directory.Build.props` con `TreatWarningsAsErrors` en librerías | Hoy no hay analizadores ni formato común | ADR pendiente |

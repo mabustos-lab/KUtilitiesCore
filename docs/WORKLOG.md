@@ -3,6 +3,27 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-05 — Segunda revisión adversarial de `fix-dal-sql-parameters`
+
+- **Veredicto:** aprobado con brechas; tres hallazgos menores corregidos (spec de cancelación y `P-17`, D6 y tareas 4.2/4.3, XML docs sobre `DBNull.Value`).
+- **Verificación:** `Debug` y `Release` sin warnings; `DataAccessTests` con SQL Server local, 103 de 103.
+- **Pendiente:** commit, PR y archivo.
+
+## 2026-12-05 — Hallazgos de la revisión adversarial de `fix-dal-sql-parameters`
+
+- **Origen:** revisión en sesión aparte; veredicto rechazado por H1 y H2.
+- **Cambios:** pruebas de `null` en `InputOutput` (H2) y de token ya cancelado en las tres extensiones (H5); documentación corregida (H3, H4, H7). Sin cambios de código en `Dal`.
+- **H1:** documentado como se comporta hoy; la corrección queda en `P-17`.
+- **Sin acción:** H6 (guarda sin efecto observable).
+
+## 2026-12-05 — Implementación de `fix-dal-sql-parameters`
+
+- **Rama:** `fix/fix-dal-sql-parameters`.
+- **Cambios:** tamaño de las cadenas sin tamaño, `null` como `NULL`, `GetParamValue` ante `DBNull` y token de cancelación en `DaoContextExt`. Propuesta y diseño corregidos: el truncado a 500 no afectaba a los valores pasados en `Add`, y `SetSessionContextAsync` conserva su firma (decisiones del desarrollador).
+- **Verificación:** `Debug` y `Release` sin warnings; solución 640 pruebas, 621 correctas, 19 omitidas, 0 fallidas; `DataAccessTests` con SQL Server local (`tempdb`), 97 de 97.
+- **No ejecutado:** revisión adversarial.
+- **Pendiente:** commit, PR y archivo. Contrato de parámetros añadido a `ARCHITECTURE.md` §4.6 con aprobación del desarrollador.
+
 ## 2026-12-05 — Archivo de `fix-wizard-revalidation-failures`
 
 - **Rama:** `fix/fix-wizard-revalidation-failures`.

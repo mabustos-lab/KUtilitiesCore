@@ -190,11 +190,11 @@ sequenceDiagram
 | `ISqlExecutorContext : IDalContext` | Ejecución SQL | `Connection`, `ConnectionTimeout`, `OnConnectionOpened`, `OnConnectionOpenedAsync`, `CreateParameterCollection()`, `ExecuteNonQuery(Async)`, `Scalar<TResult>(Async)` |
 | `IDaoContext : ISqlExecutorContext` | Ejecución ADO.NET completa | `CreateAdapter`, `CreateCommand`, `CreateCommandBuilder`, `ExecuteReader(Async)`, `FillDataSet(Async)`, `UpdateDataSet(Async)` |
 | `DaoContext` | Implementación | `DaoContext(IConnectionString cnnStr, ILogger<DaoContext>? logger = null, IMetrics? metrics = null)`; `ExecuteReaderCore`, `ExecuteReaderAsyncCore` |
-| `IDaoParameterCollection : IReadOnlyCollection<DbParameter>` | Parámetros | indexador, `Add<TType>(name, value, direction)`, `Add(name, value, DbType, size, scale, precision, direction)`, `Add(name, DbType, direction)`, `Clear`, `Contains`, `GetParamValue<T>`, `Remove` |
+| `IDaoParameterCollection : IReadOnlyCollection<DbParameter>` | Parámetros | indexador, `Add<TType>(name, value, direction)`, `Add(name, value, DbType, size, scale, precision, direction)`, `Add(name, DbType, direction)`, `Clear`, `Contains`, `GetParamValue<T>`, `Remove`. Cadena sin tamaño: entrada 4000 o -1 según longitud, salida -1; `null` de entrada se envía como `NULL`; `GetParamValue<T>` devuelve `default` ante `NULL` |
 | `DaoParameterCollection` | Sealed | `DaoParameterCollection(Func<DbParameter>)` |
 | `ITransaction : IDisposable` | Transacción | `Commit()`, `Rollback()` |
 | `TransactionBase` | Base | `TransactionBase(DbTransaction)`, `GetTransactionObject()` |
-| `DaoContextExt` | Extensiones | `EnableSqlLogging<TDbConnection>`, `GetPublishedServerNameAsync`, `GetServerDateTimeAsync`, `SetSessionContextAsync` |
+| `DaoContextExt` | Extensiones | `EnableSqlLogging<TDbConnection>`, `GetPublishedServerNameAsync`, `GetServerDateTimeAsync`, `SetSessionContextAsync`; el token cancela la apertura y la ejecución |
 
 Todos los métodos de ejecución reciben `(sql, IDaoParameterCollection? = null, CommandType = Text, ITransaction? = null)`; las variantes async añaden `CancellationToken`. `ExecuteReader` recibe además un `IDataReaderConverter` como segundo argumento.
 
@@ -304,7 +304,11 @@ Acoplamientos notables: `DaoContext` usa `ILogger<DaoContext>` e `IMetrics` (Log
 - No asumir que `SaveChanges()` confirma sin una transacción registrada con `BeginTransaction`.
 - No usar `GetResultUnsafe<TResult>` si el resultado no se mapeó con el delegado de `WithResult`: lanza `InvalidCastException` (`Helpers/ReaderResultSet.cs`).
 - No esperar que `BulkOperationsService` finalice una transacción externa: confirmarla o revertirla es del llamador, también si la carga falla (`BulkInsert/BulkOperationsService.cs`).
-- No pasar `null` como valor de parámetro (usar `DBNull.Value`) ni cadenas de más de 500 caracteres sin indicar el tamaño: se truncan en silencio (`DaoParameterCollection.cs`).
+- No cambiar `DbParameter.Value` después de `Add` por un texto más largo: el tamaño de la cadena se fija al agregar y un texto de más de 4000 caracteres se truncaría (`DaoParameterCollection.cs`).
+- No confiar en que el servidor rechace un texto largo: al guardarlo en una columna más corta da error (`DataAccessException`), pero un parámetro de procedimiento más corto lo trunca sin avisar.
+- No pasar `DBNull.Value` a las sobrecargas genéricas de `Add` ni a `SetSessionContextAsync`: lanzan `NotSupportedException`; usa `null`.
+- No esperar `OperationCanceledException` si se cancela durante la ejecución: hoy llega `DataAccessException` (`DaoContext.cs`).
+- No usar valores de más de 4000 caracteres en `SetSessionContextAsync`: `sql_variant` no admite `nvarchar(max)` (`DaoContextExt.cs`).
 
 El código cliente nuevo o modificado sigue [`sql-client-standards.md`](sql-client-standards.md).
 

@@ -121,6 +121,12 @@ Contratos fijados por changes archivados de OpenSpec (la spec viva está en `ope
 - `ImportWizardController` observa `DataTable.RowDeleted` mientras usa la tabla y programa una revalidación diferida. Sin filas vigentes (`ActiveRowCount == 0`) no hay resultado ni errores y la importación queda deshabilitada. No se soporta `DataTable.Clear()` durante el uso.
 - Una excepción en la revalidación diferida no se propaga: se descarta el resultado, se retiran las marcas, se deshabilita la importación y se notifica `ValidationFailed` con `IsBackground`; las vistas avisan solo en la barra de estado. `Revalidate()` e `Import()` explícitos siguen propagando la excepción.
 
+### 4.6 Dal: parámetros (change `fix-dal-sql-parameters`)
+
+- Una cadena (`DbType.String`) agregada sin tamaño, o con tamaño 0, se declara: de entrada, 4000 si tiene hasta 4000 caracteres (o es nula) y -1 si tiene más; de salida o entrada/salida, -1. Un tamaño explícito se respeta.
+- En `Input` e `InputOutput`, `null` se envía como `NULL` en todas las sobrecargas de `Add`; `GetParamValue<T>` devuelve `default` ante `NULL`.
+- El tamaño y los nulos se resuelven en `Add`; cambiar `DbParameter.Value` después no los recalcula.
+
 ## 5. Flujo representativo (consulta con Unit of Work de `Dal`)
 
 ```mermaid
