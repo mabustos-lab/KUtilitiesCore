@@ -3,6 +3,14 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-05 — Archivo de `fix-wizard-revalidation-failures`
+
+- **Rama:** `fix/fix-wizard-revalidation-failures`.
+- **Cambios:** commit `fix(KUtilitiesCore.Data.Wizard)`; change archivado en `openspec/changes/archive/2026-12-05-fix-wizard-revalidation-failures/`; specs `import-wizard`, `import-wizard-core` y `single-source-import` sincronizadas.
+- **Verificación:** `openspec validate --specs`: 14 de 14. Sin nueva compilación ni pruebas: el código no cambió desde la última verificación (602 pruebas, 586 correctas, 16 omitidas).
+- **No ejecutado:** la revisión adversarial no se repitió tras corregir H1 a H5.
+- **Pendiente:** push y PR contra `Dev-NET10`; seguimientos H6 a H8.
+
 ## 2026-12-05 — Detalle al pulsar el aviso en `fix-wizard-revalidation-failures`
 
 - **Origen:** observación del desarrollador en el checklist; eligió abrir el detalle al hacer clic en el aviso (2026-12-04).

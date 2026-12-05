@@ -5,7 +5,7 @@
 
 ## Objetivo activo
 
-**Punto de reanudación (2026-12-05).** `import-wizard-validate-on-load` fusionado en `Dev-NET10` (PR 138). Change activo `fix-wizard-revalidation-failures` implementado en `fix/fix-wizard-revalidation-failures`, sin commit: 26 de 26 tareas; revisado y con H1 a H5 corregidos; falta confirmar, archivar y abrir el PR. Para continuar en un chat nuevo: «lee docs/PLAN.md y continúa con lo pendiente».
+**Punto de reanudación (2026-12-05).** `import-wizard-validate-on-load` fusionado en `Dev-NET10` (PR 138). `fix-wizard-revalidation-failures` confirmado y archivado en `fix/fix-wizard-revalidation-failures` (26 de 26 tareas, H1 a H5 corregidos); sin push: falta abrir el PR contra `Dev-NET10`. No hay change activo. Para continuar en un chat nuevo: «lee docs/PLAN.md y continúa con lo pendiente».
 
 ### Hecho
 
@@ -39,7 +39,8 @@
   - [x] Detalle al pulsar implementado (2026-12-05): 0 warnings en `Debug` y `Release`; solución 599 pruebas, 583 correctas, 16 omitidas.
   - [x] El desarrollador repitió el bloque «Regla que lanza» del checklist: todo correcto (2026-12-05, tarea 4.10).
   - [x] Revisión adversarial (2026-12-05): H1 a H5 corregidos; solución 602 pruebas, 586 correctas, 16 omitidas.
-  - [ ] Commits, archivo y PR contra `Dev-NET10`.
+  - [x] Commits y archivo (2026-12-05); specs `import-wizard`, `import-wizard-core` y `single-source-import` sincronizadas.
+  - [ ] Push y PR contra `Dev-NET10`.
   - Seguimientos sin abordar de esa revisión:
     - [ ] H6: en WinForms el detalle del fallo solo se abre con el ratón y no se alcanza si el aviso no cabe en la barra.
     - [ ] H7: una excepción de un suscriptor de `ErrorsChanged` o `ValidationFailed` se presenta como fallo de una regla o queda sin capturar.
