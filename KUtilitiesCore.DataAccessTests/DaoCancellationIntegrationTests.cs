@@ -71,28 +71,30 @@ namespace KUtilitiesCore.Dal.Tests
         [TestMethod]
         public async Task ExecuteNonQueryAsync_ServerErrorWithCanceledToken_ThrowsDataAccessException()
         {
-            using var environment = SqlIntegrationEnvironment.Create();
-            using var context = environment.CreateContext();
-            _ = context.Connection;
-            var serverError = Assert.ThrowsExactly<DataAccessException>(
-                () => context.ExecuteNonQuery(ThrowSql)).InnerException as SqlException;
-            Assert.IsNotNull(serverError);
-            // La excepción real se relanza desde el proveedor simulado con el token ya cancelado,
-            // sin depender de una carrera entre el error y la cancelación.
-            using var source = new CancellationTokenSource();
-            using var factory = new CancellationFakeProviderFactory
-            {
-                Error = serverError,
-                WaitsForCancellation = false,
-                BeforeThrow = source.Cancel,
-            };
-            using var fakeContext = factory.CreateContext();
+            SqlException serverError = CaptureServerError(ThrowSql);
 
-            var exception = await Assert.ThrowsExactlyAsync<DataAccessException>(
-                () => fakeContext.ExecuteNonQueryAsync(ThrowSql, cancellationToken: source.Token));
+            await AssertNotHiddenByCancellationAsync(serverError);
+        }
 
-            Assert.IsTrue(source.IsCancellationRequested);
-            Assert.AreSame(serverError, exception.InnerException);
+        [TestMethod]
+        public async Task ExecuteNonQueryAsync_CommandTimeoutWithCanceledToken_ThrowsDataAccessException()
+        {
+            // El tiempo de espera es el error -2 con severidad 11: el límite inferior del criterio.
+            SqlException timeout = CaptureServerError(WaitSql, commandTimeoutSeconds: 1);
+            Assert.AreEqual(-2, timeout.Number);
+            Assert.AreEqual((byte)11, timeout.Class);
+
+            await AssertNotHiddenByCancellationAsync(timeout);
+        }
+
+        [TestMethod]
+        public async Task ExecuteNonQueryAsync_MessageAndErrorWithCanceledToken_ThrowsDataAccessException()
+        {
+            // Basta un error del servidor, aunque la excepción traiga además mensajes informativos.
+            SqlException mixed = CaptureServerError($"PRINT 'Aviso.'; {ThrowSql}");
+            Assert.IsTrue(mixed.Errors.Cast<SqlError>().Any(error => error.Class < 11));
+
+            await AssertNotHiddenByCancellationAsync(mixed);
         }
 
         [TestMethod]
@@ -146,6 +148,38 @@ namespace KUtilitiesCore.Dal.Tests
                 () => context.ExecuteNonQueryAsync(WaitSql, cancellationToken: source.Token));
 
             Assert.AreEqual(1, await context.ScalarAsync<int>("SELECT 1"));
+        }
+
+        private static SqlException CaptureServerError(string sql, int? commandTimeoutSeconds = null)
+        {
+            using var environment = SqlIntegrationEnvironment.Create();
+            using var context = environment.CreateContext();
+            if (commandTimeoutSeconds is int seconds)
+                context.ConnectionTimeout = seconds;
+
+            var exception = Assert.ThrowsExactly<DataAccessException>(() => context.ExecuteNonQuery(sql));
+
+            return Assert.IsInstanceOfType<SqlException>(exception.InnerException);
+        }
+
+        // La excepción real se relanza desde el proveedor simulado con el token ya cancelado, sin
+        // depender de una carrera entre el error y la cancelación.
+        private static async Task AssertNotHiddenByCancellationAsync(SqlException error)
+        {
+            using var source = new CancellationTokenSource();
+            using var factory = new CancellationFakeProviderFactory
+            {
+                Error = error,
+                WaitsForCancellation = false,
+                BeforeThrow = source.Cancel,
+            };
+            using var context = factory.CreateContext();
+
+            var exception = await Assert.ThrowsExactlyAsync<DataAccessException>(
+                () => context.ExecuteNonQueryAsync(ThrowSql, cancellationToken: source.Token));
+
+            Assert.IsTrue(source.IsCancellationRequested);
+            Assert.AreSame(error, exception.InnerException);
         }
 
         private static async Task AssertCanceledAsync(Func<DaoContext, CancellationToken, Task> operation)

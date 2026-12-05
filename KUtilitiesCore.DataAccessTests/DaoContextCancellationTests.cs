@@ -1,5 +1,6 @@
 using KUtilitiesCore.Dal.Exceptions;
 using KUtilitiesCore.Dal.Helpers;
+using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging;
 using Moq;
 using System.Data;
@@ -101,6 +102,25 @@ namespace KUtilitiesCore.Dal.Tests
             Assert.AreSame(factory.Error, exception.InnerException);
         }
 
+        [TestMethod]
+        public async Task ExecuteNonQueryAsync_NumberedSqlExceptionWithCanceledToken_ThrowsDataAccessException()
+        {
+            // Una conexión rechazada da una SqlException real, con número distinto de 0 y severidad
+            // mayor que 11, sin necesidad de un SQL Server: así la CI comprueba el criterio.
+            SqlException numberedError = await CaptureRefusedConnectionErrorAsync();
+            using var source = new CancellationTokenSource();
+            factory.Error = numberedError;
+            factory.WaitsForCancellation = false;
+            factory.BeforeThrow = source.Cancel;
+            using var context = factory.CreateContext();
+
+            var exception = await Assert.ThrowsExactlyAsync<DataAccessException>(
+                () => context.ExecuteNonQueryAsync(Sql, cancellationToken: source.Token));
+
+            Assert.IsTrue(source.IsCancellationRequested);
+            Assert.AreSame(numberedError, exception.InnerException);
+        }
+
         #endregion Un error del servidor no se oculta como cancelación
 
         #region Token ya cancelado al empezar
@@ -128,18 +148,28 @@ namespace KUtilitiesCore.Dal.Tests
         #region La cancelación no se registra como error
 
         [TestMethod]
+        public async Task ExecuteNonQueryAsync_CanceledDuringExecution_LogsDebugWithoutError()
+            => await AssertLogsCancellationAsync(
+                (context, token) => context.ExecuteNonQueryAsync(Sql, cancellationToken: token));
+
+        [TestMethod]
         public async Task ScalarAsync_CanceledDuringExecution_LogsDebugWithoutError()
+            => await AssertLogsCancellationAsync(
+                (context, token) => context.ScalarAsync<int>(Sql, cancellationToken: token));
+
+        [TestMethod]
+        public async Task ExecuteReaderAsync_CanceledDuringExecution_LogsDebugWithoutError()
+            => await AssertLogsCancellationAsync(
+                (context, token) => context.ExecuteReaderAsync(
+                    Sql, DataReaderConverter.GetDefault(), cancellationToken: token));
+
+        [TestMethod]
+        public async Task FillDataSetAsync_CanceledDuringExecution_LogsDebugWithoutError()
         {
-            var logger = CreateLogger();
-            using var context = factory.CreateContext(logger.Object);
-            using var source = new CancellationTokenSource();
+            using var dataSet = new DataSet();
 
-            Task task = context.ScalarAsync<int>(Sql, cancellationToken: source.Token);
-            await CancelDuringExecutionAsync(task, source);
-            await Assert.ThrowsAsync<Exception>(() => task);
-
-            VerifyLog(logger, LogLevel.Debug, Times.Once(), "cancelada", Sql);
-            VerifyLog(logger, LogLevel.Error, Times.Never());
+            await AssertLogsCancellationAsync(
+                (context, token) => context.FillDataSetAsync(Sql, dataSet, "T", cancellationToken: token));
         }
 
         [TestMethod]
@@ -159,6 +189,11 @@ namespace KUtilitiesCore.Dal.Tests
         #region Extensiones sobre el contexto (dal-context-extensions)
 
         [TestMethod]
+        public async Task GetPublishedServerNameAsync_CanceledDuringExecution_EndsCanceled()
+            => await AssertCanceledDuringExecutionAsync(
+                (context, token) => context.GetPublishedServerNameAsync(token));
+
+        [TestMethod]
         public async Task GetServerDateTimeAsync_CanceledDuringExecution_EndsCanceled()
             => await AssertCanceledDuringExecutionAsync(
                 (context, token) => context.GetServerDateTimeAsync(token));
@@ -170,6 +205,31 @@ namespace KUtilitiesCore.Dal.Tests
                     new KeyValuePair<string, object>("Usuario", "jPerez"), token));
 
         #endregion Extensiones sobre el contexto (dal-context-extensions)
+
+        private static async Task<SqlException> CaptureRefusedConnectionErrorAsync()
+        {
+            // El puerto 1 del bucle local no tiene ningún servicio a la escucha.
+            await using var connection = new SqlConnection(
+                "Server=tcp:127.0.0.1,1;Integrated Security=true;Connect Timeout=2;ConnectRetryCount=0;Pooling=false");
+            var exception = await Assert.ThrowsExactlyAsync<SqlException>(() => connection.OpenAsync());
+
+            Assert.IsTrue(exception.Errors.Cast<SqlError>().Any(error => error.Number != 0 && error.Class >= 11));
+            return exception;
+        }
+
+        private async Task AssertLogsCancellationAsync(Func<DaoContext, CancellationToken, Task> operation)
+        {
+            var logger = CreateLogger();
+            using var context = factory.CreateContext(logger.Object);
+            using var source = new CancellationTokenSource();
+
+            Task task = operation(context, source.Token);
+            await CancelDuringExecutionAsync(task, source);
+            await Assert.ThrowsExactlyAsync<OperationCanceledException>(() => task);
+
+            VerifyLog(logger, LogLevel.Debug, Times.Once(), "cancelada", Sql);
+            VerifyLog(logger, LogLevel.Error, Times.Never());
+        }
 
         private static Mock<ILogger<DaoContext>> CreateLogger()
         {

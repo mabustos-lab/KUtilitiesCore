@@ -3,6 +3,13 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-05 — Pruebas de `P-24` (cancelación en `Dal`)
+
+- **Origen:** el desarrollador pidió añadir las pruebas que señaló la revisión adversarial; el change ya estaba archivado y solo cambian pruebas.
+- **Cambios:** criterio de error del servidor comprobado sin SQL Server (conexión rechazada), tiempo de espera `-2` y lote `PRINT` + `THROW` (integración), registro `Debug` en los cuatro métodos y `GetPublishedServerNameAsync`.
+- **Pruebas:** solución con SQL Server local 694, 689 correctas y 5 omitidas, `Debug` y `Release` sin warnings; `DataAccessTests` sin la variable 132, 102 correctas y 30 omitidas. Cada mutante de la revisión (hallazgos 1 a 3) hace fallar alguna prueba.
+- **No verificado:** la CI de GitHub con estas pruebas; sigue sin ejecutar las de integración.
+
 ## 2026-12-05 — Revisión adversarial y archivo de `fix-dal-async-cancellation`
 
 - **Rama:** `fix/fix-dal-async-cancellation` (PR 143 contra `Dev-NET10`, sin fusionar).
