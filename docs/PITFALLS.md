@@ -77,10 +77,10 @@
 - **Solución/Prevención:** indica el nivel al abrir la transacción (`docs/sql-client-standards.md` §3); en pruebas de integración usa `Pooling = false`.
 
 ### Parámetros de texto truncados y `null` sin convertir
-- **Fecha/Estado:** 2026-12-03 · preventiva (detectada leyendo el código)
-- **Síntoma esperado:** un texto de más de 500 caracteres llega cortado a SQL Server; un parámetro con valor `null` da «expects the parameter ... which was not supplied».
-- **Causa:** `DaoParameterCollection.AddCore` asigna `Size = 500` a los `DbType.String` sin tamaño, y la colección no convierte `null` en `DBNull.Value`.
-- **Prevención:** indica el tamaño (o `-1` para `nvarchar(max)`) y pasa `DBNull.Value` (`docs/sql-client-standards.md` §1). Corrección propuesta en `P-16`.
+- **Fecha/Estado:** 2026-12-03 · resuelta el 2026-12-05 (`fix-dal-sql-parameters`)
+- **Síntoma:** un valor asignado a `Value` después de `Add`, o una salida, llegaba cortado a 500 caracteres (un `InputOutput`, a la longitud de su valor inicial); un `null` daba «expects the parameter ... which was not supplied».
+- **Causa:** `AddCore` asignaba `Size = 500` solo cuando `Size` leía 0, y no convertía `null`. `SqlParameter.Size` devuelve la longitud del valor si no se fijó un tamaño, incluso tras asignar 0.
+- **Prevención:** no decidas nada leyendo `SqlParameter.Size` para saber si el tamaño se indicó: usa el tamaño pedido. El diagnóstico inicial («se trunca todo texto de más de 500») salió de leer el código sin ejecutarlo: comprueba el comportamiento del proveedor antes de describirlo.
 
 ## WPF / WinForms
 

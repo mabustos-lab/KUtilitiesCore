@@ -3,6 +3,14 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-05 — Implementación de `fix-dal-sql-parameters`
+
+- **Rama:** `fix/fix-dal-sql-parameters`.
+- **Cambios:** tamaño de las cadenas sin tamaño, `null` como `NULL`, `GetParamValue` ante `DBNull` y token de cancelación en `DaoContextExt`. Propuesta y diseño corregidos: el truncado a 500 no afectaba a los valores pasados en `Add`, y `SetSessionContextAsync` conserva su firma (decisiones del desarrollador).
+- **Verificación:** `Debug` y `Release` sin warnings; solución 640 pruebas, 621 correctas, 19 omitidas, 0 fallidas; `DataAccessTests` con SQL Server local (`tempdb`), 97 de 97.
+- **No ejecutado:** revisión adversarial.
+- **Pendiente:** commit, PR y archivo. Contrato de parámetros añadido a `ARCHITECTURE.md` §4.6 con aprobación del desarrollador.
+
 ## 2026-12-05 — Archivo de `fix-wizard-revalidation-failures`
 
 - **Rama:** `fix/fix-wizard-revalidation-failures`.

@@ -8,8 +8,8 @@
 
 1. **Todo valor viaja como parámetro.** Nunca concatenes ni interpoles valores en el texto SQL. En `Dal`, usa `IDaoParameterCollection` (`context.CreateParameterCollection()`).
 2. **Tipo explícito.** Prefiere `Add<TType>(nombre, valor)`, que infiere el `DbType` de una tabla cerrada de tipos (un tipo fuera de la tabla lanza `NotSupportedException`), o `Add(nombre, valor, DbType, size, scale, precision)`. En código nuevo no uses `AddWithValue`.
-3. **Cadenas con tamaño.** Un parámetro `DbType.String` sin tamaño recibe `Size = 500`, y SqlClient **trunca en silencio** una entrada más larga. Para textos que puedan superar 500 caracteres indica el tamaño de la columna, o `-1` para `nvarchar(max)`.
-4. **`NULL` es `DBNull.Value`.** La colección no convierte `null`: pasa `DBNull.Value` para enviar `NULL` (un `null` con tipo `object` ni siquiera se puede inferir).
+3. **Cadenas con tamaño.** La colección declara una cadena (`DbType.String`) sin tamaño, o con tamaño 0, así: de entrada, 4000 si el texto tiene hasta 4000 caracteres y `-1` (`nvarchar(max)`) si tiene más; de salida o de entrada/salida, `-1`. Un tamaño explícito se respeta: indícalo cuando conozcas el de la columna. El tamaño se fija en `Add`: no cambies `Value` después por un texto más largo, porque SqlClient lo trunca en silencio.
+4. **`NULL`.** En las direcciones `Input` e `InputOutput`, la colección envía un `null` como `NULL` (`DBNull.Value` sigue siendo válido) y `GetParamValue<T>` devuelve `default` ante `NULL`. Con `DbParameter` creados fuera de la colección, pasa `DBNull.Value`.
 5. **Identificadores fuera de la entrada del usuario.** Tablas, esquemas y columnas no se pueden parametrizar: solo pueden venir del código o de la configuración del consumidor, siempre entre corchetes y con `]` duplicado (o `QUOTENAME` en el servidor).
 6. **Procedimientos almacenados** con `CommandType.StoredProcedure`, el nombre como texto y los argumentos como parámetros; un `EXEC` en texto solo con parámetros (como `SetSessionContextAsync`).
 
@@ -74,8 +74,6 @@ No se corrigen con este estándar; cada una necesita aprobación y su propio cha
 | Brecha | Dónde | Seguimiento |
 | :--- | :--- | :--- |
 | `DaoContext.ConnectionTimeout` fija el tiempo de espera del **comando**, no el de conexión | `DaoContext` | Documentado aquí |
-| Las extensiones `GetPublishedServerNameAsync`, `GetServerDateTimeAsync` y `SetSessionContextAsync` reciben el token pero no lo pasan a la ejecución | `DaoContextExt` | `P-16` |
-| Cadenas sin tamaño → `Size = 500` y truncamiento silencioso; `null` no se convierte en `DBNull.Value` | `DaoParameterCollection.AddCore` | `P-16` |
 | `AddWithValue`, esquema y tabla interpolados sin duplicar `]`, y la tabla se valida una vez por tipo de categoría aunque cambie la cadena de conexión | `SqlLogger` | `P-16` |
 | `ReadCommitted` en el UoW frente a `Snapshot` en `IDaoContext.BeginTransaction` | `DaoUnitOfWork`, `DaoContext` | Contrato vigente (§4.3) |
 | Nulabilidad de `translate` en `ExecuteReader` | `DaoContext` | `P-15` |
@@ -85,7 +83,7 @@ No se corrigen con este estándar; cada una necesita aprobación y su propio cha
 ## 10. Lista de comprobación
 
 - [ ] ¿Todos los valores van como parámetros con tipo, y las cadenas largas con tamaño?
-- [ ] ¿`DBNull.Value` para `NULL` y los identificadores fuera de la entrada del usuario?
+- [ ] ¿`NULL` enviado por la colección (o `DBNull.Value` fuera de ella) y los identificadores fuera de la entrada del usuario?
 - [ ] ¿Contexto liberado con `using` y sin uso concurrente?
 - [ ] ¿Transacción explícita, con nivel de aislamiento indicado, `using` y `Commit`?
 - [ ] ¿`DbException` envuelta en `DataAccessException`, sin tragarse errores?

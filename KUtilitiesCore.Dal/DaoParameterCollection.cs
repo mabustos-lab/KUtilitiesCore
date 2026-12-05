@@ -7,11 +7,20 @@ using System.Reflection;
 namespace KUtilitiesCore.Dal
 {
     /// <summary>
-    /// Implementación decolección de parámetros de base de datos.
+    /// Implementación de colección de parámetros de base de datos.
     /// </summary>
+    /// <remarks>
+    /// Aplica a todas las sobrecargas de <c>Add</c> las reglas descritas en
+    /// <see cref="IDaoParameterCollection"/> para el tamaño de las cadenas y los valores nulos.
+    /// </remarks>
     public sealed class DaoParameterCollection : IDaoParameterCollection
     {
         #region Fields
+
+        // Mayor longitud declarable de un nvarchar no max; con más caracteres se usa MaxSize.
+        private const int DefaultStringSize = 4000;
+
+        private const int MaxSize = -1;
 
         private static readonly Dictionary<Type, DbType> _typeMappings = new()
         {
@@ -141,8 +150,8 @@ namespace KUtilitiesCore.Dal
             int size, byte scale, byte precision,
             ParameterDirection direction = ParameterDirection.Input)
         {
-            CreateAndAdd(
-                ResolveClrType(value),
+            AddValue(
+                value,
                 p =>
                 {
                     p.ParameterName = parameterName;
@@ -151,7 +160,8 @@ namespace KUtilitiesCore.Dal
                     p.Size = size;
                     p.Precision = precision;
                     p.Scale = scale;
-                });
+                },
+                size);
         }
 
         /// <summary>
@@ -170,8 +180,8 @@ namespace KUtilitiesCore.Dal
         {
             // Cuando el valor llega tipado como object (ej. el valor de
             // sp_set_session_context), inferir el DbType del tipo en tiempo de ejecución.
-            CreateAndAdd(
-                ResolveClrType(value),
+            AddValue(
+                value,
                 p =>
                 {
                     p.ParameterName = parameterName;
@@ -191,7 +201,7 @@ namespace KUtilitiesCore.Dal
         /// <param name="scale">Escala decimal del parámetro.</param>
         /// <param name="precision">Precisión decimal del parámetro.</param>
         /// <param name="direction">Dirección del parámetro en el comando SQL.</param>
-        public void Add(string parameterName, object value,
+        public void Add(string parameterName, object? value,
             DbType dbType, int size, byte scale, byte precision,
             ParameterDirection direction = ParameterDirection.Input)
         {
@@ -206,7 +216,8 @@ namespace KUtilitiesCore.Dal
                     p.Precision = precision;
                     p.Scale = scale;
                     p.DbType = dbType;
-                });
+                },
+                size);
         }
 
         /// <summary>
@@ -273,7 +284,7 @@ namespace KUtilitiesCore.Dal
 
         /// <summary>
         /// Obtiene el valor de un parámetro de salida convertido al tipo solicitado.
-        /// Si el parámetro no existe o el proveedor devolvió <see langword="null"/>,
+        /// Si el parámetro no existe o su valor es <see langword="null"/> o <see cref="DBNull"/>,
         /// se devuelve el valor por defecto del tipo (incluida una referencia nula
         /// para tipos de referencia), por lo que el llamador debe validar el resultado
         /// según su contexto.
@@ -281,12 +292,16 @@ namespace KUtilitiesCore.Dal
         /// <typeparam name="TValue">Tipo al que se convierte el valor del parámetro.</typeparam>
         /// <param name="parameterName">Nombre del parámetro cuyo valor se obtiene.</param>
         /// <exception cref="ArgumentNullException">Se lanza si <paramref name="parameterName"/> es nulo o vacío.</exception>
+        /// <exception cref="InvalidCastException">Se lanza si el valor es de un tipo incompatible.</exception>
         public TValue? GetParamValue<TValue>(string parameterName)
         {
             if (string.IsNullOrEmpty(parameterName))
                 throw new ArgumentNullException(nameof(parameterName));
             if (Contains(parameterName))
-                return (TValue?)_parameters[parameterName].Value;
+            {
+                object? value = _parameters[parameterName].Value;
+                return value is null or DBNull ? default : (TValue)value;
+            }
             return default;
         }
 
@@ -315,24 +330,72 @@ namespace KUtilitiesCore.Dal
                 throw new ArgumentException("La expresión debe referirse a una propiedad.");
         }
 
-        private void AddCore(DbParameter parameter, Action<DbParameter> configure)
+        private void AddCore(DbParameter parameter, Action<DbParameter> configure, int requestedSize = 0)
         {
             configure(parameter);
 
-            if (parameter.DbType == DbType.String && parameter.Size == 0)
-                parameter.Size = 500;
+            // El tamaño se calcula antes de convertir null: DBNull y null cuentan como longitud 0.
+            ApplyDefaultStringSize(parameter, requestedSize);
+            NormalizeNullValue(parameter);
 
             _parameters[parameter.ParameterName] = parameter;
         }
 
-        private void CreateAndAdd(Type type, Action<DbParameter> configure)
+        // Se decide por el tamaño pedido y no por parameter.Size: sin tamaño fijado, el proveedor
+        // devuelve ahí la longitud del valor.
+        private static void ApplyDefaultStringSize(DbParameter parameter, int requestedSize)
+        {
+            if (parameter.DbType != DbType.String || requestedSize != 0)
+                return;
+
+            // Una salida necesita el máximo: el cliente no conoce la longitud que devolverá el servidor.
+            if (parameter.Direction is ParameterDirection.Output or ParameterDirection.InputOutput)
+            {
+                parameter.Size = MaxSize;
+                return;
+            }
+
+            if (parameter.Direction != ParameterDirection.Input)
+                return;
+
+            int length = parameter.Value switch
+            {
+                string text => text.Length,
+                char[] characters => characters.Length,
+                _ => 0
+            };
+            parameter.Size = length <= DefaultStringSize ? DefaultStringSize : MaxSize;
+        }
+
+        private static void NormalizeNullValue(DbParameter parameter)
+        {
+            if (parameter.Value is null
+                && parameter.Direction is ParameterDirection.Input or ParameterDirection.InputOutput)
+            {
+                parameter.Value = DBNull.Value;
+            }
+        }
+
+        private void AddValue<TType>(TType value, Action<DbParameter> configure, int requestedSize = 0)
+        {
+            // Un object nulo no tiene tipo que inferir: se conserva el DbType del proveedor.
+            if (typeof(TType) == typeof(object) && value is null)
+            {
+                AddCore(_parameterFactory(), configure, requestedSize);
+                return;
+            }
+
+            CreateAndAdd(ResolveClrType(value), configure, requestedSize);
+        }
+
+        private void CreateAndAdd(Type type, Action<DbParameter> configure, int requestedSize = 0)
         {
             if (!_typeMappings.TryGetValue(type, out var dbType))
                 throw new NotSupportedException($"Tipo '{type.Name}' no soportado.");
 
             var parameter = _parameterFactory();
             parameter.DbType = dbType;
-            AddCore(parameter, configure);
+            AddCore(parameter, configure, requestedSize);
         }
 
         /// <summary>

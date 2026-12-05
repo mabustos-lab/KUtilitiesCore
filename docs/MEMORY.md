@@ -21,6 +21,7 @@
 | 2026-12-01 | DPAPI en `Encryption` se compila en `net10.0` con `[SupportedOSPlatform("windows")]` (sin `#if` ni TFM `-windows`) | `openspec/changes/archive/2026-12-03-github-updater-private-releases` |
 | 2026-12-01 | La suite se publica como `v3.0.0` (SemVer, Q-06); Encryption y GitHubUpdater juntos | `docs/development_guide.md` §7 |
 | 2026-12-03 | La transacción local de la carga masiva es `ReadCommitted` (no configurable; `IDaoContext.BeginTransaction` sigue en `Snapshot`) y las pruebas contra SQL Server real son opcionales con `KUTILS_IT_SQL_CONNECTION`, sin dependencias nuevas | `openspec/changes/fix-bulk-local-transaction` |
+| 2026-12-05 | Resto de `P-16` en dos changes (`fix-dal-sql-parameters`, `fix-sqllogger-sql-client`). En `Dal`: cadena de entrada sin tamaño → 4000 o -1 según longitud, salidas → -1; `null` → `NULL` en todas las sobrecargas (incluido `Add<object>`) y `GetParamValue` devuelve `default` ante `DBNull`. En `SqlLogger`: parámetros tipados que recortan los textos más largos que su columna en lugar de perder la entrada, y pruebas solo de integración opcional (sin costura pública) | `openspec/changes/fix-dal-sql-parameters`, `openspec/changes/fix-sqllogger-sql-client` |
 | 2026-11-30 | Perfil del proyecto: LIB + WPF (componentes de librería) + WinForms + cliente SQL Server; sin API, sin WEB, sin proyecto de BD | `WORKLOG.md` |
 
 ## Hallazgos
