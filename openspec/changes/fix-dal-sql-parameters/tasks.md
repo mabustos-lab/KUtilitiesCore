@@ -27,7 +27,7 @@
 - `ArgumentNullException`: `GetParamValue` con nombre nulo o vacío, sin cambios.
 - `InvalidCastException`: `GetParamValue<T>` con un valor de tipo incompatible (ya no con `DBNull`).
 - `DataAccessException`: errores del servidor al ejecutar (incluido el 2628 por texto más largo que la columna), sin cambios en el envoltorio.
-- `OperationCanceledException` (o la del proveedor): cancelación de las extensiones; no se envuelve.
+- `OperationCanceledException` (o la del proveedor): token ya cancelado; no se envuelve. Cancelado durante la ejecución llega como `DataAccessException` (`P-17`).
 
 ## 0. Configuración: crear la rama (OBLIGATORIO - PRIMER PASO)
 
@@ -77,6 +77,13 @@
 - [x] 7.3 Wiki `docs/KUtilitiesCore.Dal.md`: «Qué NO hacer» (quitar la advertencia de `null` y de 500 caracteres; añadir que un texto más largo que la columna ahora da error) y la tabla de `IDaoParameterCollection`
 - [x] 7.4 `docs/adr/ARCHITECTURE.md` §4 (archivo protegido): **pedir aprobación al desarrollador** para añadir el contrato de parámetros de `Dal` (regla de tamaño y `NULL`); aplicarlo solo si la aprueba
 - [x] 7.5 `docs/PLAN.md` (`P-16`: parámetros y cancelación hechos; queda `SqlLogger` si su change no se aplicó) y entrada en `docs/WORKLOG.md`
+
+## 8. Hallazgos de la revisión adversarial (2026-12-05)
+
+- [x] 8.1 (H2) Prueba de `null` en `InputOutput`, comprobada por mutación
+- [x] 8.2 (H5) «Token ya cancelado» en las tres extensiones y con la conexión cerrada (integración opcional)
+- [x] 8.3 (H3, H4, H7 y H1 documentado) Corregir estándar, wiki, `PLAN.md` (con `P-17`), `MEMORY.md` y `WORKLOG.md`
+- [x] 8.4 `dotnet build` en `Debug` y `Release` y `dotnet test --solution`; actualizar el reporte
 
 ## Workflow follow-up
 

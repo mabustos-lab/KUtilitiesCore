@@ -9,7 +9,7 @@
 1. **Todo valor viaja como parámetro.** Nunca concatenes ni interpoles valores en el texto SQL. En `Dal`, usa `IDaoParameterCollection` (`context.CreateParameterCollection()`).
 2. **Tipo explícito.** Prefiere `Add<TType>(nombre, valor)`, que infiere el `DbType` de una tabla cerrada de tipos (un tipo fuera de la tabla lanza `NotSupportedException`), o `Add(nombre, valor, DbType, size, scale, precision)`. En código nuevo no uses `AddWithValue`.
 3. **Cadenas con tamaño.** La colección declara una cadena (`DbType.String`) sin tamaño, o con tamaño 0, así: de entrada, 4000 si el texto tiene hasta 4000 caracteres y `-1` (`nvarchar(max)`) si tiene más; de salida o de entrada/salida, `-1`. Un tamaño explícito se respeta: indícalo cuando conozcas el de la columna. El tamaño se fija en `Add`: no cambies `Value` después por un texto más largo, porque SqlClient lo trunca en silencio.
-4. **`NULL`.** En las direcciones `Input` e `InputOutput`, la colección envía un `null` como `NULL` (`DBNull.Value` sigue siendo válido) y `GetParamValue<T>` devuelve `default` ante `NULL`. Con `DbParameter` creados fuera de la colección, pasa `DBNull.Value`.
+4. **`NULL`.** En las direcciones `Input` e `InputOutput`, la colección envía un `null` como `NULL` (`DBNull.Value` solo se admite en la sobrecarga con `DbType`: con las genéricas, incluida `SetSessionContextAsync`, lanza `NotSupportedException`) y `GetParamValue<T>` devuelve `default` ante `NULL`. Con `DbParameter` creados fuera de la colección, pasa `DBNull.Value`.
 5. **Identificadores fuera de la entrada del usuario.** Tablas, esquemas y columnas no se pueden parametrizar: solo pueden venir del código o de la configuración del consumidor, siempre entre corchetes y con `]` duplicado (o `QUOTENAME` en el servidor).
 6. **Procedimientos almacenados** con `CommandType.StoredProcedure`, el nombre como texto y los argumentos como parámetros; un `EXEC` en texto solo con parámetros (como `SetSessionContextAsync`).
 
@@ -75,6 +75,7 @@ No se corrigen con este estándar; cada una necesita aprobación y su propio cha
 | :--- | :--- | :--- |
 | `DaoContext.ConnectionTimeout` fija el tiempo de espera del **comando**, no el de conexión | `DaoContext` | Documentado aquí |
 | `AddWithValue`, esquema y tabla interpolados sin duplicar `]`, y la tabla se valida una vez por tipo de categoría aunque cambie la cadena de conexión | `SqlLogger` | `P-16` |
+| La cancelación durante la ejecución llega como `DataAccessException` (SqlClient lanza `SqlException` y se envuelve), contra §4 | Métodos asíncronos de `DaoContext` | `P-17` |
 | `ReadCommitted` en el UoW frente a `Snapshot` en `IDaoContext.BeginTransaction` | `DaoUnitOfWork`, `DaoContext` | Contrato vigente (§4.3) |
 | Nulabilidad de `translate` en `ExecuteReader` | `DaoContext` | `P-15` |
 | `TrustServerCertificate = true` y clave AES compilada por omisión | `ConnectionBuilderBase.Reset`, `SecureConnectionBuilder` | Configuración del consumidor |

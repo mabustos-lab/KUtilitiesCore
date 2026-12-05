@@ -305,7 +305,9 @@ Acoplamientos notables: `DaoContext` usa `ILogger<DaoContext>` e `IMetrics` (Log
 - No usar `GetResultUnsafe<TResult>` si el resultado no se mapeó con el delegado de `WithResult`: lanza `InvalidCastException` (`Helpers/ReaderResultSet.cs`).
 - No esperar que `BulkOperationsService` finalice una transacción externa: confirmarla o revertirla es del llamador, también si la carga falla (`BulkInsert/BulkOperationsService.cs`).
 - No cambiar `DbParameter.Value` después de `Add` por un texto más largo: el tamaño de la cadena se fija al agregar y un texto de más de 4000 caracteres se truncaría (`DaoParameterCollection.cs`).
-- No pasar a una cadena un texto más largo que la columna o el parámetro del procedimiento: el servidor responde con error y llega como `DataAccessException`.
+- No confiar en que el servidor rechace un texto largo: al guardarlo en una columna más corta da error (`DataAccessException`), pero un parámetro de procedimiento más corto lo trunca sin avisar.
+- No pasar `DBNull.Value` a las sobrecargas genéricas de `Add` ni a `SetSessionContextAsync`: lanzan `NotSupportedException`; usa `null`.
+- No esperar `OperationCanceledException` si se cancela durante la ejecución: hoy llega `DataAccessException` (`DaoContext.cs`).
 - No usar valores de más de 4000 caracteres en `SetSessionContextAsync`: `sql_variant` no admite `nvarchar(max)` (`DaoContextExt.cs`).
 
 El código cliente nuevo o modificado sigue [`sql-client-standards.md`](sql-client-standards.md).

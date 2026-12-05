@@ -57,7 +57,7 @@ El cambio es solo de metadatos de nulabilidad en un parámetro de entrada: no ro
 
 ### D5. Token en las extensiones
 
-`ScalarAsync<T>(sql, cancellationToken: cancellationToken)` y `ExecuteNonQueryAsync(sql, parámetros, cancellationToken: cancellationToken)`, con argumentos con nombre para no tocar los demás valores por omisión. `ConfigureAwait(false)` se mantiene. La excepción de cancelación no se envuelve (`DaoContext` solo envuelve `DbException`; §4 del estándar).
+`ScalarAsync<T>(sql, cancellationToken: cancellationToken)` y `ExecuteNonQueryAsync(sql, parámetros, cancellationToken: cancellationToken)`, con argumentos con nombre para no tocar los demás valores por omisión. `ConfigureAwait(false)` se mantiene. Con el token ya cancelado, la excepción de cancelación no se envuelve. Cancelada durante la ejecución, SqlClient lanza `SqlException` y `DaoContext` la envuelve en `DataAccessException`, contra §4 del estándar: se corrige aparte (`P-17`).
 
 ### D6. Pruebas
 
@@ -83,7 +83,7 @@ El cambio es solo de metadatos de nulabilidad en un parámetro de entrada: no ro
 
 ## Risks / Trade-offs
 
-- [Un consumidor dependía del truncamiento a 500 de un valor asignado después de `Add`] → ahora recibe `DataAccessException` (error 2628 del servidor). Mitigación: sección de cambios incompatibles en las notas de la versión (Q-06) y regla en la wiki y en el estándar; el mensaje del servidor nombra la columna.
+- [Un consumidor dependía del truncamiento a 500 de un valor asignado después de `Add`] → al guardar en una columna más corta recibe `DataAccessException` (error 2628); un parámetro de procedimiento más corto trunca sin error. Mitigación: sección de cambios incompatibles en las notas de la versión (Q-06) y regla en la wiki y en el estándar; el mensaje del servidor nombra la columna.
 - [El consumidor cambia `DbParameter.Value` después de `Add` por un texto más largo] → con `Size = 4000` se truncaría a 4000. Mitigación: documentado en `<remarks>`; fuera de alcance (proposal).
 - [Plan cache] → dos formas por parámetro (`nvarchar(4000)` y `nvarchar(max)`) en lugar de una (`nvarchar(500)`). Aceptado: es la misma convención de EF Core.
 - [`Add<int>("id")` de entrada sin valor ahora envía `NULL` en lugar de fallar en el servidor] → coherente con la spec; se documenta.

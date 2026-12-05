@@ -3,6 +3,13 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-05 — Hallazgos de la revisión adversarial de `fix-dal-sql-parameters`
+
+- **Origen:** revisión en sesión aparte; veredicto rechazado por H1 y H2.
+- **Cambios:** pruebas de `null` en `InputOutput` (H2) y de token ya cancelado en las tres extensiones (H5); documentación corregida (H3, H4, H7). Sin cambios de código en `Dal`.
+- **H1:** documentado como se comporta hoy; la corrección queda en `P-17`.
+- **Sin acción:** H6 (guarda sin efecto observable).
+
 ## 2026-12-05 — Implementación de `fix-dal-sql-parameters`
 
 - **Rama:** `fix/fix-dal-sql-parameters`.

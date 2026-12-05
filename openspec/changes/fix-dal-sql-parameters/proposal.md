@@ -28,11 +28,11 @@
 **Compatibilidad (paquete NuGet `KUtilitiesCore.Dal`):** no cambia ninguna firma pública, pero sí el comportamiento observable:
 
 - Una cadena de entrada sin tamaño pasa a declararse como 4000 o -1 en lugar de la longitud del valor. Un texto pasado en `Add` llega completo, como hoy.
-- Un texto de más de 500 caracteres asignado a `Value` **después** de `Add` sobre un parámetro agregado sin valor, nulo o vacío ya no se corta a 500: ahora el límite es 4000. Si la columna es más corta, el servidor responde con un error (2628) envuelto en `DataAccessException`. **Es incompatible para quien dependía de ese truncamiento.**
+- Un texto de más de 500 caracteres asignado a `Value` **después** de `Add` sobre un parámetro agregado sin valor, nulo o vacío ya no se corta a 500: ahora el límite es 4000. Si se guarda en una columna más corta, el servidor responde con un error (2628) envuelto en `DataAccessException`; si es un parámetro más corto de un procedimiento, SQL Server lo trunca sin error. **Es incompatible para quien dependía de ese truncamiento.**
 - Un parámetro de salida o de entrada/salida de texto sin tamaño ya no se corta (ni a 500 ni a la longitud del valor inicial).
 - `sp_set_session_context` recibe un `sql_variant`, que no admite `nvarchar(max)`: un valor de sesión de más de 4000 caracteres produce ahora un error del servidor (15600, comprobado); antes ya se enviaba completo y fallaba igual si se pasaba en `Add`.
 - `null` deja de fallar: se envía `NULL`.
-- La cancelación de las tres extensiones ahora sí detiene la consulta y lanza `OperationCanceledException` (o la excepción de cancelación del proveedor).
+- La cancelación de las tres extensiones ahora sí detiene la consulta. Con el token ya cancelado se lanza `OperationCanceledException`; si se cancela durante la ejecución, `DaoContext` envuelve la excepción del proveedor en `DataAccessException` (se corrige en otro change, `P-17`).
 
 No afecta a implementadores externos de `DataAccess` (la abstracción no cambia).
 
@@ -61,6 +61,8 @@ Ninguna. `dal-connection-lifecycle` describe los hooks de apertura, no la utilid
 Sin paquetes nuevos. Documentación: `docs/sql-client-standards.md` §1.3, §1.4 y §9; `docs/PITFALLS.md`; wiki `docs/KUtilitiesCore.Dal.md`; `docs/adr/ARCHITECTURE.md` §4.6 (archivo protegido, aprobado el 2026-12-05).
 
 ## Fuera de alcance
+
+- Traducir a `OperationCanceledException` la cancelación durante la ejecución en `DaoContext` (afecta a todos sus métodos asíncronos): `P-17`.
 
 - `SqlLogger` (`AddWithValue`, `]` sin duplicar, validación de tabla por tipo): change `fix-sqllogger-sql-client`.
 - `P-15` (nulabilidad de `translate` en `ExecuteReader`) y los menores m4/m5/m7 de la revisión de `fix-bulk-local-transaction`.

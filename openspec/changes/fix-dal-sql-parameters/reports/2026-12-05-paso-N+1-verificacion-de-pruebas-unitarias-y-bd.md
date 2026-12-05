@@ -40,3 +40,17 @@ Con Microsoft.Data.SqlClient 7.1.2 y SQL Server local:
 ## Qué no verifica la CI
 
 Las 3 pruebas nuevas de integración quedan `Inconclusive` sin `KUTILS_IT_SQL_CONNECTION`.
+
+## Tras la revisión adversarial
+
+Las cifras anteriores son previas a la revisión. Después de corregir los hallazgos:
+
+| Comando | Resultado |
+| :-- | :-- |
+| `dotnet build KUtilitiesCore.sln --no-incremental` en `Debug` y `Release` | 0 warnings, 0 errores |
+| `dotnet test --project KUtilitiesCore.DataAccessTests` con `KUTILS_IT_SQL_CONNECTION` | 103: 103 correctas |
+| `dotnet test --solution KUtilitiesCore.sln` sin la variable | 646: 622 correctas, 24 omitidas, 0 fallidas |
+
+- H2: al quitar `InputOutput` de la conversión de `null`, falla `Add_NullInputOutput_SendsDbNullWithMaxSize` (28 de 29); restaurado, 29 de 29.
+- H5: 6 casos de integración (tres extensiones, conexión abierta y cerrada); en total 8 pruebas nuevas de integración quedan `Inconclusive` sin la variable.
+- H1: el escenario «Cancelación durante la ejecución» no tiene prueba automatizada; lo midió la revisión con una sonda (`WAITFOR DELAY`). Corrección en `P-17`.

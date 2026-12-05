@@ -78,6 +78,10 @@ En las direcciones `Input` e `InputOutput`, todo valor nulo de C# DEBERÁ (SHALL
 - **WHEN** se agrega `Add<int>("id")` o `Add("id", DbType.Int32)` con la dirección por omisión (`Input`)
 - **THEN** el valor del parámetro es `DBNull.Value`
 
+#### Scenario: Parámetro de entrada/salida con valor nulo
+- **WHEN** se agrega `Add<string>("dato", null, ParameterDirection.InputOutput)`
+- **THEN** el valor del parámetro es `DBNull.Value` y `Size = -1`
+
 #### Scenario: Parámetro de salida sin valor
 - **WHEN** se agrega `Add<int>("total", ParameterDirection.Output)`
 - **THEN** el valor del parámetro no se modifica (sigue nulo) porque el servidor no lo lee

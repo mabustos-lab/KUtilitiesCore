@@ -44,17 +44,41 @@ namespace KUtilitiesCore.Dal.Tests
         }
 
         [TestMethod]
-        public async Task GetServerDateTimeAsync_CanceledToken_EndsCanceled()
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task GetPublishedServerNameAsync_CanceledToken_EndsCanceled(bool closeConnection)
+            => await AssertEndsCanceledAsync(
+                (context, token) => context.GetPublishedServerNameAsync(token), closeConnection);
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task GetServerDateTimeAsync_CanceledToken_EndsCanceled(bool closeConnection)
+            => await AssertEndsCanceledAsync(
+                (context, token) => context.GetServerDateTimeAsync(token), closeConnection);
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task SetSessionContextAsync_CanceledToken_EndsCanceled(bool closeConnection)
+            => await AssertEndsCanceledAsync(
+                (context, token) => context.SetSessionContextAsync(
+                    new KeyValuePair<string, object>("Usuario", "jPerez"), token),
+                closeConnection);
+
+        private static async Task AssertEndsCanceledAsync(
+            Func<DaoContext, CancellationToken, Task> operation, bool closeConnection)
         {
             using var environment = SqlIntegrationEnvironment.Create();
             using var context = environment.CreateContext();
-            _ = context.Connection;
+            var connection = context.Connection;
+            if (closeConnection)
+                await connection.CloseAsync();
             using var source = new CancellationTokenSource();
             await source.CancelAsync();
 
             // DataAccessException no deriva de OperationCanceledException: si la envolviera, falla.
-            await Assert.ThrowsAsync<OperationCanceledException>(
-                () => context.GetServerDateTimeAsync(source.Token));
+            await Assert.ThrowsAsync<OperationCanceledException>(() => operation(context, source.Token));
         }
     }
 }

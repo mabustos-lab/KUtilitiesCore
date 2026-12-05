@@ -204,6 +204,17 @@ namespace KUtilitiesCore.Dal.Tests
         }
 
         [TestMethod]
+        public void Add_NullInputOutput_SendsDbNullWithMaxSize()
+        {
+            var parameters = CreateCollection();
+
+            parameters.Add<string>("data", (string)null!, ParameterDirection.InputOutput);
+
+            Assert.AreEqual(DBNull.Value, parameters["data"].Value);
+            Assert.AreEqual(-1, parameters["data"].Size);
+        }
+
+        [TestMethod]
         public void Add_OutputWithoutValue_LeavesValueNull()
         {
             var parameters = CreateCollection();
