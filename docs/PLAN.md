@@ -5,7 +5,7 @@
 
 ## Objetivo activo
 
-**Punto de reanudación (2026-12-04).** Rama `feature/import-wizard-validate-on-load`, con `import-wizard-validate-on-load` archivado y su PR contra `Dev-NET10` pendiente de revisión. Para continuar en un chat nuevo: «lee docs/PLAN.md y continúa con lo pendiente».
+**Punto de reanudación (2026-12-05).** `import-wizard-validate-on-load` fusionado en `Dev-NET10` (PR 138). `fix-wizard-revalidation-failures` confirmado y archivado en `fix/fix-wizard-revalidation-failures` (26 de 26 tareas, H1 a H5 corregidos); sin push: falta abrir el PR contra `Dev-NET10`. No hay change activo. Para continuar en un chat nuevo: «lee docs/PLAN.md y continúa con lo pendiente».
 
 ### Hecho
 
@@ -30,8 +30,22 @@
   - [x] Revisión adversarial (informe en `openspec/changes/archive/2026-12-04-import-wizard-validate-on-load/reports/`): 2 mayores y 8 menores corregidos.
   - [x] Paso 13 del checklist repetido en ambos asistentes (2026-12-04).
   - [x] Commits y archivo; specs `import-wizard`, `import-wizard-core` y `single-source-import` sincronizadas.
-  - [ ] Revisión y fusión del PR contra `Dev-NET10` por el desarrollador.
-- [ ] Seguimientos de esa revisión: una regla que sigue lanzando durante la revalidación por edición llega sin capturar a la interfaz; borrar una fila de la vista previa hace que `Revalidate` lance `DeletedRowInaccessibleException` (previo al change); comprobar el ancho del número de fila en WinForms a 125-150 % de escala.
+  - [x] PR 138 fusionado en `Dev-NET10` por el desarrollador (2026-12-04).
+- [ ] `fix-wizard-revalidation-failures` (dos seguimientos de esa revisión: excepción sin capturar en la revalidación diferida y borrado de filas en la vista previa).
+  - [x] Implementado y verificado el 2026-12-04: 0 warnings en `Debug` y `Release`; solución 586 pruebas, 570 correctas, 16 omitidas.
+  - [x] Checklist manual de UI ejecutado por el desarrollador: sin errores críticos (tarea 4.4).
+  - [x] Texto de `ARCHITECTURE.md` §4.4 aprobado y aplicado (tarea 4.6).
+  - [x] Observaciones del checklist decididas (2026-12-04): la numeración con Excel tras borrar es la esperada; el aviso del fallo en segundo plano abre el detalle al pulsarlo.
+  - [x] Detalle al pulsar implementado (2026-12-05): 0 warnings en `Debug` y `Release`; solución 599 pruebas, 583 correctas, 16 omitidas.
+  - [x] El desarrollador repitió el bloque «Regla que lanza» del checklist: todo correcto (2026-12-05, tarea 4.10).
+  - [x] Revisión adversarial (2026-12-05): H1 a H5 corregidos; solución 602 pruebas, 586 correctas, 16 omitidas.
+  - [x] Commits y archivo (2026-12-05); specs `import-wizard`, `import-wizard-core` y `single-source-import` sincronizadas.
+  - [ ] Push y PR contra `Dev-NET10`.
+  - Seguimientos sin abordar de esa revisión:
+    - [ ] H6: en WinForms el detalle del fallo solo se abre con el ratón y no se alcanza si el aviso no cabe en la barra.
+    - [ ] H7: una excepción de un suscriptor de `ErrorsChanged` o `ValidationFailed` se presenta como fallo de una regla o queda sin capturar.
+    - [ ] H8: una fila borrada conserva sus marcas; `table.HasErrors` del llamador puede seguir en `true`.
+- [ ] Comprobar el ancho del número de fila en WinForms a 125-150 % de escala.
 - [ ] Publicar los cambios de comportamiento de `import-wizard-validate-on-load` solo en una versión mayor (confirmar con el desarrollador).
 - [x] `P-16`, primera parte (`fix-bulk-local-transaction`): la carga masiva sin transacción externa confirma o revierte su transacción `ReadCommitted`.
 - [x] `fix-bulk-local-transaction`: frase de `ARCHITECTURE.md` §4.3 corregida con aprobación (tarea 5.4), `adversarial-review` aprobada con brechas y change archivado. Fusionados en `Dev-NET10` el PR 133 y el PR 135 (sustituye al 134, cerrado sin fusionar).

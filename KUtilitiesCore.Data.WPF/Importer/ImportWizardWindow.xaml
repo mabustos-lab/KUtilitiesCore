@@ -129,9 +129,40 @@
         <DockPanel Grid.Row="5" Margin="0,6,0,0">
             <TextBlock Text="{Binding LoadedRowCount, StringFormat={x:Static p:Strings.ImportWizard_LoadedRowsFormat}}"
                        VerticalAlignment="Center"/>
-            <TextBlock Text="{Binding StatusMessage}"
+            <TextBlock x:Name="txtStatus"
+                       Text="{Binding StatusMessage}"
                        Margin="16,0,0,0"
-                       VerticalAlignment="Center"/>
+                       VerticalAlignment="Center">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding HasErrorDetail}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+            <!-- El mismo aviso como enlace cuando hay un detalle que consultar. -->
+            <TextBlock x:Name="txtStatusLink"
+                       Margin="16,0,0,0"
+                       VerticalAlignment="Center">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding HasErrorDetail}" Value="True">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+                <Hyperlink x:Name="lnkStatus"
+                           Command="{Binding ShowErrorDetailCommand}"
+                           AutomationProperties.AutomationId="StatusErrorDetailLink">
+                    <Run Text="{Binding StatusMessage, Mode=OneWay}"/>
+                </Hyperlink>
+            </TextBlock>
         </DockPanel>
     </Grid>
 </Window>

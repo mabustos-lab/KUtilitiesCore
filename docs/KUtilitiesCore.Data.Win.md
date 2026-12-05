@@ -144,7 +144,8 @@ Los métodos `*ForTesting` son públicos y existen para pruebas automatizadas; n
 - Al cargar se validan los datos, con cursor de espera: celdas e iconos nativos de `DataGridView` y lista de errores disponibles sin pulsar nada.
 - La vista previa muestra los encabezados de fila con el número desde 1 (posición en los datos cargados, también al filtrar) y, con error, el icono nativo cuyo tooltip es `DataRow.RowError`.
 - **Incompatibilidad** (change `import-wizard-validate-on-load`): «Aceptar e Importar» queda deshabilitado mientras haya errores (antes seguía habilitado) y el aviso indica cuántos hay.
-- Un fallo inesperado de la validación se notifica con `ShowMessage` y un aviso persistente; `OnProcessImportFinished` no se invoca en la validación inicial.
+- Un fallo inesperado de la validación al cargar se notifica con `ShowMessage` y un aviso persistente; si ocurre en segundo plano (tras editar o borrar), solo con el aviso en la barra de estado, que al pulsarlo muestra con `ShowMessage` el detalle del último fallo; deja de ser un enlace cuando otro estado lo sustituye. Lo mismo ocurre si lanza `RevalidateAfterEdit()` desde un formulario derivado. El detalle se abre con el ratón: la etiqueta de la barra de estado no recibe foco de teclado. `OnProcessImportFinished` no se invoca en las validaciones inicial ni diferida.
+- Las filas de la vista previa se pueden borrar (seleccionar por el encabezado y pulsar Supr): se revalida solo y no se importan. No hay deshacer; recargar el archivo las restaura. Sin filas, la barra de estado lo indica e importar queda deshabilitado.
 - La lista de errores numera las filas desde 1 (antes desde 0).
 
 ## 4. Dependencias y paquetes
