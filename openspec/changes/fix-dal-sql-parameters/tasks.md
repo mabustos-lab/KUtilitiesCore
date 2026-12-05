@@ -57,8 +57,8 @@
 ## 4. Pruebas de integración opcionales (`KUTILS_IT_SQL_CONNECTION`)
 
 - [x] 4.1 `DaoParameterIntegrationTests`, con `SqlIntegrationEnvironment.CreateContext()` y una tabla temporal `#ParamIt (Texto nvarchar(max) NULL)`: «Texto largo persistido completo» (10 000 caracteres leídos de vuelta) y «NULL persistido» (`Add<string>(n, null)` guarda `NULL`)
-- [x] 4.2 «Token ya cancelado»: `GetServerDateTimeAsync` con un token cancelado sobre un contexto abierto termina cancelada y no lanza `DataAccessException`
-- [x] 4.3 Verificar que sin la variable las tres pruebas quedan `Inconclusive` y, con ella (por ejemplo, `tempdb` local), pasan
+- [x] 4.2 «Token ya cancelado»: las tres extensiones con un token cancelado, con la conexión abierta y cerrada, terminan canceladas y no lanzan `DataAccessException` (ampliada por 8.2)
+- [x] 4.3 Verificar que sin la variable las pruebas de integración quedan `Inconclusive` (8 casos tras 8.2) y, con ella (por ejemplo, `tempdb` local), pasan
 
 ## 5. Revisar y actualizar las pruebas unitarias existentes (OBLIGATORIO)
 
@@ -84,6 +84,12 @@
 - [x] 8.2 (H5) «Token ya cancelado» en las tres extensiones y con la conexión cerrada (integración opcional)
 - [x] 8.3 (H3, H4, H7 y H1 documentado) Corregir estándar, wiki, `PLAN.md` (con `P-17`), `MEMORY.md` y `WORKLOG.md`
 - [x] 8.4 `dotnet build` en `Debug` y `Release` y `dotnet test --solution`; actualizar el reporte
+
+## 9. Hallazgos de la segunda revisión adversarial (2026-12-05)
+
+- [x] 9.1 Redactar «Cancelación durante la ejecución» como comportamiento vigente y anotarlo en `P-17`
+- [x] 9.2 Actualizar D6 y las tareas 4.2 y 4.3
+- [x] 9.3 XML docs: `DBNull.Value` en las sobrecargas genéricas lanza `NotSupportedException`; compilar con 0 warnings
 
 ## Workflow follow-up
 

@@ -31,7 +31,7 @@ Las extensiones `GetPublishedServerNameAsync`, `GetServerDateTimeAsync` y `SetSe
 
 #### Scenario: Cancelación durante la ejecución
 - **WHEN** el token se cancela mientras el servidor ejecuta el comando
-- **THEN** el comando se detiene y la tarea falla con `DataAccessException`, que conserva la excepción del proveedor como interna (comportamiento actual de `DaoContext`)
+- **THEN** el comando se detiene y la tarea falla sin devolver resultado. Comportamiento vigente, no deseado como contrato: `DaoContext` entrega hoy `DataAccessException` con la excepción del proveedor como interna, y `P-17` modificará este requisito
 
 #### Scenario: Sin token
 - **WHEN** se llama a cualquiera de las tres extensiones sin token (valor por omisión)

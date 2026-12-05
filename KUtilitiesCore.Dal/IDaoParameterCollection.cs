@@ -22,6 +22,11 @@ namespace KUtilitiesCore.Dal
     /// proveedor.
     /// </para>
     /// <para>
+    /// Para enviar <c>NULL</c> pasa <see langword="null"/>: <see cref="DBNull.Value"/> solo se admite
+    /// en la sobrecarga con <see cref="DbType"/>. En las sobrecargas genéricas, incluida
+    /// <c>Add&lt;object&gt;</c>, lanza <see cref="NotSupportedException"/>.
+    /// </para>
+    /// <para>
     /// El tamaño y los nulos se resuelven al agregar el parámetro: cambiar
     /// <see cref="DbParameter.Value"/> después no los recalcula, por lo que un texto de más de 4000
     /// caracteres asignado más tarde a un parámetro de tamaño 4000 se trunca.

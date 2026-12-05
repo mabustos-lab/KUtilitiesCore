@@ -3,6 +3,12 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-05 — Segunda revisión adversarial de `fix-dal-sql-parameters`
+
+- **Veredicto:** aprobado con brechas; tres hallazgos menores corregidos (spec de cancelación y `P-17`, D6 y tareas 4.2/4.3, XML docs sobre `DBNull.Value`).
+- **Verificación:** `Debug` y `Release` sin warnings; `DataAccessTests` con SQL Server local, 103 de 103.
+- **Pendiente:** commit, PR y archivo.
+
 ## 2026-12-05 — Hallazgos de la revisión adversarial de `fix-dal-sql-parameters`
 
 - **Origen:** revisión en sesión aparte; veredicto rechazado por H1 y H2.

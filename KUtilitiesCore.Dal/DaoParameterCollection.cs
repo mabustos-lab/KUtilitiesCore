@@ -144,7 +144,8 @@ namespace KUtilitiesCore.Dal
         /// <param name="precision">Precisión decimal del parámetro.</param>
         /// <param name="direction">Dirección del parámetro en el comando SQL.</param>
         /// <exception cref="NotSupportedException">
-        /// Se lanza si el tipo <typeparamref name="TType"/> no tiene un mapeo a <see cref="DbType"/>.
+        /// Se lanza si el tipo <typeparamref name="TType"/> no tiene un mapeo a <see cref="DbType"/>,
+        /// o si el valor es <see cref="DBNull.Value"/> (usa <see langword="null"/>).
         /// </exception>
         public void Add<TType>(string parameterName, TType value,
             int size, byte scale, byte precision,
@@ -173,7 +174,8 @@ namespace KUtilitiesCore.Dal
         /// <param name="value">Valor inicial del parámetro.</param>
         /// <param name="direction">Dirección del parámetro en el comando SQL.</param>
         /// <exception cref="NotSupportedException">
-        /// Se lanza si el tipo <typeparamref name="TType"/> no tiene un mapeo a <see cref="DbType"/>.
+        /// Se lanza si el tipo <typeparamref name="TType"/> no tiene un mapeo a <see cref="DbType"/>,
+        /// o si el valor es <see cref="DBNull.Value"/> (usa <see langword="null"/>).
         /// </exception>
         public void Add<TType>(string parameterName, TType value,
             ParameterDirection direction = ParameterDirection.Input)
