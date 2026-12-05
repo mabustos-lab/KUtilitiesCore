@@ -3,6 +3,13 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-05 — Archivo y fusión de `fix-sqllogger-sql-client`
+
+- **Cambios:** PR 141 fusionado en `Dev-NET10` (`35b88b0`); change archivado en `openspec/changes/archive/2026-12-05-fix-sqllogger-sql-client/`; spec nueva `sql-logger`. Cierra `P-16`.
+- **Verificación:** check de CI del PR correcto; `openspec validate --specs`: 17 de 17. No se compiló ni se ejecutaron pruebas al archivar (solo cambian specs y documentación).
+- **No verificado:** la revisión adversarial no se repitió tras corregir H1 a H7.
+- **Pendiente:** `P-17`, `P-18`, `P-19`, y las notas de la versión (recorte de textos largos y nombres fijos al construir el logger; descripción del PR 141).
+
 ## 2026-12-05 — Hallazgos de la revisión adversarial de `fix-sqllogger-sql-client`
 
 - **Origen:** revisión en sesión aparte; veredicto rechazado por H1 y H2 (huecos de pruebas y spec).
