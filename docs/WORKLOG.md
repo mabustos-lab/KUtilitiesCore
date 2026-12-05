@@ -3,6 +3,15 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-05 — Revisión adversarial y archivo de `fix-dal-async-cancellation`
+
+- **Rama:** `fix/fix-dal-async-cancellation` (PR 143 contra `Dev-NET10`, sin fusionar).
+- **Revisión:** en sesión aparte con `adversarial-review`; veredicto aprobado con brechas, sin bloqueantes ni mayores. Hallazgos menores: huecos de pruebas (`P-24`), `ConfigureAwait(false)` en `ExecuteReaderAsync` (`P-25`, previo), notas de la versión para implementadores externos de `ISqlExecutorContext`/`IDaoContext`, y `PITFALLS.md` y `PLAN.md` imprecisos (corregidos). Preguntas `Q-13` (dependencia de la versión de SqlClient) y `Q-14` (§4.7 de `ARCHITECTURE.md` sin ADR). El desarrollador decidió archivar y dejarlos como seguimiento.
+- **Cambios:** change archivado en `openspec/changes/archive/2026-12-05-fix-dal-async-cancellation/`; spec nueva `dal-async-cancellation` y requisito «El token de cancelación llega a la ejecución» de `dal-context-extensions` sincronizado.
+- **Verificación:** `dotnet build KUtilitiesCore.sln --no-incremental -c Release` sin warnings; `openspec validate --specs` 18 de 18; con SQL Server local, `dotnet test --project KUtilitiesCore.DataAccessTests --filter "FullyQualifiedName~Cancellation"` 22 de 22.
+- **No verificado:** la suite completa no se volvió a ejecutar al archivar (solo cambian specs y documentación).
+- **Pendiente:** fusión del PR 143; `P-24`, `P-25`, `Q-13`, `Q-14`.
+
 ## 2026-12-05 — Implementación de `fix-dal-async-cancellation`
 
 - **Rama:** `fix/fix-dal-async-cancellation`, con PR contra `Dev-NET10`.

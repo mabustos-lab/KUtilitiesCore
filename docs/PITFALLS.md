@@ -86,7 +86,7 @@
 - **Fecha/Estado:** 2026-12-05 · resuelta (change `fix-dal-async-cancellation`)
 - **Síntoma:** cancelar el token durante la ejecución daba `DataAccessException` y un `LogError`.
 - **Causa:** SqlClient 7.1.2 lanza `SqlException`, no `OperationCanceledException`. Medido: dos errores con `Number=0` y `Class=11`, con mensajes localizados.
-- **Solución/Prevención:** decide por el token y por `SqlError.Number`/`Class`, nunca por el texto. En pruebas, abre la conexión antes de armar el temporizador y cancela cuando el comando ya empezó: una cancelación anterior a la ejecución da otra excepción.
+- **Solución/Prevención:** decide por el token y por `SqlError.Number`/`Class`, nunca por el texto. En pruebas, abre la conexión antes de armar el temporizador y cancela cuando el comando ya empezó: si el token ya está cancelado antes de ejecutar, la excepción es la de cancelación del propio proveedor (`OperationCanceledException` o una derivada), sin el mensaje propio de `DaoContext` ni `InnerException`, como admite el escenario «Token ya cancelado al empezar» de la spec `dal-async-cancellation`.
 
 ### `XACT_ABORT ON` + cancelación deja la transacción inutilizable
 - **Fecha/Estado:** 2026-12-05 · preventiva

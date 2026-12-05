@@ -22,7 +22,7 @@
 | 2026-12-01 | La suite se publica como `v3.0.0` (SemVer, Q-06); Encryption y GitHubUpdater juntos | `docs/development_guide.md` §7 |
 | 2026-12-03 | La transacción local de la carga masiva es `ReadCommitted` (no configurable; `IDaoContext.BeginTransaction` sigue en `Snapshot`) y las pruebas contra SQL Server real son opcionales con `KUTILS_IT_SQL_CONNECTION`, sin dependencias nuevas | `openspec/changes/fix-bulk-local-transaction` |
 | 2026-12-05 | Resto de `P-16` en dos changes (`fix-dal-sql-parameters`, `fix-sqllogger-sql-client`). En `Dal`: cadena de entrada sin tamaño → 4000 o -1 según longitud, salidas → -1; `null` → `NULL` en todas las sobrecargas (incluido `Add<object>`) y `GetParamValue` devuelve `default` ante `DBNull`. En `SqlLogger`: parámetros tipados que recortan los textos más largos que su columna en lugar de perder la entrada, y pruebas solo de integración opcional (sin costura pública) | `openspec/changes/archive/2026-12-05-fix-dal-sql-parameters`, `openspec/changes/archive/2026-12-05-fix-sqllogger-sql-client` |
-| 2026-12-05 | `P-17`: al cancelar durante la ejecución, los métodos asíncronos de `DaoContext` lanzan `OperationCanceledException` solo si el token está cancelado **y** la `SqlException` no trae un error del servidor (número distinto de 0 y severidad ≥ 11); si lo trae, sigue `DataAccessException`. Se descartó decidir solo por el token | `openspec/changes/fix-dal-async-cancellation` (design D2) |
+| 2026-12-05 | `P-17`: al cancelar durante la ejecución, los métodos asíncronos de `DaoContext` lanzan `OperationCanceledException` solo si el token está cancelado **y** la `SqlException` no trae un error del servidor (número distinto de 0 y severidad ≥ 11); si lo trae, sigue `DataAccessException`. Se descartó decidir solo por el token | `openspec/changes/archive/2026-12-05-fix-dal-async-cancellation` (design D2) |
 | 2026-11-30 | Perfil del proyecto: LIB + WPF (componentes de librería) + WinForms + cliente SQL Server; sin API, sin WEB, sin proyecto de BD | `WORKLOG.md` |
 
 ## Hallazgos
@@ -41,7 +41,8 @@
 
 | ID | Pregunta | Estado | Afecta a |
 | :--- | :--- | :--- | :--- |
-| — | No hay preguntas abiertas (2026-12-03). | — | — |
+| Q-13 | La spec `dal-async-cancellation` exige el mensaje propio y la excepción del proveedor como `InnerException`, lo que supone que SqlClient 7.x informa la cancelación como `SqlException`. Si una versión futura lanza `OperationCanceledException` directamente, pasaría sin envolver y la CI no lo detectaría. ¿Se relaja la spec («la excepción del proveedor, si la hay») o se fija a SqlClient 7.x? (revisión adversarial de `fix-dal-async-cancellation`, 2026-12-05) | Abierta | spec `dal-async-cancellation`, `Dal` |
+| Q-14 | `docs/adr/ARCHITECTURE.md` es archivo protegido «solo con ADR», pero las §4.4 a §4.7 se añadieron con la aprobación del desarrollador registrada en `WORKLOG.md`, sin ADR. ¿Sigue valiendo ese precedente o hace falta un ADR? (revisión adversarial de `fix-dal-async-cancellation`, 2026-12-05) | Abierta | `AGENTS.md` §4, `ARCHITECTURE.md` |
 
 ## Resueltas
 
