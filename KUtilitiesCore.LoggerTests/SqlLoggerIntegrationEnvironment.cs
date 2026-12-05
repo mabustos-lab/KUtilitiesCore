@@ -93,12 +93,43 @@ namespace KUtilitiesCore.LoggerTests
                 new SqlParameter("@table", SqlDbType.NVarChar, 128) { Value = tableName }) is 1;
         }
 
+        /// <summary>Indica si existe la base de datos.</summary>
+        public bool DatabaseExists(string databaseName)
+            => Scalar("SELECT COUNT(*) FROM sys.databases WHERE name = @name;", null,
+                new SqlParameter("@name", SqlDbType.NVarChar, 128) { Value = databaseName }) is 1;
+
+        /// <summary>Describe las columnas de la tabla del logger en orden: nombre, tipo y nulabilidad.</summary>
+        public IReadOnlyList<string> ReadColumns(SqlLoggerOptions options)
+        {
+            using var connection = Open(options.ConnectionString);
+            using var command = new SqlCommand(
+                "SELECT COLUMN_NAME + ' ' + DATA_TYPE + " +
+                "CASE WHEN DATA_TYPE = 'nvarchar' THEN '(' + CASE CHARACTER_MAXIMUM_LENGTH WHEN -1 THEN 'max' " +
+                "ELSE CAST(CHARACTER_MAXIMUM_LENGTH AS varchar(10)) END + ')' " +
+                "WHEN DATA_TYPE = 'datetime2' THEN '(' + CAST(DATETIME_PRECISION AS varchar(10)) + ')' ELSE '' END + " +
+                "CASE IS_NULLABLE WHEN 'YES' THEN ' NULL' ELSE ' NOT NULL' END " +
+                "FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = @schema AND TABLE_NAME = @table " +
+                "ORDER BY ORDINAL_POSITION;",
+                connection);
+            command.Parameters.Add("@schema", SqlDbType.NVarChar, 128).Value = options.SchemaName;
+            command.Parameters.Add("@table", SqlDbType.NVarChar, 128).Value = options.TableName;
+            using SqlDataReader reader = command.ExecuteReader();
+
+            var columns = new List<string>();
+            while (reader.Read())
+            {
+                columns.Add(reader.GetString(0));
+            }
+
+            return columns;
+        }
+
         /// <summary>Lee las filas escritas por el logger en el orden de inserción.</summary>
         public IReadOnlyList<LogRow> ReadRows(SqlLoggerOptions options)
         {
             using var connection = Open(options.ConnectionString);
             using var command = new SqlCommand(
-                "SELECT [Timestamp], [LogLevel], [Category], [UserName], [Message], [Exception], [ApplicationName] " +
+                "SELECT [Timestamp], [LogLevel], [Category], [UserName], [Message], [Exception], [ApplicationName], [EventId] " +
                 $"FROM {Quote(options.SchemaName)}.{Quote(options.TableName)} ORDER BY [Id];",
                 connection);
             using SqlDataReader reader = command.ExecuteReader();
@@ -113,7 +144,8 @@ namespace KUtilitiesCore.LoggerTests
                     reader.IsDBNull(3) ? null : reader.GetString(3),
                     reader.IsDBNull(4) ? null : reader.GetString(4),
                     reader.IsDBNull(5) ? null : reader.GetString(5),
-                    reader.IsDBNull(6) ? null : reader.GetString(6)));
+                    reader.IsDBNull(6) ? null : reader.GetString(6),
+                    reader.IsDBNull(7) ? null : reader.GetInt32(7)));
             }
 
             return rows;
@@ -121,14 +153,27 @@ namespace KUtilitiesCore.LoggerTests
 
         public void Dispose()
         {
-            foreach ((string schema, string table) in _tables.Distinct())
+            // Se intentan todos los borrados: un fallo no debe dejar huérfanos los demás objetos.
+            IEnumerable<string> statements = _tables.Distinct()
+                .Select(target => $"DROP TABLE IF EXISTS {Quote(target.Schema)}.{Quote(target.Table)};")
+                .Concat(_databases.Select(database => $"DROP DATABASE IF EXISTS {Quote(database)};"));
+
+            var failures = new List<Exception>();
+            foreach (string statement in statements.ToList())
             {
-                Execute($"DROP TABLE IF EXISTS {Quote(schema)}.{Quote(table)};");
+                try
+                {
+                    Execute(statement);
+                }
+                catch (SqlException ex)
+                {
+                    failures.Add(ex);
+                }
             }
 
-            foreach (string database in _databases)
+            if (failures.Count > 0)
             {
-                Execute($"DROP DATABASE IF EXISTS {Quote(database)};");
+                throw new AggregateException("No se pudieron borrar todos los objetos de la prueba.", failures);
             }
         }
 
@@ -165,5 +210,6 @@ namespace KUtilitiesCore.LoggerTests
         string? UserName,
         string? Message,
         string? Exception,
-        string? ApplicationName);
+        string? ApplicationName,
+        int? EventId);
 }

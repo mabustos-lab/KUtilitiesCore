@@ -1,6 +1,7 @@
 using KUtilitiesCore.Logger;
 using KUtilitiesCore.Logger.Options;
 using KUtilitiesCore.Logger.Providers;
+using Microsoft.Extensions.Logging;
 
 namespace KUtilitiesCore.LoggerTests
 {
@@ -36,6 +37,8 @@ namespace KUtilitiesCore.LoggerTests
 
             Assert.IsTrue(rows.Any(row => !IsDateTimeRounded(row.Timestamp)),
                 "Todas las marcas de tiempo están redondeadas a la precisión de datetime.");
+            Assert.IsTrue(rows.Any(row => row.Timestamp.Ticks % TimeSpan.TicksPerMillisecond != 0),
+                "Ninguna marca de tiempo conserva fracción por debajo del milisegundo.");
         }
 
         [TestMethod]
@@ -65,6 +68,41 @@ namespace KUtilitiesCore.LoggerTests
             Assert.IsNotNull(row.Exception);
             Assert.Contains(detail, row.Exception);
             Assert.Contains(nameof(InvalidOperationException), row.Exception);
+        }
+
+        [TestMethod]
+        public void Log_StoresEventId()
+        {
+            using var environment = SqlLoggerIntegrationEnvironment.Create();
+            SqlLoggerOptions options = environment.CreateOptions();
+
+            CreateLogger<CategoryA>(options).LogInformation("message", new EventId(4321, "Sample"));
+
+            Assert.AreEqual(4321, SingleRow(environment, options).EventId);
+        }
+
+        [TestMethod]
+        public void CreateLogger_CreatesColumnsWithDeclaredTypes()
+        {
+            using var environment = SqlLoggerIntegrationEnvironment.Create();
+            SqlLoggerOptions options = environment.CreateOptions();
+
+            CreateLogger<CategoryA>(options);
+
+            CollectionAssert.AreEqual(
+                new[]
+                {
+                    "Id int NOT NULL",
+                    "Timestamp datetime2(7) NOT NULL",
+                    "LogLevel nvarchar(50) NOT NULL",
+                    "Category nvarchar(255) NOT NULL",
+                    "EventId int NULL",
+                    "UserName nvarchar(255) NULL",
+                    "Message nvarchar(max) NULL",
+                    "Exception nvarchar(max) NULL",
+                    "ApplicationName nvarchar(100) NULL"
+                },
+                environment.ReadColumns(options).ToArray());
         }
 
         #endregion
@@ -203,6 +241,22 @@ namespace KUtilitiesCore.LoggerTests
         }
 
         [TestMethod]
+        public void CreateLogger_SameCategoryAndTableOtherConnectionString_CreatesTable()
+        {
+            using var environment = SqlLoggerIntegrationEnvironment.Create();
+            (string databaseName, string connectionString) = environment.ReserveDatabase();
+            environment.CreateDatabase(databaseName);
+            SqlLoggerOptions first = environment.CreateOptions();
+            var second = new SqlLoggerOptions { ConnectionString = connectionString, TableName = first.TableName };
+
+            CreateLogger<CategoryA>(first);
+            CreateLogger<CategoryA>(second).LogInformation("message", null);
+
+            Assert.IsTrue(environment.TableExists(second.SchemaName, second.TableName, connectionString));
+            Assert.HasCount(1, environment.ReadRows(second));
+        }
+
+        [TestMethod]
         public void CreateLogger_AfterFailedValidation_ValidatesAgain()
         {
             using var environment = SqlLoggerIntegrationEnvironment.Create();
@@ -227,6 +281,25 @@ namespace KUtilitiesCore.LoggerTests
             CreateLogger<CategoryA>(options);
 
             Assert.IsFalse(environment.TableExists(options.SchemaName, options.TableName));
+        }
+
+        #endregion
+
+        #region Test environment
+
+        [TestMethod]
+        public void Dispose_WhenDroppingTableFails_StillDropsDatabases()
+        {
+            using var observer = SqlLoggerIntegrationEnvironment.Create();
+            var environment = SqlLoggerIntegrationEnvironment.Create();
+            (string databaseName, _) = environment.ReserveDatabase();
+            environment.CreateDatabase(databaseName);
+            // Un identificador de más de 128 caracteres hace fallar el borrado de la tabla.
+            environment.Track("dbo", new string('x', 200));
+
+            Assert.Throws<AggregateException>(environment.Dispose);
+
+            Assert.IsFalse(observer.DatabaseExists(databaseName));
         }
 
         #endregion

@@ -252,7 +252,7 @@ Comportamiento de `GetLogger<T>(bool composite = false)`: sin proveedores devuel
 - Un valor nulo (mensaje, excepción o `ResolveUser` que devuelve `null`) se guarda como `NULL`.
 - Un `LogLevel`, `Category`, `UserName` o `ApplicationName` más largo que su columna se recorta; la entrada no se pierde.
 - `SchemaName` y `TableName` se tratan como identificadores delimitados (admiten `]`, `'` y espacios) y se leen al construir el logger. El esquema no se crea.
-- Con `AutoCreateTable`, la tabla se comprueba o crea una vez por destino (cadena de conexión, esquema y tabla) en el proceso, para todas las categorías. Un fallo no se recuerda: el siguiente logger reintenta.
+- Con `AutoCreateTable`, la tabla se comprueba o crea una vez por destino (cadena de conexión, esquema y tabla) en el proceso, para todas las categorías. Un fallo no se recuerda: el siguiente logger reintenta. Las comprobaciones pendientes se hacen de una en una, así que con el servidor caído crear varios loggers encadena sus tiempos de conexión (15 s por omisión; se ajusta con `Connect Timeout`).
 - Los errores no se propagan: se escriben en la salida de depuración.
 
 **Puntos de extensión**

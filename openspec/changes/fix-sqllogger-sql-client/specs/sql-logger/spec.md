@@ -11,7 +11,15 @@ Cada entrada DEBERÁ (SHALL) enviarse con parámetros declarados con el tipo y t
 
 #### Scenario: Marca de tiempo con precisión completa
 - **WHEN** se registran tres entradas seguidas
-- **THEN** cada `Timestamp` guardado está entre las horas locales tomadas antes y después de registrar, y al menos uno no es un valor redondeado a `datetime` (pasos de 1/300 s: dentro de cada 10 ms, `.0000000`, `.0033333` o `.0066667`)
+- **THEN** cada `Timestamp` guardado está entre las horas locales tomadas antes y después de registrar, y al menos uno no es un valor redondeado a `datetime` (pasos de 1/300 s: dentro de cada 10 ms, `.0000000`, `.0033333` o `.0066667`) y al menos uno tiene fracción por debajo del milisegundo
+
+#### Scenario: Identificador de evento
+- **WHEN** se registra una entrada con un `EventId` distinto de cero
+- **THEN** la columna `EventId` guarda ese número
+
+#### Scenario: Columnas de la tabla creada
+- **WHEN** el logger crea la tabla
+- **THEN** sus columnas tienen los nombres, tipos, tamaños y nulabilidad declarados: `Id` `int` y `Timestamp` `datetime2(7)`, `LogLevel` `nvarchar(50)`, `Category` `nvarchar(255)` obligatorias; `EventId` `int`, `UserName` `nvarchar(255)`, `Message` y `Exception` `nvarchar(max)`, `ApplicationName` `nvarchar(100)` opcionales
 
 #### Scenario: Mensaje largo
 - **WHEN** se registra un mensaje de 10 000 caracteres
@@ -67,7 +75,11 @@ Con `AutoCreateTable = true`, la existencia de la tabla DEBERÁ (SHALL) comproba
 
 #### Scenario: Otra categoría, mismo destino
 - **WHEN** se crean loggers de las categorías `A` y `B` con el mismo destino
-- **THEN** la tabla se crea una sola vez y ambos escriben en ella
+- **THEN** ambos escriben en la misma tabla
+
+#### Scenario: Misma categoría y tabla, otra cadena de conexión
+- **WHEN** se crea un logger de la categoría `A` con la tabla `T` y después otro con la misma categoría y tabla pero con la cadena de conexión de otra base
+- **THEN** `T` existe también en la otra base y la entrada del segundo logger queda en ella
 
 #### Scenario: Destino que falla y luego responde
 - **WHEN** la comprobación de un destino falla (por ejemplo, la base no existe o no se puede conectar) y más tarde se crea otro logger con ese destino ya disponible

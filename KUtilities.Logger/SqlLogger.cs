@@ -122,7 +122,8 @@ namespace KUtilitiesCore.Logger
         /// <remarks>
         /// La comprobación se hace una vez por destino (cadena de conexión, esquema y tabla) en el proceso,
         /// compartida entre todas las categorías. Si falla no se recuerda, de modo que la siguiente llamada
-        /// vuelve a intentarlo; el error no se propaga.
+        /// vuelve a intentarlo; el error no se propaga. Las comprobaciones pendientes se hacen de una en una:
+        /// mientras el servidor no responde, cada logger nuevo puede esperar en fila hasta el tiempo de conexión.
         /// </remarks>
         public void EnsureDatabaseCreated()
         {

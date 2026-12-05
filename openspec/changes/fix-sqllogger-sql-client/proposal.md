@@ -33,8 +33,9 @@
 - Las entradas con `UserName` nulo o con un texto más largo que su columna ahora se registran (antes se perdían).
 - Un esquema o una tabla con `]` o `'` funcionan (antes fallaban en silencio).
 - Cada destino distinto crea su tabla.
+- `SchemaName` y `TableName` se leen al construir el logger: cambiarlos después en `SqlLoggerOptions` ya no redirige las escrituras. La cadena de conexión, `ApplicationName` y `ResolveUser` se siguen leyendo en cada escritura.
 
-No hay incompatibilidades para los consumidores que usaban nombres simples.
+No hay incompatibilidades para los consumidores que usaban nombres simples y no cambiaban las opciones después de crear el logger.
 
 ## Capabilities
 

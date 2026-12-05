@@ -44,3 +44,23 @@ Cada prueba crea tablas `LogIt_<guid>` (o con `]` y `'`), la centinela `Sentinel
 ## Qué no verifica la CI
 
 La CI no define `KUTILS_IT_SQL_CONNECTION`: todas las pruebas de `SqlLoggerIntegrationTests` quedan `Inconclusive` salvo `Log_WithUnreachableServer_DoesNotThrow`. No hay prueba de concurrencia de `SqlLogTableRegistry`.
+
+## Correcciones tras la revisión adversarial
+
+La revisión (sesión aparte, Opus 5.5) rechazó el change por H1 y H2. Las cifras de esta sección sustituyen a las anteriores.
+
+| Hallazgo | Mutante o estado previo | Prueba que falla |
+| :--- | :--- | :--- |
+| H1 | Clave del registro sin la cadena de conexión | `CreateLogger_SameCategoryAndTableOtherConnectionString_CreatesTable` |
+| H2 | `TimestampScale = 3` | `Log_StoresTimestampWithFullPrecision` y `CreateLogger_CreatesColumnsWithDeclaredTypes` |
+| H3 | `LogLevelSize = 20` | `CreateLogger_CreatesColumnsWithDeclaredTypes` |
+| H3 | `EventId` siempre 0 | `Log_StoresEventId` |
+| H7 | `Dispose` anterior | `Dispose_WhenDroppingTableFails_StillDropsDatabases` |
+
+El rojo de H7 dejó una base `LogItDb_<guid>`, borrada a mano. H4, H5 y H6 se resolvieron en spec, `proposal.md`, `design.md`, XML docs y wiki; para H6 se documenta el candado global en lugar de cambiarlo.
+
+| Comando | Resultado |
+| :--- | :--- |
+| `LoggerTests` con la variable | 31: 30 correctas, 1 omitida; sin restos en la base |
+| Solución sin la variable | 665: 623 correctas, 42 omitidas, 0 fallidas |
+| Compilación `Debug` y `Release` | 0 warnings, 0 errores |

@@ -20,7 +20,7 @@ Motivación y alcance en `proposal.md`; comportamiento esperado en `specs/sql-lo
 
 **Non-Goals:**
 - Cambiar la política de tragarse los errores, la conexión corta por entrada o la escritura síncrona.
-- Recalcular el destino si el consumidor muta `SqlLoggerOptions` después de crear el logger (hoy tampoco se revalida).
+- Revalidar la tabla si el consumidor muta `SqlLoggerOptions` después de crear el logger (hoy tampoco se revalida). El esquema y la tabla donde se escribe quedan fijos al construir el logger (antes se leían en cada escritura); la cadena de conexión, `ApplicationName` y `ResolveUser` se siguen leyendo en cada escritura.
 
 ## Decisions
 
@@ -61,7 +61,7 @@ Un tipo interno no genérico, `SqlLogTableRegistry`, guarda en un `HashSet<strin
 - *Alternativa rechazada:* un indicador por instancia. Cada `CreateLogger<T>()` haría un viaje al servidor.
 - *Alternativa rechazada:* `ConcurrentDictionary` sin `lock`. Dos hilos podrían ejecutar el `CREATE` a la vez; el `IF` no es atómico y el segundo fallaría (aunque sin consecuencia, porque el error se traga). Con el `lock` hay un solo `CREATE` por destino. Es el mismo patrón de doble comprobación que hoy, pero sobre una clave.
 - La cadena de conexión solo se guarda en memoria dentro de la clave: nunca se registra ni se expone (`docs/sql-client-standards.md` §7).
-- Un `lock` global serializa la validación de destinos distintos. Es aceptable: ocurre una vez por destino y por proceso.
+- Un `lock` global serializa las validaciones pendientes. Con éxito ocurre una vez por destino y proceso. Un destino que falla se reintenta en cada logger nuevo, y mientras el servidor no responde los loggers que aún no están validados esperan en fila, cada uno hasta el tiempo de conexión (15 s por omisión). Se acepta y se documenta: un candado por destino no acortaría la espera de varias categorías con el mismo destino, que es el caso habitual.
 
 ### D4. Pruebas de integración opcionales
 

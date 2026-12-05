@@ -64,6 +64,13 @@
 - [x] 5.3 `AGENTS.md` §6 y `docs/development_guide.md` §4: `KUTILS_IT_SQL_CONNECTION` también activa las pruebas de integración de `LoggerTests`
 - [x] 5.4 `docs/PLAN.md` (`P-16`: `SqlLogger` hecho; cerrar `P-16` si `fix-dal-sql-parameters` ya está aplicado) y entrada en `docs/WORKLOG.md`
 
+## 6. Hallazgos de la revisión adversarial (2026-12-05)
+
+- [x] 6.1 (H1-H3) Pruebas de otra cadena de conexión, fracción bajo 1 ms, `EventId` y columnas de la tabla creada; verificar que cada una falla con su mutante
+- [x] 6.2 (H7) Prueba de la limpieza del entorno (rojo) y `Dispose` que intenta todos los borrados
+- [x] 6.3 (H4-H6) Spec, `proposal.md`, `design.md`, XML docs y wiki
+- [x] 6.4 Compilación `Debug` y `Release` sin warnings, suite completa, reporte y bitácora
+
 ## Workflow follow-up
 
 - Commit `fix(KUtilitiesCore.Logger): escribir el registro sql con parametros tipados y nombres seguros` y PR contra `Dev-NET10`, con el recorte de textos largos en la descripción.

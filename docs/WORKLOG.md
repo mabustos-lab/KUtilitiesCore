@@ -3,6 +3,14 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-05 — Hallazgos de la revisión adversarial de `fix-sqllogger-sql-client`
+
+- **Origen:** revisión en sesión aparte; veredicto rechazado por H1 y H2 (huecos de pruebas y spec).
+- **Cambios:** pruebas de otra cadena de conexión, precisión bajo 1 ms, `EventId`, columnas creadas y limpieza del entorno (H1-H3, H7); documentación de H4-H6. En `Logger` solo cambian XML docs.
+- **Verificación:** cada prueba nueva falla con su mutante; `LoggerTests` con SQL Server local 30 correctas y 1 omitida; solución 665, 623 correctas, 42 omitidas; `Debug` y `Release` sin warnings.
+- **Seguimiento:** dos comportamientos previos apuntados en `PLAN.md` (`P-18`, `P-19`).
+- **Pendiente:** PR y archivo.
+
 ## 2026-12-05 — Implementación de `fix-sqllogger-sql-client`
 
 - **Rama:** `fix/fix-sqllogger-sql-client` (sin push).
