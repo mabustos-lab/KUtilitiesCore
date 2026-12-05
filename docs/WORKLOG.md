@@ -3,6 +3,25 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-05 — Detalle al pulsar el aviso en `fix-wizard-revalidation-failures`
+
+- **Origen:** observación del desarrollador en el checklist; eligió abrir el detalle al hacer clic en el aviso (2026-12-04).
+- **Cambios:** ambos asistentes guardan el último fallo en segundo plano y muestran el aviso como enlace; `ImportWizardViewModel` suma `HasErrorDetail` y `ShowErrorDetailCommand`; un texto nuevo en cada `.resx`. Artefactos del change actualizados antes de implementar (D6).
+- **Verificación:** compilación `Debug` y `Release` sin warnings; solución 599 pruebas, 583 correctas, 16 omitidas, 0 fallidas.
+- **Checklist:** el desarrollador repitió el bloque «Regla que lanza» y lo informó correcto.
+- **Revisión adversarial:** H1 a H5 corregidos (specs, tres pruebas comprobadas por mutación y detalle al pulsar en `RevalidateAfterEdit`); H6 a H8 como seguimiento en `PLAN.md`. Build `Debug` y `Release` sin warnings; solución 602 pruebas, 586 correctas, 16 omitidas.
+- **Pendiente:** commits, archivo y PR. Sin commit.
+
+## 2026-12-04 — Implementación de `fix-wizard-revalidation-failures`
+
+- **Rama:** `fix/fix-wizard-revalidation-failures`, desde `ce99f33`. Sin commit.
+- **Cambios:** `ImportManager.ReadData(DataTable)` omite las filas borradas; `ImportWizardController` observa `RowDeleted`, expone `ActiveRowCount` y captura el fallo de la revalidación diferida (`ValidationFailedEventArgs.IsBackground`); ambos asistentes avisan de ese fallo solo en la barra de estado.
+- **Pruebas ejecutadas:** TDD; build `--no-incremental` en `Debug` y `Release` sin warnings; solución 586 pruebas, 570 correctas, 16 omitidas, 0 fallidas.
+- **No ejecutado:** checklist manual de UI (lo ejecuta el desarrollador; demo temporal indicada en el propio checklist).
+- **Documentación:** wiki de `Data`, `Data.Wizard`, `Data.WPF` y `Data.Win`; `PITFALLS.md`, `PLAN.md`; reporte y checklist en `reports/` del change.
+- **Pendientes:** revisión, commits, archivo y PR.
+- **Después (mismo día):** checklist ejecutado por el desarrollador sin errores críticos y con dos observaciones sobre Excel (numeración tras borrar y fallo sin detalle), sin decidir; texto de `ARCHITECTURE.md` §4.4 aprobado y aplicado. 17 de 17 tareas.
+
 ## 2026-12-04 — Archivo de `import-wizard-validate-on-load`
 
 - Archivado en `openspec/changes/archive/2026-12-04-import-wizard-validate-on-load`; 10 requisitos añadidos y 2 modificados en tres specs. Windows bloqueó el borrado de la carpeta de origen: se verificó la copia y se eliminó el resto a mano.

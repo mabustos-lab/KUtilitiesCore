@@ -24,7 +24,9 @@ namespace KUtilitiesCore.Data.Wizard;
 /// </para>
 /// <para>
 /// <b>Propiedad de la tabla cargada</b>: la tabla devuelta por el lector se adopta sin clonar
-/// y sigue siendo propiedad del llamador; <see cref="Dispose"/> NO la dispone. En cambio,
+/// y sigue siendo propiedad del llamador; <see cref="Dispose"/> NO la dispone. Mientras la
+/// usa, observa su evento <see cref="DataTable.RowDeleted"/> para revalidar tras un borrado, y
+/// deja de observarlo al reiniciarse, al adoptar otra tabla o al liberarse. En cambio,
 /// <see cref="ResultData"/> es creado por el orquestador (proyección tipada): la instancia
 /// anterior se dispone al reemplazarse y, al liberar el orquestador, la tabla del resultado
 /// se dispone conservando la referencia expuesta para que el consumidor pueda leerla tras
@@ -111,8 +113,18 @@ public sealed class ImportWizardController : IDisposable
     /// </remarks>
     public DataTable? ResultData => _resultData;
 
+    /// <summary>Número de filas cargadas que no se han borrado; cero sin datos.</summary>
+    public int ActiveRowCount
+    {
+        get
+        {
+            var table = _loadedDataView?.Table;
+            return table is null ? 0 : ActiveRows(table).Count();
+        }
+    }
+
     /// <summary>
-    /// Indica si la importación puede ejecutarse: datos con filas, vigentes y con una
+    /// Indica si la importación puede ejecutarse: datos con filas sin borrar, vigentes y con una
     /// validación completada sin errores.
     /// </summary>
     /// <remarks>
@@ -120,10 +132,10 @@ public sealed class ImportWizardController : IDisposable
     /// se han validado, y tras una validación inicial abortada.
     /// </remarks>
     public bool CanImport
-        => _loadedDataView?.Table is { Rows.Count: > 0 }
-           && !IsDataStale
+        => !IsDataStale
            && _isValidated
-           && _rowErrors.Count == 0;
+           && _rowErrors.Count == 0
+           && ActiveRowCount > 0;
 
     /// <summary>Proyección neutral de los errores de la última revalidación: (fila, campo visible, mensaje).</summary>
     /// <remarks>
@@ -158,8 +170,13 @@ public sealed class ImportWizardController : IDisposable
     /// <summary>Se dispara cuando una carga falla, con la excepción original para que la vista decida la presentación.</summary>
     public event EventHandler<LoadFailedEventArgs>? LoadFailed;
 
-    /// <summary>Se dispara si la validación posterior a la carga lanza una excepción.</summary>
-    /// <remarks>La carga sigue siendo exitosa; no hay resultado y la importación queda deshabilitada.</remarks>
+    /// <summary>Se dispara si la validación posterior a la carga o una revalidación diferida lanza una excepción.</summary>
+    /// <remarks>
+    /// No hay resultado y la importación queda deshabilitada; la carga sigue siendo exitosa.
+    /// <see cref="ValidationFailedEventArgs.IsBackground"/> distingue el fallo diferido. Las
+    /// llamadas explícitas a <see cref="Revalidate"/> e <see cref="Import"/> propagan la
+    /// excepción y no disparan este evento.
+    /// </remarks>
     public event EventHandler<ValidationFailedEventArgs>? ValidationFailed;
 
     /// <summary>Se dispara al terminar una importación, con el veredicto de validación y el conteo de errores.</summary>
@@ -280,6 +297,7 @@ public sealed class ImportWizardController : IDisposable
     public void Reset()
     {
         _debounceTimer?.Stop();
+        StopObservingLoadedTable();
         _loadedDataView = null;
         ClearResultData();
         _isValidated = false;
@@ -352,6 +370,13 @@ public sealed class ImportWizardController : IDisposable
     /// Reinicia la ventana con cada invocación (<c>Stop</c> + <c>Start</c>), de modo que ediciones
     /// sucesivas coalescen en una sola revalidación al estabilizarse el usuario. Al dispararse el
     /// temporizador, el orquestador ejecuta <see cref="Revalidate"/> exactamente una vez.
+    /// </para>
+    /// <para>
+    /// El borrado de una fila de la tabla adoptada programa esta revalidación sin que el
+    /// front-end tenga que pedirla. Si al dispararse no quedan filas sin borrar, no se valida:
+    /// se descartan el resultado y los errores y se dispara <see cref="ErrorsChanged"/>. Si la
+    /// revalidación diferida lanza, la excepción se captura y se notifica con
+    /// <see cref="ValidationFailed"/>.
     /// </para>
     /// <para>
     /// No hace nada si no hay datos cargados (paridad con los guards del formulario original, cuyos
@@ -444,18 +469,32 @@ public sealed class ImportWizardController : IDisposable
 
         _resultData?.Dispose();
         _importManager.Dispose();
+        StopObservingLoadedTable();
         _loadedDataView = null;
     }
 
     private void OnDebounceElapsed(object? sender, EventArgs e)
     {
         // Un origen sin filas no se valida: solo produciría el error genérico de "sin datos".
-        if (_loadedDataView?.Table is { Rows.Count: 0 })
+        if (_loadedDataView is not null && ActiveRowCount == 0)
         {
+            DiscardValidation();
             return;
         }
 
-        Revalidate();
+        RevalidateReportingFailure(isBackground: true);
+    }
+
+    /// <summary>
+    /// Deja el estado como si no se hubiera validado. Notifica siempre, aunque no hubiera
+    /// errores: la vista necesita refrescar el botón de importar.
+    /// </summary>
+    private void DiscardValidation()
+    {
+        _isValidated = false;
+        ClearResultData();
+        _rowErrors = Array.Empty<WizardRowError>();
+        ErrorsChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>
@@ -464,21 +503,35 @@ public sealed class ImportWizardController : IDisposable
     /// </summary>
     private void ValidateAfterLoad()
     {
-        if (_loadedDataView?.Table is not { Rows.Count: > 0 })
+        if (ActiveRowCount == 0)
         {
             return;
         }
 
+        RevalidateReportingFailure(isBackground: false);
+    }
+
+    /// <summary>
+    /// Revalida sin propagar la excepción: lo usan las validaciones que nadie pidió de forma
+    /// explícita y que, por tanto, no tienen un llamador que pueda capturarla.
+    /// </summary>
+    private void RevalidateReportingFailure(bool isBackground)
+    {
         try
         {
             Revalidate();
         }
         catch (Exception ex)
         {
+            _isValidated = false;
             DiscardResult();
-            ClearPartialMarks(_loadedDataView.Table!);
+            if (_loadedDataView?.Table is { } table)
+            {
+                ClearPartialMarks(table);
+            }
+
             ClearRowErrors();
-            ValidationFailed?.Invoke(this, new ValidationFailedEventArgs(ex));
+            ValidationFailed?.Invoke(this, new ValidationFailedEventArgs(ex, isBackground));
         }
     }
 
@@ -488,7 +541,7 @@ public sealed class ImportWizardController : IDisposable
     /// </summary>
     private static void ClearPartialMarks(DataTable table)
     {
-        foreach (DataRow row in table.Rows)
+        foreach (var row in ActiveRows(table))
         {
             row.ClearErrors();
         }
@@ -507,7 +560,9 @@ public sealed class ImportWizardController : IDisposable
     {
         _debounceTimer?.Stop();
         UpdateRowErrorFlags(table);
+        StopObservingLoadedTable();
         _loadedDataView = new DataView(table);
+        table.RowDeleted += OnLoadedRowDeleted;
         IsDataStale = false;
         _isValidated = false;
         ClearResultData();
@@ -573,9 +628,27 @@ public sealed class ImportWizardController : IDisposable
     private static void UpdateRowErrorFlags(DataTable table)
     {
         EnsureHasErrorColumn(table);
-        foreach (DataRow row in table.Rows)
+        foreach (var row in ActiveRows(table))
         {
             row[HasErrorColumnName] = row.HasErrors;
+        }
+    }
+
+    /// <summary>
+    /// Filas sin borrar: una fila borrada pendiente de aceptar sigue en la tabla, pero leer o
+    /// escribir sus valores lanza <see cref="DeletedRowInaccessibleException"/>.
+    /// </summary>
+    private static IEnumerable<DataRow> ActiveRows(DataTable table)
+        => table.Rows.Cast<DataRow>().Where(row => row.RowState != DataRowState.Deleted);
+
+    private void OnLoadedRowDeleted(object sender, DataRowChangeEventArgs e)
+        => ScheduleSilentRevalidation();
+
+    private void StopObservingLoadedTable()
+    {
+        if (_loadedDataView?.Table is { } table)
+        {
+            table.RowDeleted -= OnLoadedRowDeleted;
         }
     }
 

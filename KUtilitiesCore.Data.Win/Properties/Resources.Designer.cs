@@ -79,6 +79,15 @@ namespace KUtilitiesCore.Data.Win.Properties {
         }
         
         /// <summary>
+        ///   Busca una cadena traducida similar a Error crítico en la importación. Haga clic para ver el detalle.
+        /// </summary>
+        internal static string ImportWizard_BackgroundFailureStatus {
+            get {
+                return ResourceManager.GetString("ImportWizard_BackgroundFailureStatus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Busca una cadena traducida similar a Error crítico en la importación, favor de verificar.
         /// </summary>
         internal static string ImportWizard_CriticalErrorStatus {

@@ -19,6 +19,7 @@ namespace KUtilitiesCore.Data.WPFTests.WPF
         private const string OneError = "Los datos contienen 1 error; corrija las celdas o el mapeo.";
         private const string Stale = "La configuración de análisis cambió: recargue los datos.";
         private const string Critical = "Error crítico en la importación, favor de verificar.";
+        private const string BackgroundFailure = "Error crítico en la importación. Haga clic para ver el detalle.";
 
         [TestMethod]
         public async Task Load_InvalidData_DisablesImportAndShowsSingularNotice()
@@ -149,6 +150,178 @@ namespace KUtilitiesCore.Data.WPFTests.WPF
             Assert.AreNotEqual(0, notifications);
         }
 
+        [TestMethod]
+        public async Task EditingWithAThrowingRule_ShowsStatusNoticeWithoutDialog()
+        {
+            var shouldThrow = false;
+            var definitions = Definitions();
+            definitions["Edad"].WithRules(rules => rules.Must<int>(
+                _ => shouldThrow ? throw new InvalidOperationException("Rule failure.") : true));
+            var table = Table(("Ana", "30"));
+            var timer = new FakeDebounceTimer();
+            var messages = new FakeMessageService();
+            using var viewModel = CreateViewModel(new SwappableReader { Table = table }, definitions, timer, messages);
+            await viewModel.LoadDataAsync();
+            bool? lastNotified = null;
+            viewModel.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(ImportWizardViewModel.CanImport))
+                    lastNotified = viewModel.CanImport;
+            };
+            shouldThrow = true;
+
+            foreach (var age in new[] { "31", "32" })
+            {
+                table.Rows[0]["Edad"] = age;
+                viewModel.ScheduleSilentRevalidation();
+                timer.Fire();
+
+                Assert.AreEqual(BackgroundFailure, viewModel.StatusMessage);
+            }
+
+            Assert.IsTrue(viewModel.HasErrorDetail);
+            Assert.IsTrue(viewModel.ShowErrorDetailCommand.CanExecute(null));
+            Assert.AreEqual(0, messages.ShowAsyncCalls, "A background failure must not open a dialog.");
+            Assert.AreEqual(false, lastNotified);
+            Assert.IsFalse(viewModel.ImportCommand.CanExecute(null));
+        }
+
+        [TestMethod]
+        [DataRow(true, DisplayName = "Excel: accepted rows")]
+        [DataRow(false, DisplayName = "CSV: added rows")]
+        public async Task DeletingTheRowWithErrors_EnablesImportWithoutThatRow(bool acceptChanges)
+        {
+            var table = Table(("Ana", "30"), ("Luis", "abc"));
+            if (acceptChanges)
+                table.AcceptChanges();
+
+            var timer = new FakeDebounceTimer();
+            using var viewModel = await LoadAsync(table, timer: timer);
+
+            viewModel.LoadedDataView![1].Delete();
+            timer.Fire();
+
+            Assert.AreEqual(0, viewModel.RowErrors.Count);
+            Assert.AreEqual(string.Empty, viewModel.StatusMessage);
+            Assert.IsTrue(viewModel.ImportCommand.CanExecute(null));
+            Assert.AreEqual(1, viewModel.ResultData!.Rows.Count);
+        }
+
+        [TestMethod]
+        [DataRow(true, DisplayName = "Excel: accepted rows")]
+        [DataRow(false, DisplayName = "CSV: added rows")]
+        public async Task DeletingAllRows_ShowsNoRowsNoticeAndImportWarns(bool acceptChanges)
+        {
+            var table = Table(("Ana", "abc"));
+            if (acceptChanges)
+                table.AcceptChanges();
+
+            var timer = new FakeDebounceTimer();
+            var messages = new FakeMessageService();
+            using var viewModel = await LoadAsync(table, timer: timer, messages: messages);
+
+            viewModel.LoadedDataView![0].Delete();
+            timer.Fire();
+
+            Assert.AreEqual(Strings.ImportWizard_NoRowsMessage, viewModel.StatusMessage);
+            Assert.IsFalse(viewModel.ImportCommand.CanExecute(null));
+
+            viewModel.ImportData();
+
+            Assert.AreEqual(Strings.ImportWizard_NoRowsMessage, messages.LastMessage?.Message);
+            Assert.AreEqual(MessageType.Warning, messages.LastMessage?.MessageType);
+        }
+
+        [TestMethod]
+        public async Task ShowErrorDetail_AfterSeveralBackgroundFailures_OpensTheLastOne()
+        {
+            var failure = string.Empty;
+            var definitions = Definitions();
+            definitions["Edad"].WithRules(rules => rules.Must<int>(
+                _ => failure.Length > 0 ? throw new InvalidOperationException(failure) : true));
+            var table = Table(("Ana", "30"));
+            var timer = new FakeDebounceTimer();
+            var messages = new FakeMessageService();
+            using var viewModel = CreateViewModel(new SwappableReader { Table = table }, definitions, timer, messages);
+            await viewModel.LoadDataAsync();
+            foreach (var (age, message) in new[] { ("31", "First failure."), ("32", "Second failure.") })
+            {
+                failure = message;
+                table.Rows[0]["Edad"] = age;
+                viewModel.ScheduleSilentRevalidation();
+                timer.Fire();
+            }
+
+            viewModel.ShowErrorDetailCommand.Execute(null);
+
+            Assert.AreEqual(1, messages.ShowAsyncCalls);
+            Assert.AreEqual("Second failure.", messages.LastMessage!.Message);
+            Assert.AreEqual(Strings.ImportWizard_CriticalErrorCaption, messages.LastMessage.Caption);
+            Assert.AreEqual(MessageType.Error, messages.LastMessage.MessageType);
+            Assert.AreEqual(BackgroundFailure, viewModel.StatusMessage, "The notice stays after reading the detail.");
+        }
+
+        [TestMethod]
+        [DataRow("recovery", DisplayName = "Successful revalidation")]
+        [DataRow("reload", DisplayName = "Reload")]
+        [DataRow("failed reload", DisplayName = "Reload that cannot be read")]
+        [DataRow("failed load validation", DisplayName = "Reload whose validation throws")]
+        [DataRow("cleared file", DisplayName = "File removed")]
+        public async Task BackgroundFailureDetail_IsForgottenWhenAnotherStateReplacesTheNotice(string replacement)
+        {
+            var shouldThrow = false;
+            var definitions = Definitions();
+            definitions["Edad"].WithRules(rules => rules.Must<int>(
+                _ => shouldThrow ? throw new InvalidOperationException("Rule failure.") : true));
+            var table = Table(("Ana", "30"));
+            var reader = new SwappableReader { Table = table };
+            var timer = new FakeDebounceTimer();
+            using var viewModel = CreateViewModel(reader, definitions, timer, new FakeMessageService());
+            await viewModel.LoadDataAsync();
+            shouldThrow = true;
+            table.Rows[0]["Edad"] = "31";
+            viewModel.ScheduleSilentRevalidation();
+            timer.Fire();
+            Assert.IsTrue(viewModel.HasErrorDetail);
+            bool? notified = null;
+            viewModel.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(ImportWizardViewModel.HasErrorDetail))
+                    notified = viewModel.HasErrorDetail;
+            };
+
+            switch (replacement)
+            {
+                case "recovery":
+                    shouldThrow = false;
+                    table.Rows[0]["Edad"] = "32";
+                    viewModel.ScheduleSilentRevalidation();
+                    timer.Fire();
+                    break;
+                case "reload":
+                    shouldThrow = false;
+                    reader.Table = Table(("Eva", "20"));
+                    await viewModel.LoadDataAsync();
+                    break;
+                case "failed reload":
+                    reader.Failure = new IOException("Cannot read.");
+                    await viewModel.LoadDataAsync();
+                    break;
+                case "failed load validation":
+                    reader.Table = Table(("Eva", "20"));
+                    await viewModel.LoadDataAsync();
+                    break;
+                default:
+                    viewModel.FileName = string.Empty;
+                    break;
+            }
+
+            Assert.IsFalse(viewModel.HasErrorDetail);
+            Assert.IsFalse(viewModel.ShowErrorDetailCommand.CanExecute(null));
+            Assert.AreNotEqual(BackgroundFailure, viewModel.StatusMessage);
+            Assert.AreEqual(false, notified);
+        }
+
         private static async Task<ImportWizardViewModel> LoadAsync(
             DataTable table,
             FakeDebounceTimer? timer = null,
@@ -193,11 +366,14 @@ namespace KUtilitiesCore.Data.WPFTests.WPF
         {
             public DataTable Table { get; set; } = new();
 
+            public Exception? Failure { get; set; }
+
             public bool CanRead => true;
 
-            public DataTable ReadData() => Table;
+            public DataTable ReadData() => Failure is null ? Table : throw Failure;
 
-            public Task<DataTable> ReadDataAsync() => Task.FromResult(Table);
+            public Task<DataTable> ReadDataAsync()
+                => Failure is null ? Task.FromResult(Table) : Task.FromException<DataTable>(Failure);
         }
 
         private sealed class ReaderViewModel(

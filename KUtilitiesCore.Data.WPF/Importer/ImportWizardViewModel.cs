@@ -54,6 +54,7 @@ namespace KUtilitiesCore.Data.WPF.Importer
         private IImportConfigControl? _currentConfig;
         private int _loadedRowCount;
         private bool _hasCriticalError;
+        private Exception? _backgroundFailure;
         private bool _disposed;
 
         /// <summary>
@@ -97,6 +98,8 @@ namespace KUtilitiesCore.Data.WPF.Importer
             BrowseFileCommand = RelayCommand<ImportWizardViewModel>.Create(this, vm => vm.BrowseFile(), "BrowseFile");
             LoadDataCommand = RelayCommand<ImportWizardViewModel>.Create(this, vm => vm.LoadData(), "LoadData");
             ImportCommand = RelayCommand<ImportWizardViewModel>.Create(this, vm => vm.ImportData(), "Import");
+            ShowErrorDetailCommand = RelayCommand<ImportWizardViewModel>.Create(
+                this, vm => vm.ShowErrorDetail(), "ShowErrorDetail");
         }
 
         /// <summary>
@@ -137,6 +140,18 @@ namespace KUtilitiesCore.Data.WPF.Importer
         /// Comando que valida e importa los datos cargados.
         /// </summary>
         public RelayCommand<ImportWizardViewModel> ImportCommand { get; }
+
+        /// <summary>
+        /// Abre el diálogo de detalle del último fallo en segundo plano; disponible mientras
+        /// <see cref="HasErrorDetail"/> sea <see langword="true"/>.
+        /// </summary>
+        public RelayCommand<ImportWizardViewModel> ShowErrorDetailCommand { get; }
+
+        /// <summary>
+        /// Indica que el aviso de la barra de estado corresponde a un fallo en segundo plano
+        /// cuyo detalle se puede consultar con <see cref="ShowErrorDetailCommand"/>.
+        /// </summary>
+        public bool HasErrorDetail => _backgroundFailure is not null;
 
         /// <summary>
         /// Indica si la ventana debe cerrarse automáticamente tras una importación
@@ -303,6 +318,7 @@ namespace KUtilitiesCore.Data.WPF.Importer
             }
             catch (Exception ex)
             {
+                SetBackgroundFailure(null);
                 StatusMessage = Strings.ImportWizard_ReadErrorMessage;
                 NotifyCriticalError(Strings.ImportWizard_ReadErrorCaption, Strings.ImportWizard_ReadErrorMessage, ex);
             }
@@ -326,7 +342,7 @@ namespace KUtilitiesCore.Data.WPF.Importer
                 return;
             }
 
-            if (table.Rows.Count == 0)
+            if (_controller.ActiveRowCount == 0)
             {
                 _ = _messageService?.ShowWarningAsync(Strings.ImportWizard_NoRowsMessage);
                 return;
@@ -363,6 +379,12 @@ namespace KUtilitiesCore.Data.WPF.Importer
         /// </summary>
         /// <returns><see langword="true"/> cuando <see cref="CanImport"/> lo permite.</returns>
         public bool CanImportData() => CanImport;
+
+        /// <summary>
+        /// Habilita <see cref="ShowErrorDetailCommand"/>; público para que
+        /// <see cref="RelayCommand{TViewModel}"/> lo encuentre también en subclases de prueba.
+        /// </summary>
+        public bool CanShowErrorDetail() => HasErrorDetail;
 
         /// <summary>
         /// Revalida silenciosamente los datos cargados con el mapeo actual, sin diálogos.
@@ -461,6 +483,7 @@ namespace KUtilitiesCore.Data.WPF.Importer
                 RebuildMapping();
                 LoadedRowCount = 0;
                 _hasCriticalError = false;
+                SetBackgroundFailure(null);
                 StatusMessage = string.Empty;
                 return;
             }
@@ -510,6 +533,7 @@ namespace KUtilitiesCore.Data.WPF.Importer
             var table = _controller.LoadedDataView?.Table;
             LoadedRowCount = table?.Rows.Count ?? 0;
             _hasCriticalError = false;
+            SetBackgroundFailure(null);
             UpdateStatusMessage();
             RebuildMapping();
             RaisePropertyChanged(nameof(LoadedDataView));
@@ -525,6 +549,7 @@ namespace KUtilitiesCore.Data.WPF.Importer
         /// </summary>
         private void OnControllerLoadFailed(object? sender, LoadFailedEventArgs e)
         {
+            SetBackgroundFailure(null);
             StatusMessage = Strings.ImportWizard_ReadErrorMessage;
             NotifyCriticalError(Strings.ImportWizard_ReadErrorCaption, Strings.ImportWizard_ReadErrorMessage, e.Exception);
             RaisePropertyChanged(nameof(CanImport));
@@ -541,6 +566,7 @@ namespace KUtilitiesCore.Data.WPF.Importer
                 return;
 
             _hasCriticalError = false;
+            SetBackgroundFailure(null);
             UpdateStatusMessage();
             RaisePropertyChanged(nameof(RowErrors));
             RaisePropertyChanged(nameof(ResultData));
@@ -548,12 +574,24 @@ namespace KUtilitiesCore.Data.WPF.Importer
         }
 
         /// <summary>
-        /// Notifica el fallo inesperado de la validación posterior a la carga, con su
-        /// detalle: no es un error de los datos.
+        /// Notifica el fallo inesperado de una validación que nadie pidió: tras la carga, con
+        /// su detalle; en segundo plano, solo con el aviso persistente, porque un diálogo
+        /// interrumpiría la edición, y el detalle queda disponible bajo demanda. En ningún
+        /// caso es un error de los datos.
         /// </summary>
         private void OnControllerValidationFailed(object? sender, ValidationFailedEventArgs e)
         {
-            ReportCriticalError(e.Exception);
+            if (e.IsBackground)
+            {
+                _hasCriticalError = true;
+                SetBackgroundFailure(e.Exception);
+                UpdateStatusMessage();
+            }
+            else
+            {
+                ReportCriticalError(e.Exception);
+            }
+
             RaisePropertyChanged(nameof(RowErrors));
             RaisePropertyChanged(nameof(ResultData));
             RaisePropertyChanged(nameof(CanImport));
@@ -566,8 +604,32 @@ namespace KUtilitiesCore.Data.WPF.Importer
         {
             _controller.DiscardResult();
             _hasCriticalError = true;
+            SetBackgroundFailure(null);
             NotifyCriticalError(Strings.ImportWizard_CriticalErrorCaption, Strings.ImportWizard_CriticalErrorHeading, exception);
             UpdateStatusMessage();
+        }
+
+        /// <summary>
+        /// Guarda u olvida el fallo en segundo plano cuyo detalle ofrece la barra de estado.
+        /// </summary>
+        private void SetBackgroundFailure(Exception? failure)
+        {
+            var hadDetail = HasErrorDetail;
+            _backgroundFailure = failure;
+            if (hadDetail == HasErrorDetail)
+                return;
+
+            RaisePropertyChanged(nameof(HasErrorDetail));
+            ShowErrorDetailCommand.RaiseCanExecuteChanged();
+        }
+
+        /// <summary>
+        /// Muestra el detalle del último fallo en segundo plano, a petición del usuario.
+        /// </summary>
+        private void ShowErrorDetail()
+        {
+            if (_backgroundFailure is { } failure)
+                NotifyCriticalError(Strings.ImportWizard_CriticalErrorCaption, Strings.ImportWizard_CriticalErrorHeading, failure);
         }
 
         /// <summary>
@@ -578,14 +640,16 @@ namespace KUtilitiesCore.Data.WPF.Importer
         {
             var errorCount = _controller.RowErrors.Count;
             if (_hasCriticalError)
-                StatusMessage = Strings.ImportWizard_CriticalErrorStatus;
+                StatusMessage = HasErrorDetail
+                    ? Strings.ImportWizard_BackgroundFailureStatus
+                    : Strings.ImportWizard_CriticalErrorStatus;
             else if (_controller.IsDataStale)
                 StatusMessage = Strings.ImportWizard_OptionsChangedStatus;
             else if (errorCount == 1)
                 StatusMessage = Strings.ImportWizard_SingleDataErrorStatus;
             else if (errorCount > 1)
                 StatusMessage = string.Format(CultureInfo.CurrentCulture, Strings.ImportWizard_DataErrorsStatusFormat, errorCount);
-            else if (_controller.LoadedDataView?.Table is { Rows.Count: 0 })
+            else if (_controller.LoadedDataView is not null && _controller.ActiveRowCount == 0)
                 StatusMessage = Strings.ImportWizard_NoRowsMessage;
             else
                 StatusMessage = string.Empty;

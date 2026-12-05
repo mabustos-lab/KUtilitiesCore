@@ -142,12 +142,12 @@ sequenceDiagram
 
 | Tipo | Miembros |
 |---|---|
-| `ImportWizardController : IDisposable` (sealed) | Constructor `(FieldDefinitionCollection fieldDefinitions, ImportManager? importManager = null, IWizardDebounceTimer? debounceTimer = null)`; constantes `DefaultDebounceIntervalMilliseconds = 400`, `HasErrorColumnName = "_HasError"`; propiedades `FileName` (lectura/escritura), `LoadedDataView` (`DataView?`), `IsLoading`, `IsDataStale`, `ResultData` (`DataTable?`), `CanImport`, `RowErrors` (`IReadOnlyList<WizardRowError>`), `ActiveDefinitionsResolver` (`Func<FieldDefinitionCollection>?`) |
+| `ImportWizardController : IDisposable` (sealed) | Constructor `(FieldDefinitionCollection fieldDefinitions, ImportManager? importManager = null, IWizardDebounceTimer? debounceTimer = null)`; constantes `DefaultDebounceIntervalMilliseconds = 400`, `HasErrorColumnName = "_HasError"`; propiedades `FileName` (lectura/escritura), `LoadedDataView` (`DataView?`), `IsLoading`, `IsDataStale`, `ResultData` (`DataTable?`), `CanImport`, `ActiveRowCount`, `RowErrors` (`IReadOnlyList<WizardRowError>`), `ActiveDefinitionsResolver` (`Func<FieldDefinitionCollection>?`) |
 | Eventos | `LoadCompleted` (`EventHandler`), `LoadFailed` (`EventHandler<LoadFailedEventArgs>`), `ImportCompleted` (`EventHandler<ImportCompletedEventArgs>`), `ErrorsChanged` (`EventHandler`), `ValidationFailed` (`EventHandler<ValidationFailedEventArgs>`) |
 | Métodos | `bool Load(IDataSourceReader)`, `Task<bool> LoadAsync(IDataSourceReader)`, `void Reset()`, `bool Revalidate()`, `static DataView CreateErrorsOnlyView(DataTable)`, `void ScheduleSilentRevalidation()`, `void InvalidateData()`, `void DiscardResult()`, `ImportCompletedEventArgs Import()`, `void Dispose()` |
 | `ImportCompletedEventArgs : EventArgs` (sealed) | `ImportCompletedEventArgs(bool isValid, int errorCount)`; `IsValid`, `ErrorCount` |
 | `LoadFailedEventArgs : EventArgs` (sealed) | `LoadFailedEventArgs(Exception exception)`; `Exception` |
-| `ValidationFailedEventArgs : EventArgs` (sealed) | `ValidationFailedEventArgs(Exception exception)`; `Exception` |
+| `ValidationFailedEventArgs : EventArgs` (sealed) | `ValidationFailedEventArgs(Exception exception)`, `ValidationFailedEventArgs(Exception exception, bool isBackground)`; `Exception`, `IsBackground` |
 | `WizardRowError` (sealed) | `WizardRowError(int rowIndex, string fieldName, string fieldDisplayName, string message)`; `RowIndex` (-1 sin fila), `FieldName`, `FieldDisplayName`, `Message` |
 | `IWizardDebounceTimer` | `event EventHandler? Elapsed`, `void Start(int intervalMilliseconds)`, `void Stop()` |
 
@@ -156,10 +156,23 @@ Comportamiento verificado en `KUtilitiesCore.Data.WPFTests/Wizard/ImportWizardCo
 #### Validación al cargar
 
 - `Load` / `LoadAsync` adoptan la tabla, disparan `LoadCompleted` y, si hay filas, validan en el hilo del llamador con `IsLoading` todavía en `true`. El mapeo que se use se prepara en `LoadCompleted` (`ActiveDefinitionsResolver`).
-- `CanImport` es `true` solo con filas, datos vigentes y una validación completada sin errores; durante `LoadCompleted` es `false`.
+- `CanImport` es `true` solo con filas sin borrar, datos vigentes y una validación completada sin errores; durante `LoadCompleted` es `false`.
 - Si la validación inicial lanza, la carga sigue siendo exitosa (no hay `LoadFailed`), se dispara `ValidationFailed`, no hay resultado, la tabla queda sin marcas parciales y `CanImport` es `false` hasta completar una carga o una revalidación.
 - Un archivo sin filas no se valida y descarta los errores anteriores.
 - La validación es síncrona; con archivos muy grandes (del orden de 100 000 filas) dura varios segundos: la vista debe mostrar un indicador de espera.
+
+#### Borrado de filas
+
+- El controlador observa `DataTable.RowDeleted` en la tabla adoptada y programa una revalidación diferida; deja de observarla al reiniciarse, al adoptar otra y en `Dispose`. Sin temporizador inyectado no revalida.
+- `ActiveRowCount` cuenta las filas sin borrar. Si es cero, `CanImport` es `false`, y la revalidación diferida descarta resultado y errores (sin error general) y dispara `ErrorsChanged`.
+- Vaciar la tabla con `DataTable.Clear()` mientras el asistente la usa no está soportado.
+
+#### Fallo de la revalidación en segundo plano
+
+- Si la revalidación diferida lanza, la excepción no se propaga: se descarta el resultado, se retiran las marcas, `CanImport` es `false` y se dispara `ValidationFailed` con `IsBackground` en `true`.
+- `Revalidate()` e `Import()` explícitos siguen propagando la excepción y no disparan el evento.
+
+> **Cambio de comportamiento** (change `fix-wizard-revalidation-failures`): quien escuche `ValidationFailed` recibe también los fallos en segundo plano; distínguelos con `IsBackground`.
 
 > **Incompatibilidades de comportamiento** (change `import-wizard-validate-on-load`): `Load`/`LoadAsync` validan (disparan `ErrorsChanged`, aplican `DefaultValue` en la tabla y materializan `ResultData` si todo es válido, aunque el usuario luego cancele) y `CanImport` es `false` con errores.
 

@@ -145,6 +145,12 @@ namespace KUtilitiesCore.Data.DataImporter
         /// entregó la tabla refleja el estado real de cada celda. Se descartó el clon interno
         /// anterior porque aislaba la tabla original: los errores quedaban pintados en una copia
         /// que la UI nunca observaba, además de duplicar la memoria con archivos grandes.
+        /// <para>
+        /// Las filas borradas de la tabla (<see cref="DataRowState.Deleted"/> o ya retiradas) se
+        /// omiten: no se mapean, no se validan, no reciben marcas y no llegan al resultado. El
+        /// índice de cada error sigue siendo la posición de su fila en la tabla provista,
+        /// contando las borradas pendientes de aceptar.
+        /// </para>
         /// </remarks>
         /// <param name="rawData">Tabla de origen con columnas de texto, provista por el llamador.</param>
         /// <exception cref="ArgumentNullException">Cuando <paramref name="rawData"/> es <c>null</c>.</exception>
@@ -155,9 +161,14 @@ namespace KUtilitiesCore.Data.DataImporter
             _rawDataSource = rawData;
             ConfigurarDataTable();
             DataSource.Clear();
-            int rowIndex = 0;
-            foreach (DataRow rawRow in _rawDataSource.Rows)
+            for (int rowIndex = 0; rowIndex < _rawDataSource.Rows.Count; rowIndex++)
             {
+                DataRow rawRow = _rawDataSource.Rows[rowIndex];
+                if (rawRow.RowState == DataRowState.Deleted)
+                {
+                    continue;
+                }
+
                 DataRow newRow = DataSource.NewRow();
 
                 // Mapeo seguro: Si la columna origen existe en el lector, la usamos.
@@ -182,7 +193,7 @@ namespace KUtilitiesCore.Data.DataImporter
                     //}
                 }
 
-                newRow["_RowIndex"] = rowIndex++;
+                newRow["_RowIndex"] = rowIndex;
                 newRow["_IsValid"] = false; // Se validará explícitamente después
                 DataSource.Rows.Add(newRow);
             }

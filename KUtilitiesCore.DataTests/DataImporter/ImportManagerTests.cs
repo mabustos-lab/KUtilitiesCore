@@ -274,6 +274,98 @@ namespace KUtilitiesCore.Data.DataImporter.Tests
             Assert.IsFalse(raw.Rows[0].HasErrors);
         }
 
+        [TestMethod]
+        public void ReadData_AcceptedThenDeletedRow_IsExcludedFromResult()
+        {
+            var raw = CreateRawTable(("Eva", "20"), ("Ana", "30"), ("Luis", "40"));
+            raw.AcceptChanges();
+            var manager = CreateManager(raw, GetSimpleMapping());
+            manager.ValidateDataTypes();
+            raw.Rows[1].Delete();
+
+            manager.ReadData(raw);
+            bool result = manager.ValidateDataTypes();
+
+            Assert.IsTrue(result);
+            var names = manager.CreateResultTable().Rows.Cast<DataRow>().Select(row => (string)row["Name"]).ToArray();
+            CollectionAssert.AreEqual(new[] { "Eva", "Luis" }, names);
+        }
+
+        [TestMethod]
+        [DataRow(true, DisplayName = "Pending deletion")]
+        [DataRow(false, DisplayName = "Removed from table")]
+        public void ReadData_DeletedInvalidRow_ValidationSucceeds(bool acceptChanges)
+        {
+            var raw = CreateRawTable(("Eva", "20"), ("Ana", "x"));
+            if (acceptChanges)
+            {
+                raw.AcceptChanges();
+            }
+
+            var manager = CreateManager(raw, GetSimpleMapping());
+            Assert.IsFalse(manager.ValidateDataTypes());
+            raw.Rows[1].Delete();
+
+            manager.ReadData(raw);
+
+            Assert.IsTrue(manager.ValidateDataTypes());
+            Assert.AreEqual(0, manager.ValidationErrors.Errors.Count);
+            Assert.AreEqual(1, manager.CreateResultTable().Rows.Count);
+        }
+
+        [TestMethod]
+        public void ReadData_DeletedRowBeforeInvalidRow_ErrorIndexCountsDeletedRow()
+        {
+            var raw = CreateRawTable(("Eva", "20"), ("Ana", "30"), ("Luis", "x"));
+            raw.AcceptChanges();
+            raw.Rows[0].Delete();
+            var manager = CreateManager(raw, GetSimpleMapping());
+
+            manager.ValidateDataTypes();
+
+            var failure = Assert.IsInstanceOfType<ValidationFailure>(manager.ValidationErrors.Errors.Single());
+            Assert.AreEqual(2, failure.IndexRow, "The index is the position in the provided table.");
+            Assert.IsTrue(raw.Rows[2].HasErrors);
+        }
+
+        [TestMethod]
+        public void ValidateDataTypes_AllRowsDeleted_ReturnsFalseLikeEmptyTable()
+        {
+            var raw = CreateRawTable(("Eva", "20"), ("Ana", "30"));
+            raw.AcceptChanges();
+            raw.Rows[0].Delete();
+            raw.Rows[1].Delete();
+            var manager = CreateManager(raw, GetSimpleMapping());
+
+            bool result = manager.ValidateDataTypes();
+
+            Assert.IsFalse(result);
+            Assert.AreEqual("No hay datos para validar.", manager.ValidationErrors.Errors.Single().ErrorMessage);
+        }
+
+        [TestMethod]
+        public void ReadData_LargeTableWithDeletedRows_ResultContainsRemainingRows()
+        {
+            var raw = new DataTable();
+            raw.Columns.Add("Nombre", typeof(string));
+            raw.Columns.Add("Edad", typeof(string));
+            for (int i = 0; i < 100_000; i++)
+            {
+                raw.Rows.Add("Name" + i, "30");
+            }
+
+            raw.AcceptChanges();
+            for (int i = 0; i < raw.Rows.Count; i += 10)
+            {
+                raw.Rows[i].Delete();
+            }
+
+            var manager = CreateManager(raw, GetSimpleMapping());
+
+            Assert.IsTrue(manager.ValidateDataTypes());
+            Assert.AreEqual(90_000, manager.CreateResultTable().Rows.Count);
+        }
+
         private const string AdultMessage = "Debe ser mayor o igual a 18.";
 
         private static DataTable CreateRawTable(params (string Name, string Age)[] rows)

@@ -136,6 +136,9 @@
   <data name="ImportWizard_CriticalErrorStatus" xml:space="preserve">
     <value>Error crítico en la importación, favor de verificar.</value>
   </data>
+  <data name="ImportWizard_BackgroundFailureStatus" xml:space="preserve">
+    <value>Error crítico en la importación. Haga clic para ver el detalle.</value>
+  </data>
   <data name="ImportWizard_CriticalErrorCaption" xml:space="preserve">
     <value>Error Crítico</value>
   </data>

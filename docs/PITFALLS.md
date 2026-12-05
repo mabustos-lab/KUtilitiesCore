@@ -99,6 +99,12 @@
 - **Causa:** el `DataGridView` no confirma la celda en edición antes de validar.
 - **Solución:** `CommitPendingGridEdit` → `CurrencyManager.EndCurrentEdit()` (ver `docs/adr/ARCHITECTURE.md` §4.4).
 
+### Una fila borrada sigue en `Rows` tras `AcceptChanges`
+- **Fecha/Estado:** 2026-12-04 · resuelta (change `fix-wizard-revalidation-failures`)
+- **Síntoma:** `DeletedRowInaccessibleException` al revalidar tras borrar una fila de la vista previa, solo con archivos Excel.
+- **Causa:** `ExcelSourceReader` llama a `AcceptChanges()`, así que `Delete()` deja la fila en `Rows` con estado `Deleted`; con CSV (filas `Added`) la fila sale de `Rows`.
+- **Solución/Prevención:** al recorrer `table.Rows` de una tabla del llamador, salta las filas `Deleted`; prueba los dos casos (con y sin `AcceptChanges()`).
+
 ## Herramientas de agentes
 
 ### Enlaces de skills en Windows

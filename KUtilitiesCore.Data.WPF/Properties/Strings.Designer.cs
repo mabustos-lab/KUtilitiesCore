@@ -151,6 +151,9 @@ namespace KUtilitiesCore.Data.WPF.Properties
         /// <summary>«Error crítico en la importación, favor de verificar.»</summary>
         public static string ImportWizard_CriticalErrorStatus => Get(nameof(ImportWizard_CriticalErrorStatus));
 
+        /// <summary>«Error crítico en la importación. Haga clic para ver el detalle.»</summary>
+        public static string ImportWizard_BackgroundFailureStatus => Get(nameof(ImportWizard_BackgroundFailureStatus));
+
         /// <summary>«Seleccione un archivo primero.»</summary>
         public static string ImportWizard_SelectFileWarning => Get(nameof(ImportWizard_SelectFileWarning));
 

@@ -43,6 +43,7 @@ namespace KUtilitiesCore.Data.Win.Importer
 
         /// <summary>Hay un fallo inesperado sin resolver; tiene prioridad en el aviso.</summary>
         private bool _hasCriticalError;
+        private Exception? _backgroundFailure;
 
         /// <summary>
         /// Referencia de solo lectura al gestor compartido con el orquestador: el
@@ -106,6 +107,7 @@ namespace KUtilitiesCore.Data.Win.Importer
 
             InitializeComponent();
             dgvMapping.AutoGenerateColumns = false;
+            tsslWarning.Click += OnWarningClick;
         }
 
         #endregion Constructors
@@ -192,6 +194,7 @@ namespace KUtilitiesCore.Data.Win.Importer
         /// </remarks>
         public virtual void LoadData()
         {
+            SetBackgroundFailure(null);
             tsslWarning.Visible = false;
             tsslCount.Text = "Filas cargadas: 0";
             var reader = CreateReader();
@@ -235,6 +238,7 @@ namespace KUtilitiesCore.Data.Win.Importer
         /// </remarks>
         public virtual async Task LoadDataAsync()
         {
+            SetBackgroundFailure(null);
             tsslWarning.Visible = false;
             tsslCount.Text = "Filas cargadas: 0";
             var reader = CreateReader();
@@ -310,6 +314,7 @@ namespace KUtilitiesCore.Data.Win.Importer
         /// </remarks>
         protected virtual void HandleLoadError(Exception ex)
         {
+            SetBackgroundFailure(null);
             tsslWarning.Text = "Error al leer el archivo.";
             tsslWarning.Visible = true;
             ShowMessage(
@@ -362,7 +367,7 @@ namespace KUtilitiesCore.Data.Win.Importer
 
             // Un origen vacío no es un error de validación: se avisa al usuario y
             // se sale sin llenar la pestaña de errores con ruido ("No hay datos...").
-            if (sourceTable.Rows.Count == 0)
+            if (_controller.ActiveRowCount == 0)
             {
                 ShowMessage("El archivo no contiene filas para importar.", "Aviso", MessageBoxIcon.Warning);
                 return;
@@ -432,7 +437,8 @@ namespace KUtilitiesCore.Data.Win.Importer
         /// El pipeline pertenece al orquestador (<see cref="ImportWizardController.Revalidate()"/>);
         /// el repintado (grid de errores y aviso) lo produce el evento
         /// <see cref="ImportWizardController.ErrorsChanged"/>, compartido con las
-        /// revalidaciones diferidas por debounce.
+        /// revalidaciones diferidas por debounce. Una excepción no se propaga: deja el aviso
+        /// persistente, cuyo detalle se consulta al pulsarlo.
         /// </remarks>
         protected virtual void RevalidateAfterEdit()
         {
@@ -446,12 +452,13 @@ namespace KUtilitiesCore.Data.Win.Importer
                 _controller.Revalidate();
                 OnProcessImportFinished();
             }
-            catch
+            catch (Exception ex)
             {
                 // La revalidación por edición es de fondo: solo deja el aviso persistente;
-                // el diagnóstico detallado se reserva para el botón Importar.
+                // el diagnóstico queda disponible al pulsarlo.
                 _controller.DiscardResult();
                 _hasCriticalError = true;
+                SetBackgroundFailure(ex);
                 UpdateStatusWarning();
             }
         }
@@ -549,6 +556,7 @@ namespace KUtilitiesCore.Data.Win.Importer
             if (_controller.LoadedDataView?.Table is null) return;
 
             _hasCriticalError = false;
+            SetBackgroundFailure(null);
             btnImport.Enabled = _controller.CanImport;
             UpdateStatusWarning();
 
@@ -558,14 +566,28 @@ namespace KUtilitiesCore.Data.Win.Importer
         }
 
         /// <summary>
-        /// Notifica el fallo inesperado de la validación posterior a la carga, con su
-        /// detalle: no es un error de los datos.
+        /// Notifica el fallo inesperado de una validación que nadie pidió: tras la carga, con
+        /// su detalle; en segundo plano, solo con el aviso persistente, porque un diálogo
+        /// interrumpiría la edición, y el detalle queda disponible al pulsar el aviso. En
+        /// ningún caso es un error de los datos.
         /// </summary>
         private void OnControllerValidationFailed(object? sender, ValidationFailedEventArgs e)
         {
-            EndWaitCursor();
             RefreshErrorsGrid();
             btnImport.Enabled = _controller.CanImport;
+
+            if (e.IsBackground)
+            {
+                _hasCriticalError = true;
+                SetBackgroundFailure(e.Exception);
+                UpdateStatusWarning();
+
+                // Las marcas retiradas no notifican cambios al grid.
+                dgvPreview.Invalidate();
+                return;
+            }
+
+            EndWaitCursor();
             ShowCriticalError(e.Exception);
         }
 
@@ -586,11 +608,37 @@ namespace KUtilitiesCore.Data.Win.Importer
         private void ShowCriticalError(Exception ex)
         {
             _hasCriticalError = true;
-            ShowMessage(
+            SetBackgroundFailure(null);
+            ShowCriticalErrorDetail(ex);
+            UpdateStatusWarning();
+        }
+
+        /// <summary>
+        /// Presenta el cuadro de diálogo con el detalle de un fallo inesperado.
+        /// </summary>
+        private void ShowCriticalErrorDetail(Exception ex)
+            => ShowMessage(
                 string.Format(CultureInfo.CurrentCulture, Resources.ImportWizard_CriticalErrorMessageFormat, ex.Message),
                 Resources.ImportWizard_CriticalErrorCaption,
                 MessageBoxIcon.Error);
-            UpdateStatusWarning();
+
+        /// <summary>
+        /// Guarda u olvida el fallo en segundo plano cuyo detalle ofrece la barra de estado;
+        /// mientras exista, el aviso se muestra como enlace.
+        /// </summary>
+        private void SetBackgroundFailure(Exception? failure)
+        {
+            _backgroundFailure = failure;
+            tsslWarning.IsLink = failure is not null;
+        }
+
+        /// <summary>
+        /// Muestra, a petición del usuario, el detalle del último fallo en segundo plano.
+        /// </summary>
+        private void OnWarningClick(object? sender, EventArgs e)
+        {
+            if (_backgroundFailure is { } failure)
+                ShowCriticalErrorDetail(failure);
         }
 
         /// <summary>
@@ -602,14 +650,16 @@ namespace KUtilitiesCore.Data.Win.Importer
             var errorCount = _controller.RowErrors.Count;
             string warning;
             if (_hasCriticalError)
-                warning = Resources.ImportWizard_CriticalErrorStatus;
+                warning = _backgroundFailure is null
+                    ? Resources.ImportWizard_CriticalErrorStatus
+                    : Resources.ImportWizard_BackgroundFailureStatus;
             else if (_controller.IsDataStale)
                 warning = Resources.ImportWizard_OptionsChangedStatus;
             else if (errorCount == 1)
                 warning = Resources.ImportWizard_SingleDataErrorStatus;
             else if (errorCount > 1)
                 warning = string.Format(CultureInfo.CurrentCulture, Resources.ImportWizard_DataErrorsStatusFormat, errorCount);
-            else if (_controller.LoadedDataView?.Table is { Rows.Count: 0 })
+            else if (_controller.LoadedDataView is not null && _controller.ActiveRowCount == 0)
                 warning = Resources.ImportWizard_NoRowsMessage;
             else
                 warning = string.Empty;
@@ -891,6 +941,7 @@ namespace KUtilitiesCore.Data.Win.Importer
             // la exposición de errores.
             _controller.Reset();
             _hasCriticalError = false;
+            SetBackgroundFailure(null);
 
             dgvPreview.DataSource = null;
             dgvErrors.DataSource = null;

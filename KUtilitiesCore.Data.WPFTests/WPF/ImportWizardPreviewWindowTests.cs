@@ -4,6 +4,7 @@ using KUtilitiesCore.Data.WPFTests.TestDoubles;
 using System.Runtime.ExceptionServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -125,6 +126,61 @@ namespace KUtilitiesCore.Data.WPFTests.WPF
             Assert.IsNull(whileShowing);
         }
 
+        [TestMethod]
+        [DataRow(false, DisplayName = "Full preview")]
+        [DataRow(true, DisplayName = "Errors only")]
+        public void DeleteCommand_RemovesTheInvalidRowAndRevalidates(bool errorsOnly) => RunWithWindow((window, preview) =>
+        {
+            window.ViewModel.ShowErrorsOnly = errorsOnly;
+            Pump();
+            preview.SelectedIndex = errorsOnly ? 0 : 1;
+
+            DataGrid.DeleteCommand.Execute(null, preview);
+            PumpFor(TimeSpan.FromSeconds(1));
+
+            Assert.AreEqual(0, window.ViewModel.RowErrors.Count);
+            Assert.IsTrue(window.ViewModel.CanImport);
+            Assert.AreEqual(errorsOnly ? 0 : 1, preview.Items.Count);
+            Assert.AreEqual(1, window.ViewModel.ResultData!.Rows.Count);
+        });
+
+        [TestMethod]
+        public void StatusNotice_BecomesALinkOnlyAfterABackgroundFailure()
+        {
+            var shouldThrow = false;
+            var messages = new FakeMessageService();
+
+            RunWithWindow(
+                (window, _) =>
+                {
+                    var link = (Hyperlink)window.FindName("lnkStatus");
+                    var linkText = (TextBlock)window.FindName("txtStatusLink");
+                    var plainText = (TextBlock)window.FindName("txtStatus");
+                    Assert.AreEqual(Visibility.Collapsed, linkText.Visibility);
+                    Assert.AreEqual(Visibility.Visible, plainText.Visibility);
+                    shouldThrow = true;
+
+                    window.ViewModel.LoadedDataView!.Table!.Rows[0]["Edad"] = "31";
+                    window.ViewModel.ScheduleSilentRevalidation();
+                    PumpFor(TimeSpan.FromSeconds(1));
+
+                    Assert.AreEqual(Visibility.Visible, linkText.Visibility);
+                    Assert.AreEqual(Visibility.Collapsed, plainText.Visibility);
+                    Assert.AreEqual(window.ViewModel.StatusMessage, ((Run)link.Inlines.FirstInline).Text);
+                    Assert.AreSame(window.ViewModel.ShowErrorDetailCommand, link.Command);
+                    Assert.AreEqual(0, messages.ShowAsyncCalls);
+
+                    link.DoClick();
+                    Pump();
+
+                    Assert.AreEqual("Rule failure.", messages.LastMessage?.Message);
+                },
+                content: "Nombre,Edad\r\nAna,30\r\n",
+                messages: messages,
+                configure: definitions => definitions["Edad"].WithRules(rules => rules.Must<int>(
+                    _ => shouldThrow ? throw new InvalidOperationException("Rule failure.") : true)));
+        }
+
         private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
         {
             for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
@@ -163,7 +219,8 @@ namespace KUtilitiesCore.Data.WPFTests.WPF
             Action<ImportWizardWindow, DataGrid> assert,
             Action<ImportWizardWindow>? beforeLoad = null,
             string content = "Nombre,Edad\r\nAna,30\r\nLuis,abc\r\n",
-            FakeMessageService? messages = null) => RunOnSta(() =>
+            FakeMessageService? messages = null,
+            Action<FieldDefinitionCollection>? configure = null) => RunOnSta(() =>
         {
             SynchronizationContext.SetSynchronizationContext(
                 new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
@@ -172,6 +229,7 @@ namespace KUtilitiesCore.Data.WPFTests.WPF
             var definitions = new FieldDefinitionCollection();
             definitions.Add("Nombre", displayName: "Nombre");
             definitions.Add("Edad", displayName: "Edad", fieldType: typeof(int));
+            configure?.Invoke(definitions);
             var window = new ImportWizardWindow(definitions, messageService: messages ?? new FakeMessageService())
             {
                 Left = -10000,
