@@ -3,6 +3,14 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-05 — Fusión del PR 143 (`fix-dal-async-cancellation`)
+
+- **Rama:** `fix/fix-dal-async-cancellation`, fusionada en `Dev-NET10` (`c8781f3`) a petición del desarrollador y eliminada en local y remoto.
+- **Verificación:** check `test` de GitHub en verde sobre `c597149` antes de fusionar.
+- **No ejecutado:** compilación ni pruebas locales sobre el commit de fusión.
+- **Documentación:** `docs/PLAN.md` y `docs/WORKLOG.md`, sin commit.
+- **Pendiente:** `P-25`, `Q-13`, `Q-14` y la línea de «Cambios incompatibles» en las notas de la versión.
+
 ## 2026-12-05 — Pruebas de `P-24` (cancelación en `Dal`)
 
 - **Origen:** el desarrollador pidió añadir las pruebas que señaló la revisión adversarial; el change ya estaba archivado y solo cambian pruebas.

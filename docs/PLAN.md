@@ -5,7 +5,7 @@
 
 ## Objetivo activo
 
-**Punto de reanudación (2026-12-05).** `fix-dal-async-cancellation` (`P-17`) implementado, revisado (revisión adversarial aprobada con brechas) y archivado en `fix/fix-dal-async-cancellation`; PR 143 abierto contra `Dev-NET10`, pendiente de fusión por el desarrollador. Preguntas abiertas `Q-13` y `Q-14` en `MEMORY.md`. En el backlog: `P-18` a `P-25`, `P-15` y `P-13`.
+**Punto de reanudación (2026-12-05).** `fix-dal-async-cancellation` (`P-17`) implementado, revisado (revisión adversarial aprobada con brechas) y archivado y fusionado en `Dev-NET10` (PR 143, `c8781f3`); rama eliminada en local y remoto. Preguntas abiertas `Q-13` y `Q-14` en `MEMORY.md`. En el backlog: `P-18` a `P-25`, `P-15` y `P-13`.
 
 ### Hecho
 
@@ -51,7 +51,7 @@
 - [x] `fix-bulk-local-transaction`: frase de `ARCHITECTURE.md` §4.3 corregida con aprobación (tarea 5.4), `adversarial-review` aprobada con brechas y change archivado. Fusionados en `Dev-NET10` el PR 133 y el PR 135 (sustituye al 134, cerrado sin fusionar).
 - [ ] Seguimiento de la revisión adversarial de `fix-bulk-local-transaction` (menores): contrato y `<exception>` en `IBulkOperationsService` con `<inheritdoc/>` y sin el `<remarks>` repetido (m5, m7); prueba versionada de `SqlException` del servidor con y sin `XACT_ABORT` (m3); `TransactionBase.Commit` marca la confirmación antes de confirmar, así que un `Commit` fallido no revierte ni libera (m4); la CI no ejecuta las pruebas de integración de `Dal` (m1, depende de `P-06`).
 - [x] `fix-dal-async-cancellation` (`P-17`): implementado, revisión adversarial aprobada con brechas (2026-12-05; integración contra SQL Server local 22 de 22) y archivado; specs `dal-async-cancellation` (nueva) y `dal-context-extensions` sincronizadas.
-  - [ ] Fusión del PR 143 en `Dev-NET10` (desarrollador).
+  - [x] PR 143 fusionado en `Dev-NET10` (2026-12-05, `c8781f3`) con el check `test` en verde.
   - [ ] Seguimiento de la revisión: pruebas de `P-24` (hechas), `ConfigureAwait` de `P-25`, preguntas `Q-13` y `Q-14`, y una línea en «Cambios incompatibles» de las notas de la versión: quien implemente o decore `ISqlExecutorContext` o `IDaoContext` fuera de la librería debe cumplir el nuevo contrato de cancelación.
 - [ ] Decidir `P-18`, `P-19`, `P-15` (nulabilidad de `translate` en `ExecuteReader`) y `P-13` (menores de la revisión adversarial, incluido el token por `http` en descargas heredadas).
 - [ ] Opcional: eliminar el repositorio de prueba `TestPrivateRelease` (el desarrollador dijo que lo haría) y la demo temporal del asistente WPF.
