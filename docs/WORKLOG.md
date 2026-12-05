@@ -3,6 +3,15 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-05 — Implementación de `fix-dal-async-cancellation`
+
+- **Rama:** `fix/fix-dal-async-cancellation`, con PR contra `Dev-NET10`.
+- **Cambios:** los métodos asíncronos de `DaoContext` lanzan `OperationCanceledException` al cancelar durante la ejecución, sin ocultar errores del servidor (`P-17`); XML docs y pruebas.
+- **Pruebas:** con SQL Server local, `DataAccessTests` 125 de 125 y solución 687, 682 correctas y 5 omitidas, en `Debug` y `Release` sin warnings; sin la variable, `DataAccessTests` 97 correctas y 28 omitidas.
+- **No verificado:** la CI no tiene `KUTILS_IT_SQL_CONNECTION`; `XACT_ABORT ON` y cancelación durante la lectura de filas.
+- **Documentación:** wiki de `Dal`, `PITFALLS.md`, `PLAN.md` (`P-20` a `P-23`).
+- **Pendiente:** revisión adversarial en otra sesión, fusión y archivo. El desarrollador aprobó los cambios de `sql-client-standards.md` (§4 y §9) y `ARCHITECTURE.md` §4.7.
+
 ## 2026-12-05 — Archivo y fusión de `fix-sqllogger-sql-client`
 
 - **Cambios:** PR 141 fusionado en `Dev-NET10` (`35b88b0`); change archivado en `openspec/changes/archive/2026-12-05-fix-sqllogger-sql-client/`; spec nueva `sql-logger`. Cierra `P-16`.

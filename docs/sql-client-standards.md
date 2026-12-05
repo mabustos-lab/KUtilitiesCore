@@ -2,7 +2,7 @@
 
 > **Uso (agente):** léelo antes de crear o modificar código que hable con SQL Server: `KUtilitiesCore.Dal`, el proveedor SQL de `KUtilitiesCore.Logger` (`SqlLogger`) y `KUtilitiesCore.DataAccess.EfCore`. Actualízalo solo por decisión del desarrollador.
 > **Origen (2026-12-03, `Q-01`, tarea `P-14`):** sacado de lo que `Dal` y `Logger` ya hacen. Se aplica al código **nuevo o modificado**; no obliga a refactorizar lo existente. Las desviaciones del código actual se listan en §9 y se corrigen solo en changes aprobados.
-> **Relación:** los contratos de comportamiento vigentes (`docs/adr/ARCHITECTURE.md` §4.1-4.3) prevalecen sobre esta guía; aquí no se repiten, se enlazan.
+> **Relación:** los contratos de comportamiento vigentes (`docs/adr/ARCHITECTURE.md` §4.1-4.3 y §4.7) prevalecen sobre esta guía; aquí no se repiten, se enlazan.
 
 ## 1. Parámetros y SQL dinámico
 
@@ -34,6 +34,7 @@
 
 - **Envuelve los fallos del proveedor.** Captura `DbException` (no `Exception`) en la frontera de ejecución, regístrala con `LogError(ex, ...)` y lanza `DataAccessException(mensaje en español, sql, providerName, ex)` conservando la excepción interna.
 - **No envuelvas** los errores de uso del llamador (`ArgumentException`, `ObjectDisposedException`), que se lanzan antes de tocar la base, ni la cancelación (`OperationCanceledException`).
+- **Cancelación durante la ejecución.** SqlClient la informa como `SqlException`: trátala como cancelación (`OperationCanceledException` con el token y la excepción del proveedor como interna) solo si el token está cancelado **y** la excepción no trae un error del servidor (número distinto de 0 y severidad 11 o mayor). Decide por número y severidad, nunca por el mensaje, y regístrala en `Debug` (`ARCHITECTURE.md` §4.7).
 - **Nunca te tragues un error**, salvo en un destino de logging: `SqlLogger` no lanza y escribe el fallo en `Debug`, porque registrar no debe romper la aplicación.
 - **Mensajes del servidor** (`PRINT`, `RAISERROR` de severidad baja): llegan por `SqlConnectionLogger`/`EnableSqlLogging`, con el error 5701 («Changed database context») ignorado.
 - Para conflictos de concurrencia existe `ConcurrencyException`; no crees otra excepción para el mismo caso.
@@ -74,7 +75,6 @@ No se corrigen con este estándar; cada una necesita aprobación y su propio cha
 | Brecha | Dónde | Seguimiento |
 | :--- | :--- | :--- |
 | `DaoContext.ConnectionTimeout` fija el tiempo de espera del **comando**, no el de conexión | `DaoContext` | Documentado aquí |
-| La cancelación durante la ejecución llega como `DataAccessException` (SqlClient lanza `SqlException` y se envuelve), contra §4 | Métodos asíncronos de `DaoContext` | `P-17` |
 | `ReadCommitted` en el UoW frente a `Snapshot` en `IDaoContext.BeginTransaction` | `DaoUnitOfWork`, `DaoContext` | Contrato vigente (§4.3) |
 | Nulabilidad de `translate` en `ExecuteReader` | `DaoContext` | `P-15` |
 | `TrustServerCertificate = true` y clave AES compilada por omisión | `ConnectionBuilderBase.Reset`, `SecureConnectionBuilder` | Configuración del consumidor |

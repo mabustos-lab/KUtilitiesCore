@@ -127,6 +127,13 @@ Contratos fijados por changes archivados de OpenSpec (la spec viva está en `ope
 - En `Input` e `InputOutput`, `null` se envía como `NULL` en todas las sobrecargas de `Add`; `GetParamValue<T>` devuelve `default` ante `NULL`.
 - El tamaño y los nulos se resuelven en `Add`; cambiar `DbParameter.Value` después no los recalcula.
 
+### 4.7 Dal: cancelación de los métodos asíncronos (change `fix-dal-async-cancellation`)
+
+- `ExecuteNonQueryAsync`, `ScalarAsync`, `ExecuteReaderAsync` y `FillDataSetAsync` de `DaoContext` terminan cancelados con `OperationCanceledException` cuando el token se cancela durante la ejecución: lleva el token recibido y la excepción del proveedor como `InnerException`, y se registra en `Debug`.
+- Es cancelación solo si el token está cancelado y la excepción no trae un error del servidor (`SqlError` con número distinto de 0 y severidad 11 o mayor); si lo trae, sigue siendo `DataAccessException`.
+- El contexto no confirma, revierte ni libera la transacción del llamador al cancelar, y sigue utilizable mientras la conexión siga abierta.
+- La lectura de filas posterior a la ejecución no observa el token; en `UpdateDataSetAsync` el token solo evita empezar.
+
 ## 5. Flujo representativo (consulta con Unit of Work de `Dal`)
 
 ```mermaid

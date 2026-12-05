@@ -60,6 +60,7 @@ namespace KUtilitiesCore.Dal
         private bool _disposedValue;
         private IDisposable? _sqlLoggerDisposable = null;
         private const int _maxPoolSize = 20;
+        private const string CanceledMessage = "Se canceló la ejecución del comando de base de datos.";
 
         #endregion Fields
 
@@ -334,6 +335,12 @@ namespace KUtilitiesCore.Dal
 
                 return result;
             }
+            catch (DbException ex) when (IsExecutionCanceled(ex, cancellationToken))
+            {
+                stopwatch.Stop();
+                _logger?.LogDebug("Ejecución cancelada en {Metodo}: {Sql}", nameof(ExecuteNonQueryAsync), sql);
+                throw new OperationCanceledException(CanceledMessage, ex, cancellationToken);
+            }
             catch (DbException ex)
             {
                 stopwatch.Stop();
@@ -464,6 +471,17 @@ namespace KUtilitiesCore.Dal
         /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
         /// <param name="dbDataReader">Opcional: un DbDataReader para usar en lugar de crear uno nuevo desde el comando. Para fines de prueba.</param>
         /// <returns>Una colección de conjuntos de resultados recuperados de un lector de datos.</returns>
+        /// <exception cref="OperationCanceledException">
+        /// El token se canceló antes de ejecutar o durante la ejecución del comando. Al cancelar durante la
+        /// ejecución, la excepción lleva el token recibido y la excepción del proveedor como interna.
+        /// </exception>
+        /// <remarks>
+        /// Un error del servidor (número distinto de 0 y severidad 11 o mayor) no se oculta como
+        /// cancelación: se lanza <see cref="Exceptions.DataAccessException"/> aunque el token esté cancelado.
+        /// Un fallo del proveedor sin error del servidor que coincida con la cancelación se informa como
+        /// cancelación. La transacción recibida no se confirma, revierte ni libera: la decide el llamador.
+        /// La lectura de las filas, posterior a la ejecución, no observa el token.
+        /// </remarks>
         public async Task<IReaderResultSet> ExecuteReaderAsyncCore(string sql, IDataReaderConverter translate,
            IDaoParameterCollection? parameters = null, CommandType commandType = CommandType.Text, ITransaction? transaction = null,
            CancellationToken cancellationToken = default, DbDataReader? dbDataReader = null)
@@ -518,6 +536,12 @@ namespace KUtilitiesCore.Dal
                 _logger?.LogDebug("ExecuteReaderAsync ejecutado en {Tiempo}ms", stopwatch.ElapsedMilliseconds);
 
                 return fullResultSet;
+            }
+            catch (DbException ex) when (IsExecutionCanceled(ex, cancellationToken))
+            {
+                stopwatch.Stop();
+                _logger?.LogDebug("Ejecución cancelada en {Metodo}: {Sql}", nameof(ExecuteReaderAsync), sql);
+                throw new OperationCanceledException(CanceledMessage, ex, cancellationToken);
             }
             catch (DbException ex)
             {
@@ -583,6 +607,12 @@ namespace KUtilitiesCore.Dal
                 _metrics.TrackMetric("FillDataSetAsyncExecutionTime", stopwatch.ElapsedMilliseconds);
                 _logger?.LogDebug("FillDataSetAsync ejecutado en {Tiempo}ms", stopwatch.ElapsedMilliseconds);
             }
+            catch (DbException ex) when (IsExecutionCanceled(ex, cancellationToken))
+            {
+                stopwatch.Stop();
+                _logger?.LogDebug("Ejecución cancelada en {Metodo}: {Sql}", nameof(FillDataSetAsync), sql);
+                throw new OperationCanceledException(CanceledMessage, ex, cancellationToken);
+            }
             catch (DbException ex)
             {
                 stopwatch.Stop();
@@ -646,6 +676,12 @@ namespace KUtilitiesCore.Dal
                 _logger?.LogDebug("ScalarAsync ejecutado en {Tiempo}ms", stopwatch.ElapsedMilliseconds);
 
                 return typedResult;
+            }
+            catch (DbException ex) when (IsExecutionCanceled(ex, cancellationToken))
+            {
+                stopwatch.Stop();
+                _logger?.LogDebug("Ejecución cancelada en {Metodo}: {Sql}", nameof(ScalarAsync), sql);
+                throw new OperationCanceledException(CanceledMessage, ex, cancellationToken);
             }
             catch (DbException ex)
             {
@@ -833,6 +869,17 @@ namespace KUtilitiesCore.Dal
                 _disposedValue = true;
             }
         }
+
+        /// <summary>
+        /// Indica si una excepción del proveedor se debe a la cancelación del token: el token está
+        /// cancelado y la excepción no trae un error del servidor (número distinto de 0 y severidad 11
+        /// o mayor), que nunca se oculta como cancelación.
+        /// </summary>
+        private static bool IsExecutionCanceled(DbException exception, CancellationToken cancellationToken)
+            => cancellationToken.IsCancellationRequested
+                && !(exception is SqlClient.SqlException sqlException
+                    && sqlException.Errors.Cast<SqlClient.SqlError>()
+                        .Any(error => error.Number != 0 && error.Class >= 11));
 
         private DbConnection CreateConnection()
         {

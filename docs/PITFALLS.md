@@ -82,6 +82,18 @@
 - **Causa:** `AddCore` asignaba `Size = 500` solo cuando `Size` leía 0, y no convertía `null`. `SqlParameter.Size` devuelve la longitud del valor si no se fijó un tamaño, incluso tras asignar 0.
 - **Prevención:** no decidas nada leyendo `SqlParameter.Size` para saber si el tamaño se indicó: usa el tamaño pedido. El diagnóstico inicial («se trunca todo texto de más de 500») salió de leer el código sin ejecutarlo: comprueba el comportamiento del proveedor antes de describirlo.
 
+### SqlClient informa la cancelación como `SqlException`
+- **Fecha/Estado:** 2026-12-05 · resuelta (change `fix-dal-async-cancellation`)
+- **Síntoma:** cancelar el token durante la ejecución daba `DataAccessException` y un `LogError`.
+- **Causa:** SqlClient 7.1.2 lanza `SqlException`, no `OperationCanceledException`. Medido: dos errores con `Number=0` y `Class=11`, con mensajes localizados.
+- **Solución/Prevención:** decide por el token y por `SqlError.Number`/`Class`, nunca por el texto. En pruebas, abre la conexión antes de armar el temporizador y cancela cuando el comando ya empezó: una cancelación anterior a la ejecución da otra excepción.
+
+### `XACT_ABORT ON` + cancelación deja la transacción inutilizable
+- **Fecha/Estado:** 2026-12-05 · preventiva
+- **Síntoma esperado:** `Debug.Fail` al liberar la `ITransaction` sin `Commit`.
+- **Causa:** el servidor revierte la transacción al recibir la atención y `TransactionBase.Rollback` captura la excepción y llama a `Debug.Fail`.
+- **Prevención:** backlog `P-23` en `docs/PLAN.md`.
+
 ## WPF / WinForms
 
 ### `Data.WinTests` y `Data.WPFTests` solo corren en Windows
