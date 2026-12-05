@@ -63,6 +63,7 @@ Los skills viven solo en `IA-Specs/skills/`; cada agente los lee desde su carpet
   $env:KUTILS_IT_SQL_CONNECTION = "Server=localhost;Database=tempdb;Integrated Security=true;TrustServerCertificate=true"
   dotnet test --project KUtilitiesCore.DataAccessTests --filter "FullyQualifiedName~BulkOperationsServiceIntegrationTests"
   ```
+- La misma variable activa las pruebas de integración de `SqlLogger` (`SqlLoggerIntegrationTests`, en `KUtilitiesCore.LoggerTests`). Cada prueba crea y borra sus tablas; una de ellas crea y borra además una base `LogItDb_<guid>` y queda `Inconclusive` si el usuario no puede crear bases. `Log_WithUnreachableServer_DoesNotThrow` se ejecuta sin la variable.
 - Los archivos locales usan el patrón `*.local.*` / `*.Local.*` (ignorados); las plantillas versionables usan `*.local.example.*`.
 
 ## 5. Compilación
