@@ -3,6 +3,14 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-05 — Fusión del PR 144 (`fix-sqllogger-lost-entries`)
+
+- **Rama:** `fix/fix-sqllogger-lost-entries`, fusionada en `Dev-NET10` (`ddf5632`) a petición del desarrollador y eliminada en local y remoto.
+- **Verificación:** check `test` de GitHub en verde antes de fusionar (no ejecuta las pruebas de integración).
+- **No ejecutado:** compilación ni pruebas locales sobre el commit de fusión.
+- **Documentación:** `docs/PLAN.md` y `docs/WORKLOG.md`.
+- **Pendiente:** notas de la versión (tabla recreada con `AutoCreateTable = true` y rotación de tablas), `P-26` y `P-27`.
+
 ## 2026-12-05 — Commit, archivo y PR de `fix-sqllogger-lost-entries`
 
 - **Rama:** `fix/fix-sqllogger-lost-entries`; commit del fix `3157beb` y commit de archivo, a petición del desarrollador.
