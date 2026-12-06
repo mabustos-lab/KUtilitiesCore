@@ -253,7 +253,11 @@ Comportamiento de `GetLogger<T>(bool composite = false)`: sin proveedores devuel
 - Un `LogLevel`, `Category`, `UserName` o `ApplicationName` más largo que su columna se recorta; la entrada no se pierde.
 - `SchemaName` y `TableName` se tratan como identificadores delimitados (admiten `]`, `'` y espacios) y se leen al construir el logger. El esquema no se crea.
 - Con `AutoCreateTable`, la tabla se comprueba o crea una vez por destino (cadena de conexión, esquema y tabla) en el proceso, para todas las categorías. Un fallo no se recuerda: el siguiente logger reintenta. Las comprobaciones pendientes se hacen de una en una, así que con el servidor caído crear varios loggers encadena sus tiempos de conexión (15 s por omisión; se ajusta con `Connect Timeout`).
-- Los errores no se propagan: se escriben en la salida de depuración.
+- El usuario se resuelve una vez por entrada. Si `ResolveUser` (o, sin delegado, `Environment.UserName`) lanza, la entrada se guarda con `UserName` `NULL`.
+- Con `AutoCreateTable`, si una escritura falla porque la tabla no existe (error 208), la tabla se comprueba y crea otra vez y esa entrada se reintenta una sola vez. Una tabla borrada mientras la aplicación escribe vuelve a aparecer; para evitarlo, usa `AutoCreateTable = false`. Si el esquema falta, la entrada se pierde y cada escritura lo vuelve a intentar.
+- Varios procesos pueden compartir la tabla: si la creación falla porque otro la creó a la vez, se da por creada y la entrada no se pierde.
+- Cualquier otro fallo de escritura (conexión, base inexistente, permisos, columnas distintas), o una tabla ausente con `AutoCreateTable = false`, pierde la entrada sin reintentar.
+- Los errores no se propagan: se escriben en la salida de depuración. Esa salida usa `Debug.WriteLine`, que no existe en el paquete compilado en `Release`: allí los fallos son silenciosos.
 
 **Puntos de extensión**
 

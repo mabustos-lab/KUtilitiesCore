@@ -18,7 +18,7 @@
 - **Una conexión lógica por `DaoContext`.** Se crea y abre en el primer uso (`Lazy`) y vive hasta `Dispose`. Crea el contexto por unidad de trabajo y libéralo con `using`; el pool de ADO.NET reutiliza la conexión física.
 - **Sin uso concurrente.** Un `DaoContext` no se comparte entre hilos ni operaciones simultáneas (una sola conexión). Para trabajo paralelo, un contexto por tarea.
 - **Inicialización de sesión** solo en los hooks `OnConnectionOpened`/`OnConnectionOpenedAsync` (por ejemplo, `SetSessionContextAsync` para RLS o auditoría). Si un hook falla, el contexto queda inutilizable y hay que crear otro (`ARCHITECTURE.md` §4.2).
-- **Componentes sin contexto** (como `SqlLogger`): `using` de una `SqlConnection` corta por operación; el pool absorbe el costo. `SqlLogger` valida (y crea si falta) su tabla una vez por destino —cadena de conexión, esquema y tabla— en el proceso; un fallo no se recuerda.
+- **Componentes sin contexto** (como `SqlLogger`): `using` de una `SqlConnection` corta por operación; el pool absorbe el costo. `SqlLogger` valida (y crea si falta) su tabla una vez por destino —cadena de conexión, esquema y tabla— en el proceso, y otra vez cuando una escritura informa que la tabla no existe (error 208, solo con `AutoCreateTable`), con un único reintento; un fallo no se recuerda.
 - **Tiempos de espera.** El de conexión va en la cadena (`ConnectionBuilderBase.ConnectionTimeout`, 30 s); el de comando, en `DaoContext.ConnectionTimeout` (30 s, a pesar del nombre; §9); el de carga masiva, en `BulkOperationsConfig.BulkCopyTimeout` (600 s).
 - **Comandos.** `DaoContext` mantiene un pool interno de hasta 20 `DbCommand` que limpia al devolverlos: no guardes un comando más allá de la operación ni cambies su conexión.
 

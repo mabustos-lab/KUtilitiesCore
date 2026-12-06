@@ -2,6 +2,7 @@ using KUtilitiesCore.Logger;
 using KUtilitiesCore.Logger.Options;
 using KUtilitiesCore.Logger.Providers;
 using Microsoft.Extensions.Logging;
+using System.Collections.Concurrent;
 
 namespace KUtilitiesCore.LoggerTests
 {
@@ -285,7 +286,282 @@ namespace KUtilitiesCore.LoggerTests
 
         #endregion
 
+        #region User resolution
+
+        [TestMethod]
+        public void Log_WithoutResolveUser_StoresEnvironmentUserName()
+        {
+            using var environment = SqlLoggerIntegrationEnvironment.Create();
+            SqlLoggerOptions options = environment.CreateOptions();
+
+            CreateLogger<CategoryA>(options).LogInformation("message", null);
+
+            Assert.AreEqual(Environment.UserName, SingleRow(environment, options).UserName);
+        }
+
+        [TestMethod]
+        public void Log_WhenResolveUserThrows_StoresEntryWithNullUser()
+        {
+            using var environment = SqlLoggerIntegrationEnvironment.Create();
+            SqlLoggerOptions options = environment.CreateOptions();
+            options.ResolveUser = () => throw new InvalidOperationException("sin usuario");
+
+            CreateLogger<CategoryA>(options).LogInformation("message M", null);
+
+            LogRow row = SingleRow(environment, options);
+            Assert.IsNull(row.UserName);
+            Assert.IsNotNull(row.Message);
+            Assert.Contains("message M", row.Message);
+        }
+
+        [TestMethod]
+        public void Log_WhenResolveUserFailsOnce_ResolvesAgainForNextEntry()
+        {
+            using var environment = SqlLoggerIntegrationEnvironment.Create();
+            SqlLoggerOptions options = environment.CreateOptions();
+            int calls = 0;
+            options.ResolveUser = () => ++calls == 1
+                ? throw new InvalidOperationException("sin usuario")
+                : "ana";
+            ILoggerService<CategoryA> logger = CreateLogger<CategoryA>(options);
+
+            logger.LogInformation("first", null);
+            logger.LogInformation("second", null);
+
+            CollectionAssert.AreEqual(
+                new string?[] { null, "ana" },
+                environment.ReadRows(options).Select(row => row.UserName).ToArray());
+        }
+
+        #endregion
+
+        #region Missing table recovery
+
+        [TestMethod]
+        public void Log_AfterTableIsDropped_RecreatesItAndStoresEntry()
+        {
+            using var environment = SqlLoggerIntegrationEnvironment.Create();
+            SqlLoggerOptions options = environment.CreateOptions();
+            ILoggerService<CategoryA> logger = CreateLogger<CategoryA>(options);
+            logger.LogInformation("before drop", null);
+            environment.DropTable(options.SchemaName, options.TableName);
+
+            logger.LogInformation("after drop", null);
+
+            Assert.IsTrue(environment.TableExists(options.SchemaName, options.TableName));
+            LogRow row = SingleRow(environment, options);
+            Assert.IsNotNull(row.Message);
+            Assert.Contains("after drop", row.Message);
+        }
+
+        [TestMethod]
+        public void Log_AfterRecovery_OtherCategoryWritesToRecreatedTable()
+        {
+            using var environment = SqlLoggerIntegrationEnvironment.Create();
+            SqlLoggerOptions options = environment.CreateOptions();
+            ILoggerService<CategoryA> first = CreateLogger<CategoryA>(options);
+            ILoggerService<CategoryB> second = CreateLogger<CategoryB>(options);
+            environment.DropTable(options.SchemaName, options.TableName);
+
+            first.LogInformation("from a", null);
+            second.LogInformation("from b", null);
+
+            CollectionAssert.AreEqual(
+                new[] { nameof(CategoryA), nameof(CategoryB) },
+                environment.ReadRows(options).Select(row => row.Category).ToArray());
+        }
+
+        [TestMethod]
+        public void Log_WhenDestinationWasUnavailableAtCreation_CreatesTableAndStoresEntry()
+        {
+            using var environment = SqlLoggerIntegrationEnvironment.Create();
+            (string databaseName, string connectionString) = environment.ReserveDatabase();
+            var options = new SqlLoggerOptions { ConnectionString = connectionString };
+            ILoggerService<CategoryA> logger = CreateLogger<CategoryA>(options);
+            environment.CreateDatabase(databaseName);
+
+            logger.LogInformation("message", null);
+
+            Assert.IsTrue(environment.TableExists(options.SchemaName, options.TableName, connectionString));
+            Assert.HasCount(1, environment.ReadRows(options));
+        }
+
+        [TestMethod]
+        public void Log_FromManyThreadsAfterTableIsDropped_StoresEveryEntryOnce()
+        {
+            const int threadCount = 20;
+            using var environment = SqlLoggerIntegrationEnvironment.Create();
+            SqlLoggerOptions options = environment.CreateOptions();
+            ILoggerService<CategoryA> first = CreateLogger<CategoryA>(options);
+            ILoggerService<CategoryB> second = CreateLogger<CategoryB>(options);
+            environment.DropTable(options.SchemaName, options.TableName);
+
+            // Hilos propios y una barrera: todos deben observar la tabla borrada a la vez.
+            using var barrier = new Barrier(threadCount);
+            var failures = new ConcurrentQueue<Exception>();
+            Thread[] threads = Enumerable.Range(0, threadCount)
+                .Select(index => new Thread(() =>
+                {
+                    try
+                    {
+                        barrier.SignalAndWait();
+                        if (index % 2 == 0)
+                        {
+                            first.LogInformation($"entry-{index:00};", null);
+                        }
+                        else
+                        {
+                            second.LogInformation($"entry-{index:00};", null);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        failures.Enqueue(ex);
+                    }
+                }))
+                .ToArray();
+            foreach (Thread thread in threads)
+            {
+                thread.Start();
+            }
+
+            foreach (Thread thread in threads)
+            {
+                thread.Join();
+            }
+
+            Assert.IsEmpty(failures);
+            Assert.IsTrue(environment.TableExists(options.SchemaName, options.TableName));
+            IReadOnlyList<LogRow> rows = environment.ReadRows(options);
+            Assert.HasCount(threadCount, rows);
+            for (int index = 0; index < threadCount; index++)
+            {
+                string marker = $"entry-{index:00};";
+                Assert.AreEqual(1, rows.Count(row => row.Message!.Contains(marker)), marker);
+            }
+        }
+
+        [TestMethod]
+        public void Log_WhenAnotherSessionRecreatesTableFirst_StoresEntry()
+        {
+            using var environment = SqlLoggerIntegrationEnvironment.Create();
+            (string databaseName, string connectionString) = environment.ReserveDatabase();
+            environment.CreateDatabase(databaseName);
+            var options = new SqlLoggerOptions { ConnectionString = connectionString };
+            ILoggerService<CategoryA> logger = CreateLogger<CategoryA>(options);
+            environment.DropTable(options.SchemaName, options.TableName, connectionString);
+            environment.SimulateTableCreatedByAnotherSession(connectionString);
+
+            logger.LogInformation("message", null);
+
+            Assert.IsTrue(environment.TableExists(options.SchemaName, options.TableName, connectionString));
+            Assert.HasCount(1, environment.ReadRows(options));
+        }
+
+        [TestMethod]
+        public void Log_WhenSchemaIsDropped_LosesEntryAndRecoversAfterSchemaReturns()
+        {
+            using var environment = SqlLoggerIntegrationEnvironment.Create();
+            string schemaName = environment.CreateSchema();
+            SqlLoggerOptions options = environment.CreateOptions(schemaName: schemaName);
+            ILoggerService<CategoryA> logger = CreateLogger<CategoryA>(options);
+            environment.DropTable(schemaName, options.TableName);
+            environment.DropSchema(schemaName);
+
+            logger.LogInformation("lost entry", null);
+            environment.CreateSchema(schemaName);
+            logger.LogInformation("kept entry", null);
+
+            LogRow row = SingleRow(environment, options);
+            Assert.IsNotNull(row.Message);
+            Assert.Contains("kept entry", row.Message);
+        }
+
+        [TestMethod]
+        public void CreateLogger_AfterFailedRecovery_ValidatesAgain()
+        {
+            using var environment = SqlLoggerIntegrationEnvironment.Create();
+            string schemaName = environment.CreateSchema();
+            SqlLoggerOptions options = environment.CreateOptions(schemaName: schemaName);
+            ILoggerService<CategoryA> logger = CreateLogger<CategoryA>(options);
+            environment.DropTable(schemaName, options.TableName);
+            environment.DropSchema(schemaName);
+            logger.LogInformation("lost entry", null);
+            environment.CreateSchema(schemaName);
+
+            CreateLogger<CategoryA>(options);
+
+            Assert.IsTrue(environment.TableExists(schemaName, options.TableName));
+        }
+
+        [TestMethod]
+        public void Log_WithoutAutoCreateTable_AfterTableIsDropped_DoesNotRecreateIt()
+        {
+            using var environment = SqlLoggerIntegrationEnvironment.Create();
+            SqlLoggerOptions options = environment.CreateOptions();
+            CreateLogger<CategoryA>(options);
+            options.AutoCreateTable = false;
+            ILoggerService<CategoryA> logger = CreateLogger<CategoryA>(options);
+            environment.DropTable(options.SchemaName, options.TableName);
+
+            logger.LogInformation("message", null);
+
+            Assert.IsFalse(environment.TableExists(options.SchemaName, options.TableName));
+        }
+
+        [TestMethod]
+        public void Log_WithOtherWriteError_DoesNotModifyTable()
+        {
+            using var environment = SqlLoggerIntegrationEnvironment.Create();
+            SqlLoggerOptions options = environment.CreateOptions();
+            environment.CreateTableWithoutApplicationName(options);
+            string[] columns = environment.ReadColumns(options).ToArray();
+
+            CreateLogger<CategoryA>(options).LogInformation("message", null);
+
+            CollectionAssert.AreEqual(columns, environment.ReadColumns(options).ToArray());
+            Assert.AreEqual(0, environment.CountRows(options));
+        }
+
+        [TestMethod]
+        public void Log_AfterTableIsDropped_ResolvesUserOnce()
+        {
+            using var environment = SqlLoggerIntegrationEnvironment.Create();
+            SqlLoggerOptions options = environment.CreateOptions();
+            int calls = 0;
+            options.ResolveUser = () =>
+            {
+                calls++;
+                return "ana";
+            };
+            ILoggerService<CategoryA> logger = CreateLogger<CategoryA>(options);
+            environment.DropTable(options.SchemaName, options.TableName);
+
+            logger.LogInformation("message", null);
+
+            Assert.AreEqual(1, calls);
+            Assert.AreEqual("ana", SingleRow(environment, options).UserName);
+        }
+
+        #endregion
+
         #region Test environment
+
+        [TestMethod]
+        public void Dispose_DropsCreatedSchemasAndTables()
+        {
+            using var observer = SqlLoggerIntegrationEnvironment.Create();
+            var environment = SqlLoggerIntegrationEnvironment.Create();
+            string schemaName = environment.CreateSchema();
+            SqlLoggerOptions options = environment.CreateOptions(schemaName: schemaName);
+            CreateLogger<CategoryA>(options);
+            Assert.IsTrue(observer.TableExists(schemaName, options.TableName));
+
+            environment.Dispose();
+
+            Assert.IsFalse(observer.TableExists(schemaName, options.TableName));
+            Assert.IsFalse(observer.SchemaExists(schemaName));
+        }
 
         [TestMethod]
         public void Dispose_WhenDroppingTableFails_StillDropsDatabases()

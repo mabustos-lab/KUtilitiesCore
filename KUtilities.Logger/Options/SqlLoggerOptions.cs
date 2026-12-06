@@ -39,6 +39,10 @@ namespace KUtilitiesCore.Logger.Options
         /// El delegado debe devolver una cadena que represente al usuario, como un nombre de usuario o un ID de usuario.
         /// Esta propiedad se puede configurar para personalizar la forma en que se recupera la información del usuario, por ejemplo, para integrarla con
         /// sistemas de autenticación o proveedores de contexto de usuario.
+        /// <para>
+        /// Se llama una vez por entrada. Si lanza una excepción, la entrada se guarda con el usuario en
+        /// <c>NULL</c>, la excepción no se propaga y la siguiente entrada vuelve a llamarlo.
+        /// </para>
         /// </remarks>
         public Func<string>? ResolveUser { get; set; }
     }

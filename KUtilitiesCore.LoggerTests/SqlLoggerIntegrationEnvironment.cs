@@ -7,7 +7,7 @@ namespace KUtilitiesCore.LoggerTests
     /// <summary>
     /// Entorno de las pruebas de integración opcionales contra un SQL Server real. Se activa con la
     /// variable <c>KUTILS_IT_SQL_CONNECTION</c> (cadena de conexión completa a una base de pruebas);
-    /// cada instancia borra al liberarse las tablas y bases de datos que declaró.
+    /// cada instancia borra al liberarse las tablas, esquemas y bases de datos que declaró.
     /// </summary>
     internal sealed class SqlLoggerIntegrationEnvironment : IDisposable
     {
@@ -15,6 +15,7 @@ namespace KUtilitiesCore.LoggerTests
 
         private readonly string _connectionString;
         private readonly List<(string Schema, string Table)> _tables = [];
+        private readonly List<string> _schemas = [];
         private readonly List<string> _databases = [];
 
         private SqlLoggerIntegrationEnvironment(string connectionString)
@@ -40,11 +41,12 @@ namespace KUtilitiesCore.LoggerTests
         public static string NewTableName() => $"LogIt_{Guid.NewGuid():N}";
 
         /// <summary>Crea opciones del logger contra la base de pruebas y recuerda la tabla para borrarla.</summary>
-        public SqlLoggerOptions CreateOptions(string? tableName = null)
+        public SqlLoggerOptions CreateOptions(string? tableName = null, string schemaName = "dbo")
         {
             var options = new SqlLoggerOptions
             {
                 ConnectionString = _connectionString,
+                SchemaName = schemaName,
                 TableName = tableName ?? NewTableName(),
                 ApplicationName = "LoggerIntegrationTests"
             };
@@ -54,6 +56,73 @@ namespace KUtilitiesCore.LoggerTests
 
         /// <summary>Registra una tabla que debe borrarse al liberar el entorno.</summary>
         public void Track(string schemaName, string tableName) => _tables.Add((schemaName, tableName));
+
+        /// <summary>
+        /// Crea un esquema con nombre único y lo recuerda para borrarlo. Marca la prueba como no concluyente
+        /// si el usuario no puede crear esquemas.
+        /// </summary>
+        public string CreateSchema()
+        {
+            if (Scalar("SELECT HAS_PERMS_BY_NAME(DB_NAME(), 'DATABASE', 'CREATE SCHEMA');") is not 1)
+            {
+                Assert.Inconclusive(
+                    "Prueba de integración omitida: el usuario no puede crear esquemas.");
+            }
+
+            string schemaName = $"LogItSch_{Guid.NewGuid():N}";
+            _schemas.Add(schemaName);
+            CreateSchema(schemaName);
+            return schemaName;
+        }
+
+        /// <summary>Vuelve a crear un esquema ya declarado y borrado por la prueba.</summary>
+        public void CreateSchema(string schemaName) => Execute($"CREATE SCHEMA {Quote(schemaName)};");
+
+        /// <summary>Borra un esquema vacío.</summary>
+        public void DropSchema(string schemaName) => Execute($"DROP SCHEMA {Quote(schemaName)};");
+
+        /// <summary>Indica si existe el esquema.</summary>
+        public bool SchemaExists(string schemaName)
+            => Scalar("SELECT COUNT(*) FROM sys.schemas WHERE name = @name;", null,
+                new SqlParameter("@name", SqlDbType.NVarChar, 128) { Value = schemaName }) is 1;
+
+        /// <summary>Borra la tabla del logger desde otra conexión.</summary>
+        public void DropTable(string schemaName, string tableName, string? connectionString = null)
+            => Execute($"DROP TABLE {Quote(schemaName)}.{Quote(tableName)};", connectionString);
+
+        /// <summary>
+        /// Hace que, en una base reservada, cada <c>CREATE TABLE</c> se pierda frente a otra sesión: un trigger
+        /// deshace la instrucción, la ejecuta por su cuenta y falla, de modo que quien la lanzó recibe un error
+        /// y la tabla existe. La carrera real (error 2714) no se puede forzar con bloqueos.
+        /// </summary>
+        public void SimulateTableCreatedByAnotherSession(string connectionString)
+            => Execute(
+                """
+                CREATE TRIGGER [SimulateLostRace] ON DATABASE FOR CREATE_TABLE AS
+                BEGIN
+                    SET NOCOUNT ON;
+                    DECLARE @statement nvarchar(max) =
+                        EVENTDATA().value('(/EVENT_INSTANCE/TSQLCommand/CommandText)[1]', 'nvarchar(max)');
+                    ROLLBACK;
+                    EXEC (@statement);
+                    RAISERROR('Otra sesion creo la tabla.', 16, 1);
+                END
+                """,
+                connectionString);
+
+        /// <summary>Crea la tabla del logger sin la columna <c>ApplicationName</c>.</summary>
+        public void CreateTableWithoutApplicationName(SqlLoggerOptions options)
+            => Execute(
+                $"CREATE TABLE {Quote(options.SchemaName)}.{Quote(options.TableName)} (" +
+                "[Id] int IDENTITY(1,1) NOT NULL PRIMARY KEY, [Timestamp] datetime2(7) NOT NULL, " +
+                "[LogLevel] nvarchar(50) NOT NULL, [Category] nvarchar(255) NOT NULL, [EventId] int NULL, " +
+                "[UserName] nvarchar(255) NULL, [Message] nvarchar(max) NULL, [Exception] nvarchar(max) NULL);");
+
+        /// <summary>Cuenta las filas de la tabla del logger, tenga las columnas que tenga.</summary>
+        public int CountRows(SqlLoggerOptions options)
+            => (int)Scalar(
+                $"SELECT COUNT(*) FROM {Quote(options.SchemaName)}.{Quote(options.TableName)};",
+                options.ConnectionString)!;
 
         /// <summary>
         /// Reserva el nombre de una base de datos inexistente y devuelve la cadena de conexión que la usa.
@@ -156,6 +225,8 @@ namespace KUtilitiesCore.LoggerTests
             // Se intentan todos los borrados: un fallo no debe dejar huérfanos los demás objetos.
             IEnumerable<string> statements = _tables.Distinct()
                 .Select(target => $"DROP TABLE IF EXISTS {Quote(target.Schema)}.{Quote(target.Table)};")
+                // Los esquemas después de las tablas: solo se pueden borrar vacíos.
+                .Concat(_schemas.Select(schema => $"DROP SCHEMA IF EXISTS {Quote(schema)};"))
                 .Concat(_databases.Select(database => $"DROP DATABASE IF EXISTS {Quote(database)};"));
 
             var failures = new List<Exception>();
@@ -186,9 +257,9 @@ namespace KUtilitiesCore.LoggerTests
             return connection;
         }
 
-        private void Execute(string sql)
+        private void Execute(string sql, string? connectionString = null)
         {
-            using var connection = Open();
+            using var connection = Open(connectionString);
             using var command = new SqlCommand(sql, connection);
             command.ExecuteNonQuery();
         }
