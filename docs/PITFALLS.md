@@ -94,6 +94,18 @@
 - **Causa:** el servidor revierte la transacción al recibir la atención y `TransactionBase.Rollback` captura la excepción y llama a `Debug.Fail`.
 - **Prevención:** backlog `P-23` en `docs/PLAN.md`.
 
+### `Debug.WriteLine` no existe en el paquete publicado
+- **Fecha/Estado:** 2026-12-05 · activa (backlog `P-26`)
+- **Síntoma:** en producción, `SqlLogger` pierde entradas sin dejar ningún rastro, aunque «escribe el fallo en `Debug`».
+- **Causa:** `System.Diagnostics.Debug.WriteLine` es `[Conditional("DEBUG")]`: al compilar la biblioteca en `Release` la llamada desaparece.
+- **Prevención:** no des por diagnosticable en producción nada que solo se escriba en `Debug`; las pruebas observan el efecto (la base de datos), no el mensaje.
+
+### `IF OBJECT_ID ... CREATE TABLE` no es atómico entre sesiones
+- **Fecha/Estado:** 2026-12-05 · resuelta en `SqlLogger` (change `fix-sqllogger-lost-entries`)
+- **Síntoma:** con varios procesos sobre la misma tabla de registro, uno falla con 2714 y pierde su entrada.
+- **Causa:** ambos consultan antes de que ninguno cree. Medido: 2714 en 36 de 40 intentos con dos sesiones simultáneas.
+- **Solución/Prevención:** tras un `CREATE` fallido, comprueba si el objeto existe. Un bloqueo en el proceso no basta. No se puede forzar la carrera con bloqueos (detienen también `OBJECT_ID`); en pruebas se simula con un trigger DDL en una base desechable.
+
 ## WPF / WinForms
 
 ### `Data.WinTests` y `Data.WPFTests` solo corren en Windows

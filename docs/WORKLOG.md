@@ -3,6 +3,23 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-05 — Correcciones de la revisión adversarial de `fix-sqllogger-lost-entries`
+
+- **Cambios:** `CreateTableIfMissing` da por creada la tabla si el `CREATE` falla y la tabla existe (carrera entre procesos, hallazgo 1); prueba del usuario de respaldo (hallazgo 4). Spec delta, design, proposal, tasks, wiki, `PITFALLS.md` y backlog `P-27` (hallazgo 2).
+- **Pruebas:** con SQL Server local, `LoggerTests` 45 (44 correctas, 1 omitida) y solución 708 (703 correctas, 5 omitidas); sin la variable, `LoggerTests` 12 correctas y 33 omitidas. `Debug` y `Release` sin warnings; `openspec validate --strict` válido.
+- **No verificado:** la CI no ejecuta las pruebas de integración; la carrera real entre dos procesos de la aplicación se simula con un trigger DDL. La solución completa no se corrió sin la variable.
+- **Pendiente:** revisión del desarrollador, commit, PR y archivo.
+
+## 2026-12-05 — Implementación de `fix-sqllogger-lost-entries` (`P-18` y `P-19`)
+
+- **Rama:** `fix/fix-sqllogger-lost-entries`, desde `Dev-NET10`; sin commit, a la espera de la revisión del desarrollador.
+- **Cambios:** `SqlLogger` guarda la entrada sin usuario si falla su resolución y, con `AutoCreateTable`, recrea la tabla ante el error 208 y reintenta una vez (`SqlLogTableRegistry.Revalidate`). XML docs, wiki y pruebas de integración opcionales.
+- **Pruebas:** con SQL Server 2019 local, `LoggerTests` 43 (42 correctas, 1 omitida) y solución 706 (701 correctas, 5 omitidas); sin la variable, `LoggerTests` 12 correctas y 31 omitidas. `Debug` y `Release` sin warnings; `openspec validate --strict` válido. Reporte en `reports/` del change.
+- **No verificado:** la CI no ejecuta las pruebas de integración; la solución completa no se corrió sin la variable. El mutante «revalidar ante cualquier `SqlException`» no se detecta.
+- **Documentación:** wiki de `Logger`, `PLAN.md` (backlog `P-26` propuesto), `MEMORY.md` y `PITFALLS.md`.
+- **Tarea 5.3:** el desarrollador aprobó la frase de `docs/sql-client-standards.md` §2 y quedó aplicada; 19 de 19 tareas.
+- **Pendiente:** commit, PR, `adversarial-review` y archivo.
+
 ## 2026-12-05 — Fusión del PR 143 (`fix-dal-async-cancellation`)
 
 - **Rama:** `fix/fix-dal-async-cancellation`, fusionada en `Dev-NET10` (`c8781f3`) a petición del desarrollador y eliminada en local y remoto.
