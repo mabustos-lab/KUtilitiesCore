@@ -5,7 +5,7 @@
 
 ## Objetivo activo
 
-**Punto de reanudación (2026-12-05).** `fix-dal-async-cancellation` (`P-17`) implementado, revisado (revisión adversarial aprobada con brechas) y archivado y fusionado en `Dev-NET10` (PR 143, `c8781f3`); rama eliminada en local y remoto. Preguntas abiertas `Q-13` y `Q-14` en `MEMORY.md`. En el backlog: `P-18` a `P-25`, `P-15` y `P-13`.
+**Punto de reanudación (2026-12-05).** `fix-sqllogger-lost-entries` (`P-18`, `P-19`) archivado, con PR contra `Dev-NET10` pendiente de fusión. Antes: `fix-dal-async-cancellation` (`P-17`) implementado, revisado (revisión adversarial aprobada con brechas) y archivado y fusionado en `Dev-NET10` (PR 143, `c8781f3`); rama eliminada en local y remoto. Preguntas abiertas `Q-13` y `Q-14` en `MEMORY.md`. En el backlog: `P-20` a `P-23`, `P-25` a `P-27`, `P-15` y `P-13`.
 
 ### Hecho
 
@@ -53,9 +53,10 @@
 - [x] `fix-dal-async-cancellation` (`P-17`): implementado, revisión adversarial aprobada con brechas (2026-12-05; integración contra SQL Server local 22 de 22) y archivado; specs `dal-async-cancellation` (nueva) y `dal-context-extensions` sincronizadas.
   - [x] PR 143 fusionado en `Dev-NET10` (2026-12-05, `c8781f3`) con el check `test` en verde.
   - [ ] Seguimiento de la revisión: pruebas de `P-24` (hechas), `ConfigureAwait` de `P-25`, preguntas `Q-13` y `Q-14`, y una línea en «Cambios incompatibles» de las notas de la versión: quien implemente o decore `ISqlExecutorContext` o `IDaoContext` fuera de la librería debe cumplir el nuevo contrato de cancelación.
-- [x] `fix-sqllogger-lost-entries` (`P-18` y `P-19`): implementado y verificado el 2026-12-05 contra SQL Server local (solución 708 pruebas, 703 correctas, 5 omitidas tras la revisión; 0 warnings en `Debug` y `Release`), en la rama `fix/fix-sqllogger-lost-entries`, sin commit.
+- [x] `fix-sqllogger-lost-entries` (`P-18` y `P-19`): implementado y verificado el 2026-12-05 contra SQL Server local (solución 708 pruebas, 703 correctas, 5 omitidas tras la revisión; 0 warnings en `Debug` y `Release`), en la rama `fix/fix-sqllogger-lost-entries` (`3157beb`).
   - [x] Texto de `docs/sql-client-standards.md` §2 aprobado y aplicado (tarea 5.3).
-  - [ ] Revisión del desarrollador, commit, PR y archivo.
+  - [x] Commit, archivo (spec `sql-logger` sincronizada) y PR contra `Dev-NET10`.
+  - [ ] Revisión y fusión del PR por el desarrollador.
   - [x] Revisión adversarial aprobada con brechas (2026-12-05); hallazgos 1 (carrera 2714 entre procesos) y 4 (prueba del usuario de respaldo) corregidos. El 2 queda como riesgo (`P-27`).
   - [ ] Notas de la versión: entradas que antes se perdían y tabla borrada que se vuelve a crear con `AutoCreateTable = true`.
   - [ ] Notas de la versión: quien rote la tabla de registro (renombrar y crear otra) debe usar `AutoCreateTable = false` o crear la nueva antes de renombrar, o la aplicación puede recrearla con el esquema de la librería.
@@ -90,8 +91,8 @@ Inicializar el AI Harness en KUtilitiesCore (2026-11-30).
 | P-14 | Redactar `docs/sql-client-standards.md` (parámetros, ciclo de vida de la conexión, transacciones, errores, carga masiva, asincronía, qué no se registra) y enlazarlo desde `AGENTS.md` §5 | Decidido en `Q-01` (2026-12-03) | Hecho el 2026-12-03 (rama `feature/sql-client-standards`) |
 | P-16 | Corregir las brechas de `docs/sql-client-standards.md` §9 con TDD. Hecha la carga masiva (change `fix-bulk-local-transaction`). Hechos los parámetros y la cancelación (change `fix-dal-sql-parameters`, archivado el 2026-12-05). Hecho `SqlLogger` (change `fix-sqllogger-sql-client`, PR 141, archivado el 2026-12-05): parámetros tipados, nombres delimitados y validación por destino. **Cerrada** | Hallazgos al redactar `P-14` (2026-12-03) | Aprobación (change aparte; puede cambiar comportamiento observable) |
 | P-17 | Lanzar `OperationCanceledException` cuando se cancela durante la ejecución en los métodos asíncronos de `DaoContext` (hoy llega `DataAccessException` con la `SqlException` dentro). Debe modificar el escenario «Cancelación durante la ejecución» de la spec `dal-context-extensions` | Revisión adversarial de `fix-dal-sql-parameters`, H1 (2026-12-05) | Hecho el 2026-12-05 (change `fix-dal-async-cancellation`, PR 143, archivado; pendiente de fusión) |
-| P-18 | En `SqlLogger`, si el delegado `ResolveUser` lanza, se pierde la entrada completa (el error solo se escribe en `Debug`). Decidir si se registra con `UserName` nulo | Revisión adversarial de `fix-sqllogger-sql-client` (2026-12-05); comportamiento previo | Hecho el 2026-12-05 (change `fix-sqllogger-lost-entries`: `UserName` nulo; pendiente de commit y fusión) |
-| P-19 | `SqlLogger` no vuelve a comprobar un destino ya validado: si se borra la tabla, las escrituras fallan en silencio hasta reiniciar el proceso | Revisión adversarial de `fix-sqllogger-sql-client` (2026-12-05); comportamiento previo | Hecho el 2026-12-05 (change `fix-sqllogger-lost-entries`: recrear y reintentar una vez; pendiente de commit y fusión) |
+| P-18 | En `SqlLogger`, si el delegado `ResolveUser` lanza, se pierde la entrada completa (el error solo se escribe en `Debug`). Decidir si se registra con `UserName` nulo | Revisión adversarial de `fix-sqllogger-sql-client` (2026-12-05); comportamiento previo | Hecho el 2026-12-05 (change `fix-sqllogger-lost-entries`: `UserName` nulo; archivado, pendiente de fusión) |
+| P-19 | `SqlLogger` no vuelve a comprobar un destino ya validado: si se borra la tabla, las escrituras fallan en silencio hasta reiniciar el proceso | Revisión adversarial de `fix-sqllogger-sql-client` (2026-12-05); comportamiento previo | Hecho el 2026-12-05 (change `fix-sqllogger-lost-entries`: recrear y reintentar una vez; archivado, pendiente de fusión) |
 | P-20 | Observar el token durante la lectura de filas y de result sets siguientes en `ExecuteReaderAsync` y `FillDataSetAsync` de `Dal` | Fuera de alcance de `fix-dal-async-cancellation` (design D5) (2026-12-05) | Aprobación (cambia `IDataReaderConverter`) |
 | P-21 | Hacer cancelable `UpdateDataSetAsync` (hoy el token solo evita empezar) | Fuera de alcance de `fix-dal-async-cancellation` (2026-12-05) | Aprobación (change aparte) |
 | P-22 | Extraer el esqueleto cronómetro, comando, log, envoltorio y devolución al pool repetido en `DaoContext` | `fix-dal-async-cancellation` (design, Repetición detectada) (2026-12-05) | Aprobación (refactorización) |

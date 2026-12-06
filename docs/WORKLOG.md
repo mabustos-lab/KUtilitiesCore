@@ -3,6 +3,13 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-05 — Commit, archivo y PR de `fix-sqllogger-lost-entries`
+
+- **Rama:** `fix/fix-sqllogger-lost-entries`; commit del fix `3157beb` y commit de archivo, a petición del desarrollador.
+- **Cambios:** change archivado en `openspec/changes/archive/2026-12-05-fix-sqllogger-lost-entries` y spec `sql-logger` sincronizada (`openspec validate --specs`: 18 de 18).
+- **No ejecutado:** compilación ni pruebas nuevas; desde la última verificación solo cambian documentación y specs.
+- **Pendiente:** CI del PR, revisión y fusión por el desarrollador, y notas de la versión.
+
 ## 2026-12-05 — Correcciones de la revisión adversarial de `fix-sqllogger-lost-entries`
 
 - **Cambios:** `CreateTableIfMissing` da por creada la tabla si el `CREATE` falla y la tabla existe (carrera entre procesos, hallazgo 1); prueba del usuario de respaldo (hallazgo 4). Spec delta, design, proposal, tasks, wiki, `PITFALLS.md` y backlog `P-27` (hallazgo 2).
