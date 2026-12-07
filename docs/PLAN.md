@@ -5,7 +5,7 @@
 
 ## Objetivo activo
 
-**Punto de reanudación (2026-12-05).** `fix-sqllogger-lost-entries` (`P-18`, `P-19`) implementado, revisado, archivado y fusionado en `Dev-NET10` (PR 144, `ddf5632`); ramas eliminadas en local y remoto. Antes: `fix-dal-async-cancellation` (`P-17`) implementado, revisado (revisión adversarial aprobada con brechas) y archivado y fusionado en `Dev-NET10` (PR 143, `c8781f3`); rama eliminada en local y remoto. Preguntas abiertas `Q-13` y `Q-14` en `MEMORY.md`. En el backlog: `P-20` a `P-23`, `P-25` a `P-27`, `P-15` y `P-13`.
+**Punto de reanudación (2026-12-06).** `fix-dal-strict-mapping` implementado, archivado (spec `dal-result-mapping` nueva) y con PR contra `Dev-NET10` en la rama `fix/fix-dal-strict-mapping`, pendiente de revisión y fusión. Antes (2026-12-05): `fix-sqllogger-lost-entries` (`P-18`, `P-19`) implementado, revisado, archivado y fusionado en `Dev-NET10` (PR 144, `ddf5632`); ramas eliminadas en local y remoto. Antes: `fix-dal-async-cancellation` (`P-17`) implementado, revisado (revisión adversarial aprobada con brechas) y archivado y fusionado en `Dev-NET10` (PR 143, `c8781f3`); rama eliminada en local y remoto. Preguntas abiertas `Q-13` y `Q-14` en `MEMORY.md`. En el backlog: `P-20` a `P-23`, `P-25` a `P-27`, `P-15` y `P-13`.
 
 ### Hecho
 
@@ -60,6 +60,10 @@
   - [x] Revisión adversarial aprobada con brechas (2026-12-05); hallazgos 1 (carrera 2714 entre procesos) y 4 (prueba del usuario de respaldo) corregidos. El 2 queda como riesgo (`P-27`).
   - [ ] Notas de la versión: entradas que antes se perdían y tabla borrada que se vuelve a crear con `AutoCreateTable = true`.
   - [ ] Notas de la versión: quien rote la tabla de registro (renombrar y crear otra) debe usar `AutoCreateTable = false` o crear la nueva antes de renombrar, o la aplicación puede recrearla con el esquema de la librería.
+- [x] `fix-dal-strict-mapping` (2026-12-06): `SetStrictMapping(true)` en `WithResult<T>()` detecta propiedades sin columna, respeta `OptionalMappingAttribute`/`IgnoreMappingAttribute` y resuelve columnas como `Translate<T>()` (mayúsculas, prefijos, snake_case). Solución 715 pruebas, 648 correctas, 67 omitidas; 0 warnings en `Debug` y `Release`. Archivado; spec `dal-result-mapping` sincronizada.
+  - [ ] Revisión y fusión del PR por el desarrollador (sin `adversarial-review` previa).
+  - [ ] Notas de la versión: con mapeo estricto ahora se lanza si faltan columnas; sin él se llenan propiedades que antes quedaban vacías; `IgnoreMappingAttribute` ya no se asigna.
+  - [ ] Al publicar `v3.0.0`: actualizar en `IA-Harness` `docs/ai-harness-dotnet10-api.md` y su anexo PostgreSQL.
 - [ ] Decidir `P-15` (nulabilidad de `translate` en `ExecuteReader`) y `P-13` (menores de la revisión adversarial, incluido el token por `http` en descargas heredadas).
 - [ ] Opcional: eliminar el repositorio de prueba `TestPrivateRelease` (el desarrollador dijo que lo haría) y la demo temporal del asistente WPF.
 - Propuesta sin aprobar: firma Ed25519 de `SHA256SUMS.txt`. Resto del backlog en la tabla de abajo.

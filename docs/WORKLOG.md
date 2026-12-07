@@ -3,6 +3,15 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-06 — `fix-dal-strict-mapping`: mapeo estricto y resolución de columnas de `WithResult<T>()`
+
+- **Rama:** `fix/fix-dal-strict-mapping`, desde `Dev-NET10`; commits `3e5ef83` y `4fb4258` (fix) y commit de archivo; PR contra `Dev-NET10`.
+- **Cambios:** `ReaderResultSet` valida el mapeo estricto sobre todas las propiedades, respeta `OptionalMappingAttribute` e `IgnoreMappingAttribute` y usa `ColumnNameResolver` (extraído de `Translator<T>`) para resolver columnas sin distinguir mayúsculas, con prefijos y en snake_case. Origen: el estándar de API del IA-Harness documentaba el fallo con PostgreSQL 15.
+- **Pruebas:** 7 nuevas en `DataReaderConverterTests`, con rojo comprobado antes de cada corrección. Solución 715 (648 correctas, 67 omitidas); 0 warnings en `Debug` y `Release`; `openspec validate --strict` válido. Reporte en `reports/` del change.
+- **No ejecutado:** pruebas contra SQL Server o PostgreSQL reales; `adversarial-review` (el desarrollador pidió cerrar y abrir el PR).
+- **Documentación:** wiki de `Dal`, `ARCHITECTURE.md` §4.1 (aprobado por el desarrollador), `PITFALLS.md`, `PLAN.md`.
+- **Pendiente:** revisión y fusión del PR; notas de la versión; documentos del IA-Harness al publicar.
+
 ## 2026-12-05 — Fusión del PR 144 (`fix-sqllogger-lost-entries`)
 
 - **Rama:** `fix/fix-sqllogger-lost-entries`, fusionada en `Dev-NET10` (`ddf5632`) a petición del desarrollador y eliminada en local y remoto.
