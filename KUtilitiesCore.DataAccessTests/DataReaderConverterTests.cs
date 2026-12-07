@@ -48,6 +48,113 @@ namespace KUtilitiesCore.Dal.Tests
         /// </summary>
         internal sealed record UserImmutableRecord(int Id, string Name);
 
+        /// <summary>
+        /// DTO con una propiedad requerida que no tiene columna en el resultado.
+        /// </summary>
+        internal class UserWithMissingColumnDto
+        {
+            public int Id { get; set; }
+            public string Name { get; set; } = string.Empty;
+            public string Email { get; set; } = string.Empty;
+        }
+
+        /// <summary>
+        /// DTO cuya propiedad sin columna está marcada como opcional.
+        /// </summary>
+        internal class UserWithOptionalColumnDto
+        {
+            public int Id { get; set; }
+            public string Name { get; set; } = string.Empty;
+
+            [OptionalMapping]
+            public string Email { get; set; } = string.Empty;
+        }
+
+        /// <summary>
+        /// DTO con una propiedad sin columna y otra con columna, ambas ignoradas en el mapeo.
+        /// </summary>
+        internal class UserWithIgnoredPropertiesDto
+        {
+            public int Id { get; set; }
+
+            [IgnoreMapping]
+            public string Name { get; set; } = "unchanged";
+
+            [IgnoreMapping]
+            public string Email { get; set; } = string.Empty;
+        }
+
+        #endregion
+
+        #region WithResult clásico — Mapeo estricto
+
+        [TestMethod]
+        public void WithResult_StrictMapping_PropertyWithoutColumn_Throws()
+        {
+            var mockReader = CreateMockReaderWithTwoRows();
+            var converter = Helpers.DataReaderConverter.Create()
+                .WithResult<UserWithMissingColumnDto>()
+                .SetStrictMapping(true);
+            bool moreResultSets = false;
+
+            var ex = Assert.ThrowsExactly<DataException>(
+                () => converter.BuildReaderResultSet(mockReader.Object, ref moreResultSets));
+
+            Assert.IsInstanceOfType<InvalidOperationException>(ex.InnerException);
+            Assert.Contains(nameof(UserWithMissingColumnDto.Email), ex.InnerException!.Message);
+        }
+
+        [TestMethod]
+        public void WithResult_StrictMapping_OptionalPropertyWithoutColumn_MapsRemaining()
+        {
+            var mockReader = CreateMockReaderWithTwoRows();
+            var converter = Helpers.DataReaderConverter.Create()
+                .WithResult<UserWithOptionalColumnDto>()
+                .SetStrictMapping(true);
+            bool moreResultSets = false;
+
+            var result = converter.BuildReaderResultSet(mockReader.Object, ref moreResultSets);
+
+            var users = result.GetResult<UserWithOptionalColumnDto>().ToList();
+            Assert.HasCount(2, users);
+            Assert.AreEqual(1, users[0].Id);
+            Assert.AreEqual("Alice", users[0].Name);
+            Assert.AreEqual(string.Empty, users[0].Email);
+        }
+
+        [TestMethod]
+        public void WithResult_StrictMapping_IgnoredProperties_AreNotRequiredNorMapped()
+        {
+            var mockReader = CreateMockReaderWithTwoRows();
+            var converter = Helpers.DataReaderConverter.Create()
+                .WithResult<UserWithIgnoredPropertiesDto>()
+                .SetStrictMapping(true);
+            bool moreResultSets = false;
+
+            var result = converter.BuildReaderResultSet(mockReader.Object, ref moreResultSets);
+
+            var users = result.GetResult<UserWithIgnoredPropertiesDto>().ToList();
+            Assert.HasCount(2, users);
+            Assert.AreEqual(2, users[1].Id);
+            Assert.AreEqual("unchanged", users[1].Name);
+        }
+
+        [TestMethod]
+        public void WithResult_NonStrictMapping_PropertyWithoutColumn_MapsRemaining()
+        {
+            var mockReader = CreateMockReaderWithTwoRows();
+            var converter = Helpers.DataReaderConverter.Create()
+                .WithResult<UserWithMissingColumnDto>();
+            bool moreResultSets = false;
+
+            var result = converter.BuildReaderResultSet(mockReader.Object, ref moreResultSets);
+
+            var users = result.GetResult<UserWithMissingColumnDto>().ToList();
+            Assert.HasCount(2, users);
+            Assert.AreEqual("Bob", users[1].Name);
+            Assert.AreEqual(string.Empty, users[1].Email);
+        }
+
         #endregion
 
         #region WithResult con delegado — Mapeo a un record struct

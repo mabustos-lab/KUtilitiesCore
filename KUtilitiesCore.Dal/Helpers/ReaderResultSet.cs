@@ -178,34 +178,31 @@ namespace KUtilitiesCore.Dal.Helpers
         }
 
         private static PropertyInfo[] GetProperties(Type type, DataTable dataTable, TranslateOptions options)
-
         {
-
-            var t = type;
-
             var dataTableColumnNames = dataTable.Columns.Cast<DataColumn>().Select(c => c.ColumnName).ToArray();
 
-
-
-            var props = t.GetProperties()
-
-                .Where(p => p.CanWrite && dataTableColumnNames.Contains(p.Name));
-
-
+            // Candidatas: propiedades escribibles que no estén marcadas con IgnoreMappingAttribute.
+            var candidates = type.GetProperties()
+                .Where(p => p.CanWrite && p.GetCustomAttribute<IgnoreMappingAttribute>() == null)
+                .ToArray();
 
             if (options.StrictMapping)
             {
-                var missingProps = props.Where(p => !dataTableColumnNames.Contains(p.Name)).ToList();
-                if (missingProps.Any())
+                // La validación se hace sobre todas las candidatas, antes de filtrar por columna;
+                // las propiedades con OptionalMappingAttribute pueden faltar.
+                var missingProps = candidates
+                    .Where(p => !dataTableColumnNames.Contains(p.Name)
+                        && p.GetCustomAttribute<OptionalMappingAttribute>() == null)
+                    .Select(p => p.Name)
+                    .ToList();
+                if (missingProps.Count > 0)
                 {
-                    throw new InvalidOperationException($"Strict mapping failed: Properties {string.Join(", ", missingProps.Select(p => p.Name))} not found in DataTable.");
+                    throw new InvalidOperationException(
+                        $"Mapeo estricto fallido: las propiedades {string.Join(", ", missingProps)} de {type.Name} no tienen columna en el resultado.");
                 }
             }
 
-
-
-            return props.ToArray();
-
+            return candidates.Where(p => dataTableColumnNames.Contains(p.Name)).ToArray();
         }
         private static DataTable CreateDataTableFromReader(IDataReader reader)
         {
