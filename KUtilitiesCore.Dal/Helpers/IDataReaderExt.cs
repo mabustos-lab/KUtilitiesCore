@@ -58,11 +58,8 @@ namespace KUtilitiesCore.Dal.Helpers
         /// <param name="options">The translation options.</param>
         public Translator(IDataReader reader, TranslateOptions options)
         {
-            var columnNames = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-            for (int i = 0; i < reader.FieldCount; i++)
-            {
-                columnNames[reader.GetName(i)] = i;
-            }
+            var columnNames = ColumnNameResolver.BuildColumnIndex(
+                Enumerable.Range(0, reader.FieldCount).Select(reader.GetName));
 
             _mappings = new List<Mapping>();
             var properties = typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance)
@@ -70,7 +67,7 @@ namespace KUtilitiesCore.Dal.Helpers
 
             foreach (var property in properties)
             {
-                if (TryFindColumnIndex(property.Name, columnNames, options, out int columnIndex))
+                if (ColumnNameResolver.TryFindColumnIndex(property.Name, columnNames, options, out int columnIndex))
                 {
                     _mappings.Add(new Mapping(property, columnIndex));
                 }
@@ -101,53 +98,6 @@ namespace KUtilitiesCore.Dal.Helpers
             return item;
         }
         
-        private static bool TryFindColumnIndex(string propertyName, Dictionary<string, int> columnNames, TranslateOptions options, out int index)
-        {
-            // Direct match
-            if (columnNames.TryGetValue(propertyName, out index))
-            {
-                return true;
-            }
-
-            // Match without prefixes
-            var propertyNameWithoutPrefix = RemovePrefixes(propertyName, options.ColumnPrefixesToRemove);
-            if (propertyNameWithoutPrefix != propertyName && columnNames.TryGetValue(propertyNameWithoutPrefix, out index))
-            {
-                return true;
-            }
-            
-            // Flexible match
-            var normalizedProperty = NormalizeName(propertyName);
-            foreach (var columnName in columnNames.Keys)
-            {
-                if (NormalizeName(columnName).Equals(normalizedProperty, StringComparison.OrdinalIgnoreCase))
-                {
-                    index = columnNames[columnName];
-                    return true;
-                }
-            }
-            
-            return false;
-        }
-
-        private static string RemovePrefixes(string input, string[] prefixes)
-        {
-            if (prefixes == null) return input;
-            foreach (var prefix in prefixes)
-            {
-                if (input.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-                {
-                    return input.Substring(prefix.Length);
-                }
-            }
-            return input;
-        }
-
-        private static string NormalizeName(string name)
-        {
-            return name.Replace("_", "").Replace(" ", "").Trim();
-        }
-
         private object ConvertValue(object value, Type targetType)
         {
             var underlyingType = Nullable.GetUnderlyingType(targetType) ?? targetType;

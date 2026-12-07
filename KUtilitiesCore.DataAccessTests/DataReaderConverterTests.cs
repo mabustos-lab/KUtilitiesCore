@@ -84,6 +84,24 @@ namespace KUtilitiesCore.Dal.Tests
             public string Email { get; set; } = string.Empty;
         }
 
+        /// <summary>
+        /// DTO cuyo nombre de propiedad compuesto se resuelve contra una columna en snake_case.
+        /// </summary>
+        internal class UserNameDto
+        {
+            public int Id { get; set; }
+            public string UserName { get; set; } = string.Empty;
+        }
+
+        /// <summary>
+        /// DTO con una propiedad que lleva un prefijo que no existe en la columna.
+        /// </summary>
+        internal class PrefixedUserDto
+        {
+            public int Id { get; set; }
+            public string UsrName { get; set; } = string.Empty;
+        }
+
         #endregion
 
         #region WithResult clásico — Mapeo estricto
@@ -137,6 +155,58 @@ namespace KUtilitiesCore.Dal.Tests
             Assert.HasCount(2, users);
             Assert.AreEqual(2, users[1].Id);
             Assert.AreEqual("unchanged", users[1].Name);
+        }
+
+        [TestMethod]
+        public void WithResult_StrictMapping_LowercaseColumns_MapsIgnoringCase()
+        {
+            var mockReader = CreateMockReader(["id", "name"], [typeof(int), typeof(string)], [[7, "Carol"]]);
+            var converter = Helpers.DataReaderConverter.Create()
+                .WithResult<UserDto>()
+                .SetStrictMapping(true);
+            bool moreResultSets = false;
+
+            var result = converter.BuildReaderResultSet(mockReader.Object, ref moreResultSets);
+
+            var users = result.GetResult<UserDto>().ToList();
+            Assert.HasCount(1, users);
+            Assert.AreEqual(7, users[0].Id);
+            Assert.AreEqual("Carol", users[0].Name);
+        }
+
+        [TestMethod]
+        public void WithResult_StrictMapping_SnakeCaseColumns_MapsNormalizedNames()
+        {
+            var mockReader = CreateMockReader(["id", "user_name"], [typeof(int), typeof(string)], [[3, "Dave"]]);
+            var converter = Helpers.DataReaderConverter.Create()
+                .WithResult<UserNameDto>()
+                .SetStrictMapping(true);
+            bool moreResultSets = false;
+
+            var result = converter.BuildReaderResultSet(mockReader.Object, ref moreResultSets);
+
+            var users = result.GetResult<UserNameDto>().ToList();
+            Assert.HasCount(1, users);
+            Assert.AreEqual(3, users[0].Id);
+            Assert.AreEqual("Dave", users[0].UserName);
+        }
+
+        [TestMethod]
+        public void WithResult_StrictMapping_PrefixedProperty_MapsWithoutPrefix()
+        {
+            var mockReader = CreateMockReader(["Id", "Name"], [typeof(int), typeof(string)], [[5, "Erin"]]);
+            var converter = Helpers.DataReaderConverter.Create()
+                .WithResult<PrefixedUserDto>()
+                .SetColumnPrefixesToRemove("Usr")
+                .SetStrictMapping(true);
+            bool moreResultSets = false;
+
+            var result = converter.BuildReaderResultSet(mockReader.Object, ref moreResultSets);
+
+            var users = result.GetResult<PrefixedUserDto>().ToList();
+            Assert.HasCount(1, users);
+            Assert.AreEqual(5, users[0].Id);
+            Assert.AreEqual("Erin", users[0].UsrName);
         }
 
         [TestMethod]
@@ -453,6 +523,28 @@ namespace KUtilitiesCore.Dal.Tests
         #endregion
 
         #region Helpers
+
+        /// <summary>
+        /// Crea un mock de DbDataReader con un único conjunto de resultados con las columnas y filas indicadas.
+        /// </summary>
+        private static Mock<DbDataReader> CreateMockReader(string[] names, Type[] types, object[][] rows)
+        {
+            var mock = new Mock<DbDataReader>() { CallBase = true };
+
+            int currentRow = -1;
+            mock.Setup(dr => dr.Read()).Returns(() => ++currentRow < rows.Length);
+            mock.Setup(dr => dr.NextResult()).Returns(false);
+            mock.Setup(dr => dr.FieldCount).Returns(names.Length);
+            mock.Setup(dr => dr.GetName(It.IsAny<int>())).Returns((int i) => names[i]);
+            mock.Setup(dr => dr.GetFieldType(It.IsAny<int>())).Returns((int i) => types[i]);
+            mock.Setup(dr => dr.GetValues(It.IsAny<object[]>())).Returns((object[] values) =>
+            {
+                Array.Copy(rows[currentRow], values, names.Length);
+                return names.Length;
+            });
+
+            return mock;
+        }
 
         /// <summary>
         /// Crea un mock de DbDataReader con 2 filas (Id int, Name string).

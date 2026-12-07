@@ -139,7 +139,7 @@ namespace KUtilitiesCore.Dal.Helpers
 
         internal static IEnumerable<TResult> DataTableToEnumerable<TResult>(DataTable dataTable, TranslateOptions options) where TResult : class, new()
         {
-            var properties = GetProperties(typeof(TResult), dataTable, options);
+            var mappings = GetMappings(typeof(TResult), dataTable, options);
 
             foreach (DataRow row in dataTable.Rows)
             {
@@ -148,12 +148,13 @@ namespace KUtilitiesCore.Dal.Helpers
 
                 try
                 {
-                    foreach (var prop in properties)
+                    foreach (var mapping in mappings)
                     {
+                        var prop = mapping.Property;
                         currentPropertyName = prop.Name;
-                        if (dataTable.Columns.Contains(prop.Name) && !row.IsNull(prop.Name))
+                        if (!row.IsNull(mapping.ColumnIndex))
                         {
-                            var value = row[prop.Name];
+                            var value = row[mapping.ColumnIndex];
                             // Manejo de tipos Nullable para evitar errores en Convert.ChangeType
                             var targetType = Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType;
                             prop.SetValue(item, Convert.ChangeType(value, targetType));
@@ -177,32 +178,38 @@ namespace KUtilitiesCore.Dal.Helpers
             }
         }
 
-        private static PropertyInfo[] GetProperties(Type type, DataTable dataTable, TranslateOptions options)
+        private static List<Mapping> GetMappings(Type type, DataTable dataTable, TranslateOptions options)
         {
-            var dataTableColumnNames = dataTable.Columns.Cast<DataColumn>().Select(c => c.ColumnName).ToArray();
+            // Misma resolución de columnas que Translator<T>: sin distinguir mayúsculas,
+            // con prefijos removidos y sin tomar en cuenta guiones bajos ni espacios.
+            var columns = ColumnNameResolver.BuildColumnIndex(
+                dataTable.Columns.Cast<DataColumn>().Select(c => c.ColumnName));
 
             // Candidatas: propiedades escribibles que no estén marcadas con IgnoreMappingAttribute.
             var candidates = type.GetProperties()
-                .Where(p => p.CanWrite && p.GetCustomAttribute<IgnoreMappingAttribute>() == null)
-                .ToArray();
+                .Where(p => p.CanWrite && p.GetCustomAttribute<IgnoreMappingAttribute>() == null);
 
-            if (options.StrictMapping)
+            var mappings = new List<Mapping>();
+            var missingProps = new List<string>();
+            foreach (var property in candidates)
             {
-                // La validación se hace sobre todas las candidatas, antes de filtrar por columna;
-                // las propiedades con OptionalMappingAttribute pueden faltar.
-                var missingProps = candidates
-                    .Where(p => !dataTableColumnNames.Contains(p.Name)
-                        && p.GetCustomAttribute<OptionalMappingAttribute>() == null)
-                    .Select(p => p.Name)
-                    .ToList();
-                if (missingProps.Count > 0)
+                if (ColumnNameResolver.TryFindColumnIndex(property.Name, columns, options, out int columnIndex))
                 {
-                    throw new InvalidOperationException(
-                        $"Mapeo estricto fallido: las propiedades {string.Join(", ", missingProps)} de {type.Name} no tienen columna en el resultado.");
+                    mappings.Add(new Mapping(property, columnIndex));
+                }
+                else if (options.StrictMapping && property.GetCustomAttribute<OptionalMappingAttribute>() == null)
+                {
+                    missingProps.Add(property.Name);
                 }
             }
 
-            return candidates.Where(p => dataTableColumnNames.Contains(p.Name)).ToArray();
+            if (missingProps.Count > 0)
+            {
+                throw new InvalidOperationException(
+                    $"Mapeo estricto fallido: las propiedades {string.Join(", ", missingProps)} de {type.Name} no tienen columna en el resultado.");
+            }
+
+            return mappings;
         }
         private static DataTable CreateDataTableFromReader(IDataReader reader)
         {
