@@ -5,7 +5,7 @@
 
 ## Objetivo activo
 
-**Punto de reanudación (2026-12-08).** `fix-dal-mapping-followups` archivado como `2026-12-08-fix-dal-mapping-followups` y fusionado con squash en `Dev-NET10` (PR 147, `95c5da8`); rama eliminada en local y remoto. Borrador de las notas de la `3.0.0` en `docs/release-notes-3.0.0.md`, pendiente de revisión del desarrollador (recoge las líneas «Notas de la versión» de abajo). Siguiente: la parte de seguridad de `P-13`. Fusionados con squash en `Dev-NET10` el PR 146 (`fix-wizard-revalidation-followups`, `8303d07`) y el PR 145 (`fix-dal-strict-mapping`, `a3de0c2`); no quedan PR de estos changes abiertos. Seguimientos anotados abajo en cada change. Antes (2026-12-05): `fix-sqllogger-lost-entries` (`P-18`, `P-19`) implementado, revisado, archivado y fusionado en `Dev-NET10` (PR 144, `ddf5632`); ramas eliminadas en local y remoto. Antes: `fix-dal-async-cancellation` (`P-17`) implementado, revisado (revisión adversarial aprobada con brechas) y archivado y fusionado en `Dev-NET10` (PR 143, `c8781f3`); rama eliminada en local y remoto. Sin preguntas abiertas en `MEMORY.md` (`Q-13` y `Q-14` resueltas el 2026-12-08). En el backlog: `P-20` a `P-23`, `P-25` a `P-30` y `P-13`.
+**Punto de reanudación (2026-12-08).** `fix-dal-mapping-followups` archivado como `2026-12-08-fix-dal-mapping-followups` y fusionado con squash en `Dev-NET10` (PR 147, `95c5da8`); rama eliminada en local y remoto. `v3.0.0` publicada en nuget.org (PR 148, etiqueta sobre `8ced46e`); notas en `docs/release-notes-3.0.0.md`. Pendiente: llevar `Dev-NET10` al nivel de `master`, publicar las notas en el release de GitHub y la actualización de `IA-Harness`. Siguiente: la parte de seguridad de `P-13`, que se publicó sin corregir. Fusionados con squash en `Dev-NET10` el PR 146 (`fix-wizard-revalidation-followups`, `8303d07`) y el PR 145 (`fix-dal-strict-mapping`, `a3de0c2`); no quedan PR de estos changes abiertos. Seguimientos anotados abajo en cada change. Antes (2026-12-05): `fix-sqllogger-lost-entries` (`P-18`, `P-19`) implementado, revisado, archivado y fusionado en `Dev-NET10` (PR 144, `ddf5632`); ramas eliminadas en local y remoto. Antes: `fix-dal-async-cancellation` (`P-17`) implementado, revisado (revisión adversarial aprobada con brechas) y archivado y fusionado en `Dev-NET10` (PR 143, `c8781f3`); rama eliminada en local y remoto. Sin preguntas abiertas en `MEMORY.md` (`Q-13` y `Q-14` resueltas el 2026-12-08). En el backlog: `P-20` a `P-23`, `P-25` a `P-30` y `P-13`.
 
 ### Hecho
 
@@ -86,7 +86,7 @@
 
 ### Aplazado
 
-- Publicar `v3.0.0` (aplazado por el desarrollador el 2026-12-03): PR de `Dev-NET10` a `master` y, ya fusionado, etiqueta `v3.0.0` sobre `master`. Publica toda la suite en nuget.org y no se puede reemplazar; añadir la sección «Cambios incompatibles y migración» a las notas. `NuGet.yml` no se ha ejecutado desde el cambio a .NET 10.
+- Nada aplazado de la publicación. `v3.0.0` se publicó el 2026-12-08: PR 148 a `master` (`8ced46e`), etiqueta `v3.0.0` y `NuGet.yml` en verde (14 paquetes).
 
 ### Objetivo anterior
 

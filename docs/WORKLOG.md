@@ -493,3 +493,5 @@
 - PR 147 fusionado en `Dev-NET10` con squash (`95c5da8`) a petición del desarrollador; rama eliminada en local y remoto.
 - A petición del desarrollador: archivadas las dos sesiones auxiliares y eliminadas sus ramas `claude/*` y worktrees. Se conservan `Dev-NET10`, `master` y `origin/Dev`.
 - Redactado el borrador `docs/release-notes-3.0.0.md` a partir de los changes posteriores a `v2.0.1.1`; no se publica nada.
+- A petición del desarrollador: PR 148 fusionado en `master` (`8ced46e`), rama `feature/release-3.0.0` eliminada y etiqueta `v3.0.0` publicada. `NuGet.yml` en verde: 14 paquetes `3.0.0` subidos a nuget.org (pendientes de indexación al comprobarlo). Antes se ensayó el empaquetado en local.
+- Cambiar a la `master` antigua rompió 8 enlaces de `.agents/skills`; regenerados con `tools/Sync-AgentSkills.ps1` (16 skills, 0 advertencias).
