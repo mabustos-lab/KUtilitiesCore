@@ -458,4 +458,7 @@
 - Decisiones del desarrollador: `ImportWizardViewModel.Revalidate()` sin diálogo, atajo Ctrl+D y sin `Spring` (la barra no ocultaba el aviso).
 - Revisión adversarial del PR 145 lanzada en una sesión aparte.
 - `ARCHITECTURE.md` §4.4 actualizado con aprobación del desarrollador.
-- Pendiente: checklist manual de UI, revisión adversarial, archivo y PR.
+- Checklist manual de UI aprobado por el desarrollador.
+- Revisión adversarial: rechazada por 1 mayor, corregido con TDD (`ImportWizardViewModel.LoadDataAsync`); 735 pruebas, 668 correctas, 67 omitidas; 0 warnings.
+- Menores 1 y 2 corregidos con TDD por decisión del desarrollador; 738 pruebas, 671 correctas, 67 omitidas; 0 warnings. Resto de menores en la proposal.
+- Pendiente: commit, archivo y PR.

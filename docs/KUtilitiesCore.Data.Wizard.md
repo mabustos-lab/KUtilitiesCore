@@ -176,7 +176,7 @@ Comportamiento verificado en `KUtilitiesCore.Data.WPFTests/Wizard/ImportWizardCo
 
 #### Excepciones de los suscriptores
 
-Solo se protegen la lectura del origen y la validación; los eventos se disparan después, con el estado ya completo. La excepción de un manejador de `LoadCompleted`, `ErrorsChanged` o `ValidationFailed` llega a quien disparó el evento (`Load`, `LoadAsync`, `Revalidate()`, `RevalidateSilently()` o el temporizador de la interfaz) y nunca se notifica como `LoadFailed` ni como `ValidationFailed`.
+Solo se protegen la lectura del origen y la validación; los eventos se disparan después, con el estado ya completo. La excepción de un manejador de `LoadCompleted`, `ErrorsChanged` o `ValidationFailed` llega a quien disparó el evento (`Load`, `LoadAsync`, `Revalidate()`, `RevalidateSilently()` o el temporizador de la interfaz) y nunca se notifica como `LoadFailed` ni como `ValidationFailed`. Al recargar con errores previos, `ErrorsChanged` se dispara una sola vez, después de `LoadCompleted` y de la validación.
 
 > **Incompatibilidad de comportamiento** (change `fix-wizard-revalidation-followups`): antes, un manejador que lanzaba se presentaba como fallo de lectura o de una regla.
 

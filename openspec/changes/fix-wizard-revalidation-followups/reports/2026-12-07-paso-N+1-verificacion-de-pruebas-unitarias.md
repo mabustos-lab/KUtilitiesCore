@@ -38,3 +38,15 @@ Aplicadas de forma temporal y revertidas; todas detectadas.
 
 - `NarrowForm_KeepsTheNoticeInTheStatusBar` es una guarda del comportamiento existente: pasaba antes del cambio (ver D5 de `design.md`).
 - No se verificó con una pulsación real de Ctrl+D en WPF: la prueba comprueba el `KeyBinding` y su comando. Lo cubre el checklist manual.
+
+## Tras la revisión adversarial (2026-12-07)
+
+- Hallazgo mayor corregido: `ImportWizardViewModel.LoadDataAsync` solo captura el fallo de `CreateReader()` y `LoadDataCommand` entrega lo propagado a la interfaz. Dos pruebas nuevas, en rojo sin la corrección.
+- `dotnet build --no-incremental` en `Debug` y `Release`: 0 advertencias. Solución: 735 pruebas, 668 correctas, 67 omitidas, 0 fallidas.
+- El checklist manual de UI se ejecutó antes de esta corrección; el cambio no altera los flujos que recorre.
+
+### Menores 1 y 2
+
+- Rojo previo: `Reload_WithPreviousErrorsAndThrowingSubscriber_PropagatesWithCompletedState` (sin `LoadCompleted`) y `FailedImmediateRevalidation_OffersTheDetailOnClick` (`OnProcessImportFinished` ejecutado una vez de más).
+- `Reload_WithPreviousErrorsAndNoCompletedValidation_NotifiesTheClearedErrorsOnce` fija que la notificación sigue llegando sin filas o si una regla lanza.
+- Verificación: `Debug` y `Release` con `--no-incremental`, 0 warnings; solución 738 pruebas, 671 correctas, 67 omitidas, 0 fallidas.

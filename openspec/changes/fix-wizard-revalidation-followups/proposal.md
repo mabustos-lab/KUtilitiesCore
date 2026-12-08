@@ -42,9 +42,18 @@ Parte del change archivado `2026-12-05-fix-wizard-revalidation-failures` y de `d
   - Un manejador de `LoadCompleted`, `ErrorsChanged` o `ValidationFailed` que lanza ya no produce `LoadFailed` ni `ValidationFailed`: su excepción sale de `Load`/`LoadAsync`, de `RevalidateSilently()` o del temporizador.
   - `ImportWizardViewModel.Revalidate()` ya no abre el diálogo de error crítico cuando una regla lanza: deja el aviso con detalle, como la revalidación diferida (su XML doc ya promete «sin diálogos»; confirmado por el desarrollador el 2026-12-07).
   - Una sobrescritura de `OnProcessImportFinished` que lanza durante `RevalidateAfterEdit` ya no se presenta como error crítico: se propaga.
+  - `RevalidateAfterEdit` sin filas vigentes ya no deja en la lista el error general de «sin datos»: descarta la validación, como la revalidación diferida.
+  - Al recargar con errores previos, `ErrorsChanged` se dispara una sola vez, después de `LoadCompleted` (antes se disparaba también al adoptar la tabla). Si el manejador de `LoadCompleted` lanza, ese aviso no llega.
+  - Un fallo al adoptar la tabla leída (p. ej. una columna `_HasError` calculada por una expresión) ya no produce `LoadFailed`: sale de `Load`/`LoadAsync`.
   - El texto del aviso cambia a «Error crítico en la importación. Haga clic o pulse Ctrl+D para ver el detalle.».
   - Las filas borradas de la tabla del llamador quedan sin marcas.
 - Sin dependencias nuevas. Sin cambios en `*.Designer.cs`.
+
+## Limitaciones conocidas (menores de la revisión adversarial, 2026-12-07)
+
+- `ActiveDefinitionsResolver` y los eventos de la `DataTable` del llamador se ejecutan dentro de la validación: su excepción se notifica como fallo de una regla, y la limpieza posterior puede volver a lanzar.
+- Sin temporizador, la fila borrada pierde sus marcas, pero `RowErrors` conserva su entrada hasta la siguiente validación (**SUPUESTO**: ninguna vista de la librería usa el controlador sin temporizador).
+- Ctrl+D con el foco en una celda en edición y el `KeyBinding` de WPF solo se verifican con el checklist manual.
 
 ## Fuera de alcance
 

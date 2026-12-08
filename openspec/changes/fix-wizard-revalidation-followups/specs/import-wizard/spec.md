@@ -61,3 +61,7 @@ Cuando una revalidación de fondo falla, ambos asistentes DEBEN (MUST) dejar el 
 #### Scenario: Error en un manejador del asistente
 - **WHEN** durante una revalidación de fondo que termina sin fallo de regla lanza un manejador de evento o un método de extensión del asistente
 - **THEN** la excepción se propaga y el asistente no la presenta como error crítico de la importación
+
+#### Scenario: Regla que lanza en la revalidación inmediata de WinForms
+- **WHEN** una regla lanza durante la revalidación inmediata tras editar en un formulario derivado
+- **THEN** el punto de extensión de fin de proceso no se ejecuta

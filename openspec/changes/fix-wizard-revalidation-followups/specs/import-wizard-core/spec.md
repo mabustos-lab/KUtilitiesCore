@@ -44,6 +44,10 @@ La capa DEBE (MUST) proteger solo la lectura del origen y la validación, y disp
 - **WHEN** la validación posterior a la carga termina y un suscriptor del cambio de errores lanza
 - **THEN** la excepción sale de la carga, no se notifica fallo de carga ni de validación, no queda ninguna carga en curso y los errores y el resultado reflejan la validación completada
 
+#### Scenario: Recarga con errores previos y un suscriptor que lanza
+- **WHEN** hay errores de una carga anterior, se carga otra tabla válida y un suscriptor del cambio de errores lanza
+- **THEN** la excepción sale de la carga, la carga completada ya se notificó con la tabla nueva y los errores y el resultado reflejan su validación
+
 #### Scenario: Suscriptor del fallo de validación que lanza
 - **WHEN** una regla lanza durante la revalidación diferida y el suscriptor del fallo de validación lanza a su vez
 - **THEN** la excepción del suscriptor sale del disparo del temporizador y el estado ya refleja el fallo: sin resultado, sin marcas, sin errores e importación deshabilitada

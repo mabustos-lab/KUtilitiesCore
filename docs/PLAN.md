@@ -44,9 +44,11 @@
   - Seguimientos sin abordar de esa revisión:
     - [x] H6, H7 y H8: implementados en `fix-wizard-revalidation-followups` (2026-12-07).
 - [ ] `fix-wizard-revalidation-followups` (rama `fix/fix-wizard-revalidation-followups`): implementado y verificado el 2026-12-07 (0 warnings en `Debug` y `Release`; solución 733 pruebas, 666 correctas, 67 omitidas).
-  - [ ] Checklist manual de UI (`reports/checklist-manual-ui.md`).
+  - [x] Checklist manual de UI aprobado por el desarrollador (2026-12-07).
   - [x] Texto de `ARCHITECTURE.md` §4.4 aprobado y aplicado (2026-12-07).
-  - [ ] Revisión adversarial, archivo y PR contra `Dev-NET10`.
+  - [x] Revisión adversarial (2026-12-07): rechazada por 1 mayor (la carga en WPF presentaba el fallo de un suscriptor como error de lectura), corregido; solución 735 pruebas, 668 correctas, 67 omitidas.
+  - [x] Menores de la revisión (2026-12-07): corregidos el 1 (recarga con errores previos y suscriptor que lanza) y el 2 (`OnProcessImportFinished` tras un fallo de regla); el resto, en la proposal. Solución 738 pruebas, 671 correctas, 67 omitidas.
+  - [ ] Archivo y PR contra `Dev-NET10`.
   - [ ] Notas de la versión mayor: excepciones de suscriptores que ahora se propagan; `ImportWizardViewModel.Revalidate()` sin diálogo; Ctrl+D y texto nuevo del aviso; filas borradas sin marcas.
 - [ ] Comprobar el ancho del número de fila en WinForms a 125-150 % de escala.
 - [ ] Publicar los cambios de comportamiento de `import-wizard-validate-on-load` solo en una versión mayor (confirmar con el desarrollador).

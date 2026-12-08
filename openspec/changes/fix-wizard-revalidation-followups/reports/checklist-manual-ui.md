@@ -46,6 +46,6 @@ El menú abre cada asistente y la carpeta con `borrar.csv` y `borrar.xlsx`. Al c
 
 ## Resultado
 
-- Fecha:
-- Resultado global:
-- Observaciones:
+- Fecha: 2026-12-07 (ejecutado por el desarrollador).
+- Resultado global informado: todo correcto. No se anotaron marcas paso a paso ni un resultado separado por asistente.
+- Observaciones: ninguna.

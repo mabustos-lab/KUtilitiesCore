@@ -53,13 +53,20 @@
 ## 6. Checklist manual de UI (OBLIGATORIO - lo redacta el agente y lo ejecuta el desarrollador)
 
 - [x] 6.1 Redactar `reports/checklist-manual-ui.md` para ambos asistentes: regla que lanza al editar y Ctrl+D con el foco en la vista previa, en una celda en edición y en el mapeo; Ctrl+D sin fallo; aviso con el asistente WinForms estrechado al mínimo y a 125-150 % de escala (visible, pulsable y con tooltip); `Hyperlink` de WPF alcanzable con el tabulador; borrar en Excel una fila con errores y comprobar en la demo que `table.HasErrors` queda en `false`; repetir con CSV. Incluir la demo temporal con la que se ejecuta.
-- [ ] 6.2 El desarrollador ejecuta el checklist; registrar el resultado y las observaciones en el mismo archivo.
+- [x] 6.2 El desarrollador ejecuta el checklist; registrar el resultado y las observaciones en el mismo archivo.
 
 ## 7. Actualizar la documentación técnica (OBLIGATORIO)
 
 - [x] 7.1 Con el skill `update-docs`, actualizar `docs/KUtilitiesCore.Data.md`, `docs/KUtilitiesCore.Data.Wizard.md`, `docs/KUtilitiesCore.Data.Win.md` y `docs/KUtilitiesCore.Data.WPF.md` (`RevalidateSilently`, política de excepciones de los suscriptores, Ctrl+D, marcas de filas borradas); verificar que no queda el texto anterior del aviso con `rg "Haga clic para ver el detalle" docs`.
 - [x] 7.2 Presentar al desarrollador el texto de `docs/adr/ARCHITECTURE.md` §4.4 de `design.md` y aplicarlo solo con su aprobación.
 - [x] 7.3 Actualizar `docs/PITFALLS.md` (la fila `Deleted` conserva sus marcas; `ClearErrors()` sí funciona en ella), `docs/PLAN.md` (H6 a H8 hechos, entradas para las notas de la versión mayor) y `docs/WORKLOG.md`.
+
+## 8. Correcciones tras la revisión adversarial
+
+- [x] 8.1 WPF: la carga no presenta la excepción de un suscriptor como error de lectura (hallazgo mayor), con pruebas que fallaban antes.
+- [x] 8.2 Recarga con errores previos: `ErrorsChanged` se notifica después de validar, para que un suscriptor que lanza no deje la carga a medias; prueba que fallaba antes.
+- [x] 8.3 `RevalidateAfterEdit` no invoca `OnProcessImportFinished` cuando una regla lanza; aserción que fallaba antes.
+- [x] 8.4 Registrar los menores restantes en la proposal.
 
 ## Workflow follow-up
 
