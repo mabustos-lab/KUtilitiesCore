@@ -490,3 +490,4 @@
 - Segunda revisión adversarial: aprobada con 3 menores de texto y una nota. El desarrollador pidió aplicarlos todos, hacer commit y archivar: spec delta de `dal-context-extensions`, `P-28`, `ARCHITECTURE.md` §4.1 (edición aprobada con ello) y dos pruebas del primer prefijo (mueren ante el mutante que prueba todos los prefijos). 813 pruebas, 746 correctas, 67 omitidas; 0 warnings en `Debug` y `Release`.
 - Change archivado como `2026-12-08-fix-dal-mapping-followups`; specs `dal-async-cancellation`, `dal-context-extensions` y `dal-result-mapping` sincronizadas. Pendiente: push y PR.
 - PR 147 abierto contra `Dev-NET10`; pendiente de CI y fusión.
+- PR 147 fusionado en `Dev-NET10` con squash (`95c5da8`) a petición del desarrollador; rama eliminada en local y remoto.

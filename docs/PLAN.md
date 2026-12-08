@@ -5,7 +5,7 @@
 
 ## Objetivo activo
 
-**Punto de reanudación (2026-12-08).** Implementado y verificado el change `fix-dal-mapping-followups` (rama `fix/fix-dal-mapping-followups`), con commits `cee3972` y `c31999e` y archivado como `2026-12-08-fix-dal-mapping-followups`; PR 147 abierto contra `Dev-NET10`, pendiente de CI y fusión; después, borrador de las notas de la `3.0.0` y la parte de seguridad de `P-13`. Fusionados con squash en `Dev-NET10` el PR 146 (`fix-wizard-revalidation-followups`, `8303d07`) y el PR 145 (`fix-dal-strict-mapping`, `a3de0c2`); no quedan PR de estos changes abiertos. Seguimientos anotados abajo en cada change. Antes (2026-12-05): `fix-sqllogger-lost-entries` (`P-18`, `P-19`) implementado, revisado, archivado y fusionado en `Dev-NET10` (PR 144, `ddf5632`); ramas eliminadas en local y remoto. Antes: `fix-dal-async-cancellation` (`P-17`) implementado, revisado (revisión adversarial aprobada con brechas) y archivado y fusionado en `Dev-NET10` (PR 143, `c8781f3`); rama eliminada en local y remoto. Sin preguntas abiertas en `MEMORY.md` (`Q-13` y `Q-14` resueltas el 2026-12-08). En el backlog: `P-20` a `P-23`, `P-25` a `P-30` y `P-13`.
+**Punto de reanudación (2026-12-08).** `fix-dal-mapping-followups` archivado como `2026-12-08-fix-dal-mapping-followups` y fusionado con squash en `Dev-NET10` (PR 147, `95c5da8`); rama eliminada en local y remoto. Siguiente: borrador de las notas de la `3.0.0` y la parte de seguridad de `P-13`. Fusionados con squash en `Dev-NET10` el PR 146 (`fix-wizard-revalidation-followups`, `8303d07`) y el PR 145 (`fix-dal-strict-mapping`, `a3de0c2`); no quedan PR de estos changes abiertos. Seguimientos anotados abajo en cada change. Antes (2026-12-05): `fix-sqllogger-lost-entries` (`P-18`, `P-19`) implementado, revisado, archivado y fusionado en `Dev-NET10` (PR 144, `ddf5632`); ramas eliminadas en local y remoto. Antes: `fix-dal-async-cancellation` (`P-17`) implementado, revisado (revisión adversarial aprobada con brechas) y archivado y fusionado en `Dev-NET10` (PR 143, `c8781f3`); rama eliminada en local y remoto. Sin preguntas abiertas en `MEMORY.md` (`Q-13` y `Q-14` resueltas el 2026-12-08). En el backlog: `P-20` a `P-23`, `P-25` a `P-30` y `P-13`.
 
 ### Hecho
 
@@ -78,7 +78,7 @@
 - [x] `fix-dal-mapping-followups` implementado (2026-12-08): propiedades mapeables, prefijos `null` o vacíos, `P-15` y `Q-13`. Solución 800 pruebas, 733 correctas, 67 omitidas; 0 warnings en `Debug` y `Release`.
   - [x] Commit `cee3972` y revisión adversarial (2026-12-08): rechazada por 1 mayor de texto (token de la cancelación del proveedor), corregido junto con los menores; preexistentes en `P-28` a `P-30`. Segunda revisión aprobada con menores, aplicados; 813 pruebas, 746 correctas, 67 omitidas.
   - [x] Commit de las correcciones (`c31999e`), archivo y sincronización de specs.
-  - [ ] PR 147 contra `Dev-NET10`: abierto, pendiente de fusión.
+  - [x] PR 147 fusionado en `Dev-NET10` con squash (`95c5da8`).
   - [ ] Notas de la versión: los prefijos `null` o vacíos se ignoran (antes lanzaban o anulaban a los siguientes); `translate` es anulable y quien implemente `IDaoContext` fuera de la librería recibe `CS8767`.
 - [ ] Decidir `P-13` (menores de la revisión adversarial, incluido el token por `http` en descargas heredadas).
 - [ ] Opcional: eliminar el repositorio de prueba `TestPrivateRelease` (el desarrollador dijo que lo haría) y la demo temporal del asistente WPF.
