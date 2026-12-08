@@ -474,3 +474,4 @@
 - PR 146 abierto contra `Dev-NET10`; pendiente de fusión.
 - Segunda revisión adversarial aprobada con brechas: añadidas dos pruebas (cada una detecta su mutación), completadas las notas de versión y corregido D3.
 - PR 146 fusionado en `Dev-NET10` con squash (`8303d07`); eliminadas las ramas ya integradas. Pendiente: PR 145.
+- PR 145, segunda revisión adversarial aprobada con observaciones: `WithResult<T>()` convierte enumeraciones como `Translate<T>()` (`MappedValueConverter`), se ignoran los indexadores y se cubren ocho mutaciones que sobrevivían. `Dev-NET10` integrado en la rama. 771 pruebas, 704 correctas, 67 omitidas; 0 warnings en `Debug` y `Release`.

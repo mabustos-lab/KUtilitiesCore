@@ -69,8 +69,11 @@
   - [ ] Notas de la versión: entradas que antes se perdían y tabla borrada que se vuelve a crear con `AutoCreateTable = true`.
   - [ ] Notas de la versión: quien rote la tabla de registro (renombrar y crear otra) debe usar `AutoCreateTable = false` o crear la nueva antes de renombrar, o la aplicación puede recrearla con el esquema de la librería.
 - [x] `fix-dal-strict-mapping` (2026-12-06): `SetStrictMapping(true)` en `WithResult<T>()` detecta propiedades sin columna, respeta `OptionalMappingAttribute`/`IgnoreMappingAttribute` y resuelve columnas como `Translate<T>()` (mayúsculas, prefijos, snake_case). Solución 715 pruebas, 648 correctas, 67 omitidas; 0 warnings en `Debug` y `Release`. Archivado; spec `dal-result-mapping` sincronizada.
-  - [ ] Revisión y fusión del PR por el desarrollador (sin `adversarial-review` previa).
-  - [ ] Notas de la versión: con mapeo estricto ahora se lanza si faltan columnas; sin él se llenan propiedades que antes quedaban vacías; `IgnoreMappingAttribute` ya no se asigna.
+  - [x] Primera revisión adversarial: rechazada; mayores corregidos en `16da39f` (propiedades estáticas, pruebas de `Translate<T>()`, documentación de prefijos).
+  - [x] Segunda revisión adversarial (2026-12-07): aprobada con observaciones; corregidos las enumeraciones en `WithResult<T>()`, los indexadores y los huecos de pruebas. Solución con `Dev-NET10` integrado: 771 pruebas, 704 correctas, 67 omitidas; 0 warnings en `Debug` y `Release`.
+  - [ ] Fusión del PR 145 por el desarrollador.
+  - [ ] Seguimiento: la spec `dal-result-mapping` y `ARCHITECTURE.md` §4.1 no dicen que solo se mapean propiedades de instancia sin índice; decidir si cuentan como escribibles las de `private set` o `init` y qué hacer con un prefijo `null` o vacío.
+  - [ ] Notas de la versión: con mapeo estricto ahora se lanza si faltan columnas; sin él se llenan propiedades que antes quedaban vacías; `IgnoreMappingAttribute` ya no se asigna; las propiedades estáticas y los indexadores no se mapean; `WithResult<T>()` llena enumeraciones desde su valor numérico.
   - [ ] Al publicar `v3.0.0`: actualizar en `IA-Harness` `docs/ai-harness-dotnet10-api.md` y su anexo PostgreSQL.
 - [ ] Decidir `P-15` (nulabilidad de `translate` en `ExecuteReader`) y `P-13` (menores de la revisión adversarial, incluido el token por `http` en descargas heredadas).
 - [ ] Opcional: eliminar el repositorio de prueba `TestPrivateRelease` (el desarrollador dijo que lo haría) y la demo temporal del asistente WPF.
