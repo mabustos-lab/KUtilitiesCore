@@ -14,7 +14,7 @@ namespace KUtilitiesCore.Dal.Helpers
         /// cuando no hay coincidencia directa. Sirve para modelos cuyas propiedades llevan un prefijo
         /// que las columnas del resultado no tienen; el nombre de la columna no se modifica.
         /// </summary>
-        /// <param name="args">Prefijos de los nombres de propiedad; se comparan sin distinguir mayúsculas y se quita el primero que coincida.</param>
+        /// <param name="args">Prefijos de los nombres de propiedad; se comparan sin distinguir mayúsculas y se quita el primero que coincida. Los prefijos <see langword="null"/> o vacíos se ignoran.</param>
         /// <example>
         /// La propiedad <c>UsrName</c> se llena con la columna <c>Name</c>:
         /// <code>

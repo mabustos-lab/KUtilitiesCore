@@ -335,6 +335,13 @@ namespace KUtilitiesCore.Dal
 
                 return result;
             }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                // El proveedor ya informa la cancelación: se propaga su misma excepción.
+                stopwatch.Stop();
+                _logger?.LogDebug("Ejecución cancelada en {Metodo}: {Sql}", nameof(ExecuteNonQueryAsync), sql);
+                throw;
+            }
             catch (DbException ex) when (IsExecutionCanceled(ex, cancellationToken))
             {
                 stopwatch.Stop();
@@ -353,7 +360,7 @@ namespace KUtilitiesCore.Dal
             }
         }
         /// <inheritdoc/>
-        public IReaderResultSet ExecuteReader(string sql, IDataReaderConverter translate,
+        public IReaderResultSet ExecuteReader(string sql, IDataReaderConverter? translate,
            IDaoParameterCollection? parameters = null, CommandType commandType = CommandType.Text,
            ITransaction? transaction = null)
             => ExecuteReaderCore(sql,translate, parameters, commandType, transaction);
@@ -365,14 +372,15 @@ namespace KUtilitiesCore.Dal
         /// La consulta SQL que debe retornar resultados del tipo del objeto a mapear.
         /// </param>
         /// <param name="translate">
-        /// Convierte datos de un <see cref="IDataReader"/> en conjuntos de resultados fuertemente tipados.
+        /// Convertidor de los conjuntos de resultados. Si es <see langword="null"/>, se usa
+        /// <see cref="DataReaderConverter.GetDefault"/> y cada conjunto se devuelve como <see cref="DataTable"/>.
         /// </param>
         /// <param name="parameters">La colección de parámetros para la consulta SQL.</param>
         /// <param name="commandType">El tipo de comando (Texto, Stored Procedure, etc.).</param>
         /// <param name="transaction">La transacción asociada, si existe.</param>
         /// <param name="dbDataReader">Opcional: un DbDataReader para usar en lugar de crear uno nuevo desde el comando. Para fines de prueba.</param>
         /// <returns>Una colección de conjuntos de resultados recuperados de un lector de datos.</returns>
-        public IReaderResultSet ExecuteReaderCore(string sql, IDataReaderConverter translate,
+        public IReaderResultSet ExecuteReaderCore(string sql, IDataReaderConverter? translate,
            IDaoParameterCollection? parameters = null, CommandType commandType = CommandType.Text,
            ITransaction? transaction = null, DbDataReader? dbDataReader = null)
         {
@@ -443,7 +451,7 @@ namespace KUtilitiesCore.Dal
         /// <inheritdoc/>
         public async Task<IReaderResultSet> ExecuteReaderAsync(
             string sql,
-            IDataReaderConverter translate,
+            IDataReaderConverter? translate,
             IDaoParameterCollection? parameters = null,
             CommandType commandType = CommandType.Text,
             ITransaction? transaction = null,
@@ -463,7 +471,8 @@ namespace KUtilitiesCore.Dal
         /// La consulta SQL que debe retornar resultados del tipo del objeto a mapear.
         /// </param>
         /// <param name="translate">
-        /// Convierte datos de un <see cref="IDataReader"/> en conjuntos de resultados fuertemente tipados.
+        /// Convertidor de los conjuntos de resultados. Si es <see langword="null"/>, se usa
+        /// <see cref="DataReaderConverter.GetDefault"/> y cada conjunto se devuelve como <see cref="DataTable"/>.
         /// </param>
         /// <param name="parameters">La colección de parámetros para la consulta SQL.</param>
         /// <param name="commandType">El tipo de comando (Texto, Stored Procedure, etc.).</param>
@@ -473,7 +482,10 @@ namespace KUtilitiesCore.Dal
         /// <returns>Una colección de conjuntos de resultados recuperados de un lector de datos.</returns>
         /// <exception cref="OperationCanceledException">
         /// El token se canceló antes de ejecutar o durante la ejecución del comando. Al cancelar durante la
-        /// ejecución, la excepción lleva el token recibido y la excepción del proveedor como interna.
+        /// ejecución, si el proveedor informa con una excepción de base de datos, la excepción lleva el token
+        /// recibido y la excepción del proveedor como interna.
+        /// Si el proveedor lanza él mismo <see cref="OperationCanceledException"/>, se propaga esa misma
+        /// instancia, sin envolverla: su token es el del proveedor y puede no ser el recibido.
         /// </exception>
         /// <remarks>
         /// Un error del servidor (número distinto de 0 y severidad 11 o mayor) no se oculta como
@@ -482,7 +494,7 @@ namespace KUtilitiesCore.Dal
         /// cancelación. La transacción recibida no se confirma, revierte ni libera: la decide el llamador.
         /// La lectura de las filas, posterior a la ejecución, no observa el token.
         /// </remarks>
-        public async Task<IReaderResultSet> ExecuteReaderAsyncCore(string sql, IDataReaderConverter translate,
+        public async Task<IReaderResultSet> ExecuteReaderAsyncCore(string sql, IDataReaderConverter? translate,
            IDaoParameterCollection? parameters = null, CommandType commandType = CommandType.Text, ITransaction? transaction = null,
            CancellationToken cancellationToken = default, DbDataReader? dbDataReader = null)
         {
@@ -536,6 +548,13 @@ namespace KUtilitiesCore.Dal
                 _logger?.LogDebug("ExecuteReaderAsync ejecutado en {Tiempo}ms", stopwatch.ElapsedMilliseconds);
 
                 return fullResultSet;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                // El proveedor ya informa la cancelación: se propaga su misma excepción.
+                stopwatch.Stop();
+                _logger?.LogDebug("Ejecución cancelada en {Metodo}: {Sql}", nameof(ExecuteReaderAsync), sql);
+                throw;
             }
             catch (DbException ex) when (IsExecutionCanceled(ex, cancellationToken))
             {
@@ -607,6 +626,13 @@ namespace KUtilitiesCore.Dal
                 _metrics.TrackMetric("FillDataSetAsyncExecutionTime", stopwatch.ElapsedMilliseconds);
                 _logger?.LogDebug("FillDataSetAsync ejecutado en {Tiempo}ms", stopwatch.ElapsedMilliseconds);
             }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                // El proveedor ya informa la cancelación: se propaga su misma excepción.
+                stopwatch.Stop();
+                _logger?.LogDebug("Ejecución cancelada en {Metodo}: {Sql}", nameof(FillDataSetAsync), sql);
+                throw;
+            }
             catch (DbException ex) when (IsExecutionCanceled(ex, cancellationToken))
             {
                 stopwatch.Stop();
@@ -676,6 +702,13 @@ namespace KUtilitiesCore.Dal
                 _logger?.LogDebug("ScalarAsync ejecutado en {Tiempo}ms", stopwatch.ElapsedMilliseconds);
 
                 return typedResult;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                // El proveedor ya informa la cancelación: se propaga su misma excepción.
+                stopwatch.Stop();
+                _logger?.LogDebug("Ejecución cancelada en {Metodo}: {Sql}", nameof(ScalarAsync), sql);
+                throw;
             }
             catch (DbException ex) when (IsExecutionCanceled(ex, cancellationToken))
             {

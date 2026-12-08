@@ -476,3 +476,17 @@
 - PR 146 fusionado en `Dev-NET10` con squash (`8303d07`); eliminadas las ramas ya integradas. Pendiente: PR 145.
 - PR 145, segunda revisión adversarial aprobada con observaciones: `WithResult<T>()` convierte enumeraciones como `Translate<T>()` (`MappedValueConverter`), se ignoran los indexadores y se cubren ocho mutaciones que sobrevivían. `Dev-NET10` integrado en la rama. 771 pruebas, 704 correctas, 67 omitidas; 0 warnings en `Debug` y `Release`.
 - PR 145 fusionado en `Dev-NET10` con squash (`a3de0c2`) a petición del desarrollador.
+
+## 2026-12-08 — Decisiones sobre los pendientes de `PLAN.md`
+
+- El desarrollador aprobó las recomendaciones: `Q-13` (relajar la spec de cancelación), `Q-14` (ADR solo para proyectos, dependencias o límites nuevos; aplicado en `AGENTS.md` §4), `private set`/`init` se mapean, prefijo vacío o `null` ignorado, `P-15` como `IDataReaderConverter?` y cambios del asistente en la `3.0.0`.
+- Aprobado con ello precisar en `ARCHITECTURE.md` §4.1 qué propiedades se mapean (incluidas las de `private set` o `init`).
+- Implementado `fix-dal-mapping-followups` en `fix/fix-dal-mapping-followups` (propuesta redactada en otra sesión). El desarrollador la aprobó con sus tres lecturas, incluida la edición de `ARCHITECTURE.md` §4.7 además de §4.1.
+- Pruebas: 800 en la solución, 733 correctas, 67 omitidas; 0 warnings en `Debug` y `Release`. Rojo comprobado antes de cada corrección y dos mutantes sobre la selección de propiedades. Reporte en `reports/` del change.
+- No ejecutado: pruebas contra SQL Server real; revisión adversarial. Sin commit del código.
+- Documentación: wiki de `Dal`, `ARCHITECTURE.md` §4.1 y §4.7, `PITFALLS.md` y `PLAN.md`.
+- Commit `cee3972` y revisión adversarial en otra sesión (Opus 5.5): rechazada por 1 mayor de texto. El desarrollador pidió aplicar las correcciones y anotar los preexistentes (`P-28` a `P-30`): token de la cancelación del proveedor en spec, XML docs, `ARCHITECTURE.md` §4.7 y `PITFALLS.md`; casos de herencia y primer prefijo en spec y wiki; 11 pruebas más.
+- Descartado un menor del informe: la interfaz se llama `IDaoContext` (solo el archivo es `IDAOContext.cs`).
+- Segunda revisión adversarial: aprobada con 3 menores de texto y una nota. El desarrollador pidió aplicarlos todos, hacer commit y archivar: spec delta de `dal-context-extensions`, `P-28`, `ARCHITECTURE.md` §4.1 (edición aprobada con ello) y dos pruebas del primer prefijo (mueren ante el mutante que prueba todos los prefijos). 813 pruebas, 746 correctas, 67 omitidas; 0 warnings en `Debug` y `Release`.
+- Change archivado como `2026-12-08-fix-dal-mapping-followups`; specs `dal-async-cancellation`, `dal-context-extensions` y `dal-result-mapping` sincronizadas. Pendiente: push y PR.
+- PR 147 abierto contra `Dev-NET10`; pendiente de CI y fusión.

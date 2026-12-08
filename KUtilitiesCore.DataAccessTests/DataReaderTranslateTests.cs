@@ -79,6 +79,140 @@ namespace KUtilitiesCore.Dal.Tests
             }
         }
 
+        internal class UserWithPrivateSetDto
+        {
+            public int Id { get; set; }
+            public string Name { get; private set; } = "initial";
+        }
+
+        internal class UserWithInitDto
+        {
+            public int Id { get; set; }
+            public string Name { get; init; } = "initial";
+        }
+
+        internal class UserWithReadOnlyPropertyDto
+        {
+            public int Id { get; set; }
+            public string Display => $"#{Id}";
+        }
+
+        internal class CodeBaseDto
+        {
+            public string Code { get; private set; } = "initial";
+        }
+
+        internal class UserWithInheritedPrivateSetDto : CodeBaseDto
+        {
+            public int Id { get; set; }
+        }
+
+        #endregion
+
+        #region Propiedades mapeables
+
+        internal class VirtualCodeBaseDto
+        {
+            public virtual string Code { get; set; } = "initial";
+        }
+
+        internal class UserWithGetOnlyOverrideDto : VirtualCodeBaseDto
+        {
+            public int Id { get; set; }
+            public override string Code => "fixed";
+        }
+
+        internal class ProtectedCodeBaseDto
+        {
+            public string Code { get; protected set; } = "initial";
+        }
+
+        internal class UserWithInheritedProtectedSetDto : ProtectedCodeBaseDto
+        {
+            public int Id { get; set; }
+        }
+
+        [TestMethod]
+        public void Translate_StrictMapping_GetOnlyOverride_IsNotRequired()
+        {
+            using var reader = CreateReader(["Id"], [typeof(int)], [[1]]);
+
+            var users = reader.Translate<UserWithGetOnlyOverrideDto>(new TranslateOptions { StrictMapping = true }).ToList();
+
+            Assert.AreEqual("fixed", users[0].Code);
+        }
+
+        [TestMethod]
+        public void Translate_InheritedProtectedSetProperty_IsMapped()
+        {
+            using var reader = CreateReader(["Id", "Code"], [typeof(int), typeof(string)], [[1, "A1"]]);
+
+            var users = reader.Translate<UserWithInheritedProtectedSetDto>().ToList();
+
+            Assert.AreEqual("A1", users[0].Code);
+        }
+
+        [TestMethod]
+        public void Translate_PrivateSetProperty_IsMapped()
+        {
+            using var reader = CreateReader(["Id", "Name"], [typeof(int), typeof(string)], [[1, "Alice"]]);
+
+            var users = reader.Translate<UserWithPrivateSetDto>().ToList();
+
+            Assert.AreEqual("Alice", users[0].Name);
+        }
+
+        [TestMethod]
+        public void Translate_InitProperty_IsMapped()
+        {
+            using var reader = CreateReader(["Id", "Name"], [typeof(int), typeof(string)], [[1, "Alice"]]);
+
+            var users = reader.Translate<UserWithInitDto>().ToList();
+
+            Assert.AreEqual("Alice", users[0].Name);
+        }
+
+        [TestMethod]
+        public void Translate_StrictMapping_PrivateSetPropertyWithoutColumn_Throws()
+        {
+            using var reader = CreateReader(["Id"], [typeof(int)], [[1]]);
+
+            var ex = Assert.ThrowsExactly<InvalidOperationException>(
+                () => reader.Translate<UserWithPrivateSetDto>(new TranslateOptions { StrictMapping = true }).ToList());
+
+            Assert.AreEqual("Property 'Name' not found in the data reader.", ex.Message);
+        }
+
+        [TestMethod]
+        public void Translate_StrictMapping_ReadOnlyProperty_IsNotRequired()
+        {
+            using var reader = CreateReader(["Id"], [typeof(int)], [[4]]);
+
+            var users = reader.Translate<UserWithReadOnlyPropertyDto>(new TranslateOptions { StrictMapping = true }).ToList();
+
+            Assert.AreEqual("#4", users[0].Display);
+        }
+
+        [TestMethod]
+        public void Translate_InheritedPrivateSetProperty_IsNotAssigned()
+        {
+            using var reader = CreateReader(["Id", "Code"], [typeof(int), typeof(string)], [[1, "A1"]]);
+
+            var users = reader.Translate<UserWithInheritedPrivateSetDto>().ToList();
+
+            Assert.AreEqual("initial", users[0].Code);
+        }
+
+        [TestMethod]
+        public void Translate_StrictMapping_InheritedPrivateSetPropertyWithoutColumn_IsNotRequired()
+        {
+            using var reader = CreateReader(["Id"], [typeof(int)], [[1]]);
+
+            var users = reader.Translate<UserWithInheritedPrivateSetDto>(new TranslateOptions { StrictMapping = true }).ToList();
+
+            Assert.AreEqual(1, users[0].Id);
+        }
+
         #endregion
 
         #region Mapeo estricto
@@ -249,6 +383,51 @@ namespace KUtilitiesCore.Dal.Tests
             var users = reader.Translate<UserDto>(new TranslateOptions { StrictMapping = true }).ToList();
 
             Assert.IsEmpty(users);
+        }
+
+        #endregion
+
+        #region Prefijos
+
+        internal class PrefixedUserDto
+        {
+            public int Id { get; set; }
+            public string UsrName { get; set; } = string.Empty;
+        }
+
+        [TestMethod]
+        [DataRow("")]
+        [DataRow(null)]
+        public void Translate_NullOrEmptyPrefix_IsIgnored(string? ignored)
+        {
+            using var reader = CreateReader(["Id", "Name"], [typeof(int), typeof(string)], [[5, "Erin"]]);
+            var options = new TranslateOptions { StrictMapping = true, ColumnPrefixesToRemove = [ignored!, "Usr"] };
+
+            var users = reader.Translate<PrefixedUserDto>(options).ToList();
+
+            Assert.AreEqual("Erin", users[0].UsrName);
+        }
+
+        [TestMethod]
+        public void Translate_FirstMatchingPrefixHasNoColumn_NextPrefixIsNotTried()
+        {
+            using var reader = CreateReader(["Id", "Name"], [typeof(int), typeof(string)], [[5, "Erin"]]);
+            var options = new TranslateOptions { ColumnPrefixesToRemove = ["U", "Usr"] };
+
+            var users = reader.Translate<PrefixedUserDto>(options).ToList();
+
+            Assert.AreEqual(string.Empty, users[0].UsrName);
+        }
+
+        [TestMethod]
+        public void Translate_NullPrefixList_MapsDirectNames()
+        {
+            using var reader = CreateReader(["Id", "Name"], [typeof(int), typeof(string)], [[7, "Carol"]]);
+            var options = new TranslateOptions { StrictMapping = true, ColumnPrefixesToRemove = null! };
+
+            var users = reader.Translate<UserDto>(options).ToList();
+
+            Assert.AreEqual("Carol", users[0].Name);
         }
 
         #endregion

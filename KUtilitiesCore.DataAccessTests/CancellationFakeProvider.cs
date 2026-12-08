@@ -17,7 +17,7 @@ namespace KUtilitiesCore.Dal.Tests
         public CancellationFakeProviderFactory() => DbProviderFactories.RegisterFactory(_providerName, this);
 
         /// <summary>Excepción que lanza la ejecución de los comandos.</summary>
-        public DbException Error { get; set; } = new FakeDbException();
+        public Exception Error { get; set; } = new FakeDbException();
 
         /// <summary>
         /// Si es <see langword="true"/>, la ejecución espera a que se cancele el token antes de lanzar

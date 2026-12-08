@@ -75,6 +75,109 @@ namespace KUtilitiesCore.Dal.Tests
 
         #endregion Cancelación durante la ejecución termina cancelada
 
+        #region Excepción de cancelación según el proveedor
+
+        [TestMethod]
+        public void SqlExceptionFactory_CreateCancellation_HasSingleErrorWithoutNumber()
+        {
+            SqlException exception = SqlExceptionFactory.CreateCancellation();
+
+            Assert.HasCount(1, exception.Errors);
+            Assert.AreEqual(0, exception.Errors[0].Number);
+            Assert.AreEqual(11, exception.Errors[0].Class);
+        }
+
+        [TestMethod]
+        [DataRow(nameof(DaoContext.ExecuteNonQueryAsync))]
+        [DataRow(nameof(DaoContext.ScalarAsync))]
+        [DataRow(nameof(DaoContext.ExecuteReaderAsync))]
+        [DataRow(nameof(DaoContext.FillDataSetAsync))]
+        public async Task AsyncMethod_SqlExceptionWithoutServerError_EndsCanceled(string method)
+        {
+            factory.Error = SqlExceptionFactory.CreateCancellation();
+
+            await AssertCanceledDuringExecutionAsync(
+                (context, token) => ExecuteAsync(method, context, token));
+        }
+
+        [TestMethod]
+        [DataRow(nameof(DaoContext.ExecuteNonQueryAsync))]
+        [DataRow(nameof(DaoContext.ScalarAsync))]
+        [DataRow(nameof(DaoContext.ExecuteReaderAsync))]
+        [DataRow(nameof(DaoContext.FillDataSetAsync))]
+        public async Task AsyncMethod_ProviderOperationCanceled_PropagatesItAndLogsDebug(string method)
+        {
+            var providerException = new OperationCanceledException("Cancelado por el proveedor.");
+            factory.Error = providerException;
+            var logger = CreateLogger();
+            using var context = factory.CreateContext(logger.Object);
+            using var source = new CancellationTokenSource();
+
+            Task task = ExecuteAsync(method, context, source.Token);
+            await CancelDuringExecutionAsync(task, source);
+            var exception = await Assert.ThrowsExactlyAsync<OperationCanceledException>(() => task);
+
+            Assert.IsTrue(task.IsCanceled);
+            Assert.AreSame(providerException, exception);
+            VerifyLog(logger, LogLevel.Debug, Times.Once(), "cancelada", method, Sql);
+            VerifyLog(logger, LogLevel.Error, Times.Never());
+        }
+
+        [TestMethod]
+        [DataRow(nameof(DaoContext.ExecuteNonQueryAsync))]
+        [DataRow(nameof(DaoContext.ScalarAsync))]
+        [DataRow(nameof(DaoContext.ExecuteReaderAsync))]
+        [DataRow(nameof(DaoContext.FillDataSetAsync))]
+        public async Task AsyncMethod_ProviderOperationCanceledWithoutTokenCancellation_IsNotLogged(string method)
+        {
+            var providerException = new OperationCanceledException("Cancelado por el proveedor.");
+            factory.Error = providerException;
+            factory.WaitsForCancellation = false;
+            var logger = CreateLogger();
+            using var context = factory.CreateContext(logger.Object);
+
+            var exception = await Assert.ThrowsExactlyAsync<OperationCanceledException>(
+                () => ExecuteAsync(method, context, CancellationToken.None));
+
+            Assert.AreSame(providerException, exception);
+            VerifyLog(logger, LogLevel.Debug, Times.Never(), "cancelada");
+        }
+
+        [TestMethod]
+        [DataRow(nameof(DaoContext.ExecuteNonQueryAsync))]
+        [DataRow(nameof(DaoContext.ScalarAsync))]
+        [DataRow(nameof(DaoContext.ExecuteReaderAsync))]
+        [DataRow(nameof(DaoContext.FillDataSetAsync))]
+        public async Task AsyncMethod_AlreadyCanceledToken_LogsDebugWithoutError(string method)
+        {
+            var logger = CreateLogger();
+            using var context = factory.CreateContext(logger.Object);
+            using var source = new CancellationTokenSource();
+            await source.CancelAsync();
+
+            await Assert.ThrowsAsync<OperationCanceledException>(
+                () => ExecuteAsync(method, context, source.Token));
+
+            VerifyLog(logger, LogLevel.Debug, Times.Once(), "cancelada", method, Sql);
+            VerifyLog(logger, LogLevel.Error, Times.Never());
+        }
+
+        private static async Task ExecuteAsync(string method, DaoContext context, CancellationToken token)
+        {
+            using var dataSet = new DataSet();
+            Task task = method switch
+            {
+                nameof(DaoContext.ExecuteNonQueryAsync) => context.ExecuteNonQueryAsync(Sql, cancellationToken: token),
+                nameof(DaoContext.ScalarAsync) => context.ScalarAsync<int>(Sql, cancellationToken: token),
+                nameof(DaoContext.ExecuteReaderAsync) => context.ExecuteReaderAsync(Sql, null, cancellationToken: token),
+                nameof(DaoContext.FillDataSetAsync) => context.FillDataSetAsync(Sql, dataSet, "T", cancellationToken: token),
+                _ => throw new ArgumentOutOfRangeException(nameof(method), method, "Método sin cubrir.")
+            };
+            await task;
+        }
+
+        #endregion Excepción de cancelación según el proveedor
+
         #region Un error del servidor no se oculta como cancelación
 
         [TestMethod]

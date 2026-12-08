@@ -25,6 +25,8 @@
 | 2026-12-05 | `P-17`: al cancelar durante la ejecución, los métodos asíncronos de `DaoContext` lanzan `OperationCanceledException` solo si el token está cancelado **y** la `SqlException` no trae un error del servidor (número distinto de 0 y severidad ≥ 11); si lo trae, sigue `DataAccessException`. Se descartó decidir solo por el token | `openspec/changes/archive/2026-12-05-fix-dal-async-cancellation` (design D2) |
 | 2026-12-05 | `P-18` (decisión del desarrollador): si falla la resolución del usuario en `SqlLogger` (`ResolveUser` o `Environment.UserName`), la entrada se guarda con `UserName` nulo; sin respaldo a la cuenta del proceso | `openspec/changes/archive/2026-12-05-fix-sqllogger-lost-entries` (design D1) |
 | 2026-12-05 | `P-19` (decisión del desarrollador): con `AutoCreateTable = true`, ante el error 208 `SqlLogger` recrea la tabla y reintenta esa entrada una sola vez; sin costuras públicas para probarlo | `openspec/changes/archive/2026-12-05-fix-sqllogger-lost-entries` (design D2-D4) |
+| 2026-12-08 | Mapeo de `Dal`: las propiedades con `private set` o `init` se siguen mapeando (se documenta); un prefijo de columna `null` o vacío se ignora; `translate` pasa a `IDataReaderConverter?` (`P-15`) | `openspec/changes/fix-dal-mapping-followups` |
+| 2026-12-08 | Los cambios de comportamiento del asistente de importación salen en la versión mayor `3.0.0` | `PLAN.md` |
 | 2026-11-30 | Perfil del proyecto: LIB + WPF (componentes de librería) + WinForms + cliente SQL Server; sin API, sin WEB, sin proyecto de BD | `WORKLOG.md` |
 
 ## Hallazgos
@@ -41,15 +43,14 @@
 
 ## Preguntas abiertas
 
-| ID | Pregunta | Estado | Afecta a |
-| :--- | :--- | :--- | :--- |
-| Q-13 | La spec `dal-async-cancellation` exige el mensaje propio y la excepción del proveedor como `InnerException`, lo que supone que SqlClient 7.x informa la cancelación como `SqlException`. Si una versión futura lanza `OperationCanceledException` directamente, pasaría sin envolver y la CI no lo detectaría. ¿Se relaja la spec («la excepción del proveedor, si la hay») o se fija a SqlClient 7.x? (revisión adversarial de `fix-dal-async-cancellation`, 2026-12-05) | Abierta | spec `dal-async-cancellation`, `Dal` |
-| Q-14 | `docs/adr/ARCHITECTURE.md` es archivo protegido «solo con ADR», pero las §4.4 a §4.7 se añadieron con la aprobación del desarrollador registrada en `WORKLOG.md`, sin ADR. ¿Sigue valiendo ese precedente o hace falta un ADR? (revisión adversarial de `fix-dal-async-cancellation`, 2026-12-05) | Abierta | `AGENTS.md` §4, `ARCHITECTURE.md` |
+- Ninguna.
 
 ## Resueltas
 
 | ID | Respuesta | Fecha |
 | :--- | :--- | :--- |
+| Q-13 | Se relaja la spec `dal-async-cancellation` («la excepción del proveedor, si la hay») y se cubren con un proveedor simulado la `SqlException` y la `OperationCanceledException` directa. Pendiente de implementar en `fix-dal-mapping-followups`. | 2026-12-08 |
+| Q-14 | Los contratos de comportamiento de `ARCHITECTURE.md` §4 se cambian con aprobación del desarrollador registrada en `WORKLOG.md`; el ADR se exige para proyectos, dependencias o límites nuevos. Aplicado en `AGENTS.md` §4. | 2026-12-08 |
 | Q-08 | `docs/superpowers/` se movió a `docs/archive/superpowers/` como histórico no vigente; `docs/briefs/` se mantiene como entrada de ideas para nuevos changes (documentado en `docs/README.md`). | 2026-12-03 |
 | Q-07 | Sí: archivado el 2026-12-03 tras el checklist manual de UI (aprobado por el desarrollador), con las specs sincronizadas. | 2026-12-03 |
 | Q-01 | Sí: estándar propio y corto en `docs/sql-client-standards.md`, sacado de lo que `Dal` y `Logger` ya hacen, sin obligar a refactorizar, y enlazado desde `AGENTS.md` §5. Se redacta como tarea aparte (`P-14`). | 2026-12-03 |
