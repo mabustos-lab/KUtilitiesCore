@@ -83,7 +83,8 @@
 - [ ] Decidir `P-13` (menores de la revisión adversarial).
 - [x] `fix-updater-token-over-http` (para la `3.0.1`): implementado, revisado, archivado como `2026-12-08-fix-updater-token-over-http` y fusionado en `Dev-NET10` (PR 149, `e14b54d`) el 2026-12-08. Pendiente: publicar la `3.0.1`.
   - [x] Revisión adversarial (2026-12-08): aprobada con brechas; menores aplicados.
-  - [ ] Notas de la `3.0.1`: las descargas heredadas a una URL `http` ya no envían el token; la `3.0.0` y la `2.0.1.1` lo enviaban en claro, así que quien las usara con URL `http` debe **revocar el token**; un repositorio privado servido por `http` deja de descargar (usa `https`), y su error 401/404 menciona un token que no se envió.
+  - [x] Notas de la `3.0.1` redactadas en `docs/release-notes-3.0.1.md`.
+  - [ ] Publicar la `3.0.1`: PR de `feature/release-3.0.1` a `master` y etiqueta `v3.0.1` (con confirmación del desarrollador).
   - [ ] Decidir si se marca la `3.0.0` como obsoleta en nuget.org (desarrollador).
 - [ ] Opcional: eliminar el repositorio de prueba `TestPrivateRelease` (el desarrollador dijo que lo haría) y la demo temporal del asistente WPF.
 - Propuesta sin aprobar: firma Ed25519 de `SHA256SUMS.txt`. Resto del backlog en la tabla de abajo.
