@@ -476,3 +476,8 @@
 - PR 146 fusionado en `Dev-NET10` con squash (`8303d07`); eliminadas las ramas ya integradas. Pendiente: PR 145.
 - PR 145, segunda revisión adversarial aprobada con observaciones: `WithResult<T>()` convierte enumeraciones como `Translate<T>()` (`MappedValueConverter`), se ignoran los indexadores y se cubren ocho mutaciones que sobrevivían. `Dev-NET10` integrado en la rama. 771 pruebas, 704 correctas, 67 omitidas; 0 warnings en `Debug` y `Release`.
 - PR 145 fusionado en `Dev-NET10` con squash (`a3de0c2`) a petición del desarrollador.
+
+## 2026-12-08 — Decisiones sobre los pendientes de `PLAN.md`
+
+- El desarrollador aprobó las recomendaciones: `Q-13` (relajar la spec de cancelación), `Q-14` (ADR solo para proyectos, dependencias o límites nuevos; aplicado en `AGENTS.md` §4), `private set`/`init` se mapean, prefijo vacío o `null` ignorado, `P-15` como `IDataReaderConverter?` y cambios del asistente en la `3.0.0`.
+- Aprobado con ello precisar en `ARCHITECTURE.md` §4.1 qué propiedades se mapean (incluidas las de `private set` o `init`).

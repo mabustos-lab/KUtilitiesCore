@@ -59,7 +59,7 @@ dotnet test --project KUtilitiesCore.DataAccessTests --filter "FullyQualifiedNam
 | `KUtilitiesCore`, `MVVM`, `GitHubUpdater` | `Encryption` / `KUtilitiesCore` según `docs/adr/ARCHITECTURE.md` §3 |
 
 - Contratos de comportamiento vigentes (Dal, UoW, hooks, importación): `docs/adr/ARCHITECTURE.md` §4. Un cambio en `DataAccess` afecta a tres implementaciones y a consumidores externos.
-- **Archivos protegidos:** `global.json`, `*.csproj` (versiones de paquetes), `.github/workflows/`, `openspec/specs/` (solo vía archive/sync), `docs/adr/ARCHITECTURE.md` (solo con ADR).
+- **Archivos protegidos:** `global.json`, `*.csproj` (versiones de paquetes), `.github/workflows/`, `openspec/specs/` (solo vía archive/sync), `docs/adr/ARCHITECTURE.md` (ADR para proyectos, dependencias o límites nuevos; los contratos de §4, con aprobación del desarrollador registrada en `WORKLOG.md`).
 - **Skills:** fuente única `IA-Specs/skills/<skill>/SKILL.md`; las carpetas `.opencode/skills/`, `.claude/skills/`, `.cursor/skills/` y `.agents/skills/` solo contienen enlaces generados (no se editan ni versionan). Subagentes: `IA-Specs/agents/` (Claude Code y Cursor), con sus pares `IA-Specs/agents-opencode/` e `IA-Specs/agents-codex/`: al editar uno se actualizan los otros. Cuando una petición coincide con un skill, carga su `SKILL.md` (y los archivos que cite) antes de continuar; al crear, renombrar o borrar un skill, ejecuta `tools/Sync-AgentSkills.ps1`.
 - **Secretos:** nunca en el repositorio; tokens de pruebas en variables de entorno o `.env` local (ignorado). Configuración de los consumidores: fuera de este repositorio.
 
