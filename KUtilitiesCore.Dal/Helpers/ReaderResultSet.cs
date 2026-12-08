@@ -181,13 +181,12 @@ namespace KUtilitiesCore.Dal.Helpers
         private static List<Mapping> GetMappings(Type type, DataTable dataTable, TranslateOptions options)
         {
             // Misma resolución de columnas que Translator<T>: sin distinguir mayúsculas,
-            // con prefijos removidos y sin tomar en cuenta guiones bajos ni espacios.
+            // con los prefijos quitados del nombre de la propiedad y sin tomar en cuenta
+            // guiones bajos ni espacios.
             var columns = ColumnNameResolver.BuildColumnIndex(
                 dataTable.Columns.Cast<DataColumn>().Select(c => c.ColumnName));
 
-            // Candidatas: propiedades escribibles que no estén marcadas con IgnoreMappingAttribute.
-            var candidates = type.GetProperties()
-                .Where(p => p.CanWrite && p.GetCustomAttribute<IgnoreMappingAttribute>() == null);
+            var candidates = ColumnNameResolver.GetMappableProperties(type);
 
             var mappings = new List<Mapping>();
             var missingProps = new List<string>();

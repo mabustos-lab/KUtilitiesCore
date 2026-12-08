@@ -1,3 +1,5 @@
+using System.Reflection;
+
 namespace KUtilitiesCore.Dal.Helpers
 {
     /// <summary>
@@ -7,6 +9,20 @@ namespace KUtilitiesCore.Dal.Helpers
     /// </summary>
     internal static class ColumnNameResolver
     {
+        /// <summary>
+        /// Devuelve las propiedades que el mapeo puede asignar: públicas, de instancia, escribibles
+        /// y sin <see cref="IgnoreMappingAttribute"/>. Las estáticas se excluyen porque asignarlas
+        /// en cada fila escribiría estado global y, con mapeo estricto, se exigiría una columna
+        /// que no pertenece a ningún registro.
+        /// </summary>
+        /// <param name="type">Tipo del modelo.</param>
+        /// <returns>Propiedades candidatas en orden de declaración.</returns>
+        public static IEnumerable<PropertyInfo> GetMappableProperties(Type type)
+        {
+            return type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                .Where(p => p.CanWrite && p.GetCustomAttribute<IgnoreMappingAttribute>() == null);
+        }
+
         /// <summary>
         /// Construye el índice de columnas, sin distinguir mayúsculas. Si dos columnas
         /// solo difieren en mayúsculas, gana la última.
@@ -26,7 +42,8 @@ namespace KUtilitiesCore.Dal.Helpers
 
         /// <summary>
         /// Busca la columna de una propiedad: coincidencia directa (sin distinguir mayúsculas),
-        /// después sin los prefijos de <see cref="TranslateOptions.ColumnPrefixesToRemove"/> y,
+        /// después por el nombre de la propiedad sin los prefijos de
+        /// <see cref="TranslateOptions.ColumnPrefixesToRemove"/> (la columna no se modifica) y,
         /// por último, ignorando guiones bajos y espacios.
         /// </summary>
         /// <param name="propertyName">Nombre de la propiedad.</param>

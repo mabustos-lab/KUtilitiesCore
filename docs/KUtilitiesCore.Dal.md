@@ -242,9 +242,9 @@ Cancelación en las variantes async (`ExecuteNonQueryAsync`, `ScalarAsync`, `Exe
 | `DataReaderExtensions` | `Translate<T>(this IDataReader)`, `Translate<T>(this IDataReader, TranslateOptions)` (`T : new()`) |
 | `TranslateOptions` | `StrictMapping=false`, `RequiredProperties`, `IgnoreMissingColumns=false`, `ColumnPrefixesToRemove` |
 | `IgnoreMappingAttribute`, `OptionalMappingAttribute` | Atributos de propiedad para el mapeo: la ignorada no se exige ni se asigna; la opcional puede faltar con mapeo estricto |
-
-**Resolución de columnas** (`WithResult<T>()` y `Translate<T>()`, mismo helper interno `ColumnNameResolver`): por nombre sin distinguir mayúsculas; si no hay, por el nombre de la propiedad sin los prefijos de `SetColumnPrefixesToRemove`; y, por último, sin guiones bajos ni espacios (`user_name` llena `UserName`). Con `SetStrictMapping(true)`, una propiedad escribible sin columna, sin `OptionalMappingAttribute` ni `IgnoreMappingAttribute`, hace fallar `BuildReaderResultSet` con `DataException` (interna: `InvalidOperationException` con la lista de propiedades).
 | `TestConnectionResult` | `Sucess`, `Ex` (`DataAccessException?`), `PublishedServerName`, `ServerVersion`, `SucessTest` (estático), `FailTest(DataAccessException)` |
+
+**Resolución de columnas** (`WithResult<T>()` y `Translate<T>()`, mismo helper interno `ColumnNameResolver`): por nombre sin distinguir mayúsculas; si no hay, por el nombre de la propiedad sin los prefijos de `SetColumnPrefixesToRemove`; y, por último, sin guiones bajos ni espacios (`user_name` llena `UserName`). Las propiedades estáticas no se mapean ni se exigen. Con `SetStrictMapping(true)`, una propiedad pública de instancia escribible sin columna, sin `OptionalMappingAttribute` ni `IgnoreMappingAttribute`, hace fallar `BuildReaderResultSet` con `DataException` (interna: `InvalidOperationException` con la lista de propiedades).
 
 `ReaderResultSet` es `internal`; se obtiene solo a través de `IReaderResultSet`. Los nombres `Sucess`/`SucessTest` conservan la errata del código.
 

@@ -62,8 +62,7 @@ namespace KUtilitiesCore.Dal.Helpers
                 Enumerable.Range(0, reader.FieldCount).Select(reader.GetName));
 
             _mappings = new List<Mapping>();
-            var properties = typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance)
-                .Where(p => p.CanWrite && p.GetCustomAttribute<IgnoreMappingAttribute>() == null);
+            var properties = ColumnNameResolver.GetMappableProperties(typeof(T));
 
             foreach (var property in properties)
             {

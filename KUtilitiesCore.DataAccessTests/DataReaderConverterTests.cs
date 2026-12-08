@@ -102,6 +102,18 @@ namespace KUtilitiesCore.Dal.Tests
             public string UsrName { get; set; } = string.Empty;
         }
 
+        /// <summary>
+        /// DTO con una propiedad estática escribible: el mapeo debe ignorarla para no exigirla
+        /// con mapeo estricto ni escribir estado global en cada fila.
+        /// </summary>
+        internal class UserWithStaticPropertyDto
+        {
+            public static string Global { get; set; } = "initial";
+
+            public int Id { get; set; }
+            public string Name { get; set; } = string.Empty;
+        }
+
         #endregion
 
         #region WithResult clásico — Mapeo estricto
@@ -223,6 +235,43 @@ namespace KUtilitiesCore.Dal.Tests
             Assert.HasCount(2, users);
             Assert.AreEqual("Bob", users[1].Name);
             Assert.AreEqual(string.Empty, users[1].Email);
+        }
+
+        [TestMethod]
+        public void WithResult_StrictMapping_StaticPropertyWithoutColumn_IsNotRequired()
+        {
+            var mockReader = CreateMockReaderWithTwoRows();
+            var converter = Helpers.DataReaderConverter.Create()
+                .WithResult<UserWithStaticPropertyDto>()
+                .SetStrictMapping(true);
+            bool moreResultSets = false;
+
+            var result = converter.BuildReaderResultSet(mockReader.Object, ref moreResultSets);
+
+            var users = result.GetResult<UserWithStaticPropertyDto>().ToList();
+            Assert.HasCount(2, users);
+            Assert.AreEqual(2, users[1].Id);
+            Assert.AreEqual("Bob", users[1].Name);
+        }
+
+        [TestMethod]
+        public void WithResult_NonStrictMapping_StaticPropertyWithColumn_IsNotAssigned()
+        {
+            UserWithStaticPropertyDto.Global = "initial";
+            var mockReader = CreateMockReader(
+                ["Id", "Name", "Global"],
+                [typeof(int), typeof(string), typeof(string)],
+                [[1, "Alice", "overwritten"]]);
+            var converter = Helpers.DataReaderConverter.Create()
+                .WithResult<UserWithStaticPropertyDto>();
+            bool moreResultSets = false;
+
+            var result = converter.BuildReaderResultSet(mockReader.Object, ref moreResultSets);
+
+            var users = result.GetResult<UserWithStaticPropertyDto>().ToList();
+            Assert.HasCount(1, users);
+            Assert.AreEqual("Alice", users[0].Name);
+            Assert.AreEqual("initial", UserWithStaticPropertyDto.Global);
         }
 
         #endregion
