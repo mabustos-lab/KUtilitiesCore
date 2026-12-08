@@ -26,7 +26,8 @@ namespace KUtilitiesCore.Data.Wizard;
 /// <b>Propiedad de la tabla cargada</b>: la tabla devuelta por el lector se adopta sin clonar
 /// y sigue siendo propiedad del llamador; <see cref="Dispose"/> NO la dispone. Mientras la
 /// usa, observa su evento <see cref="DataTable.RowDeleted"/> para revalidar tras un borrado, y
-/// deja de observarlo al reiniciarse, al adoptar otra tabla o al liberarse. En cambio,
+/// deja de observarlo al reiniciarse, al adoptar otra tabla o al liberarse. Al borrar una fila
+/// le retira sus marcas de error, de modo que la tabla del llamador no las conserva. En cambio,
 /// <see cref="ResultData"/> es creado por el orquestador (proyección tipada): la instancia
 /// anterior se dispone al reemplazarse y, al liberar el orquestador, la tabla del resultado
 /// se dispone conservando la referencia expuesta para que el consumidor pueda leerla tras
@@ -226,6 +227,8 @@ public sealed class ImportWizardController : IDisposable
     /// llamador mientras <see cref="IsLoading"/> sigue activo, de modo que la validación usa el
     /// mapeo que la vista arma al recibir esa notificación. El fallo de la validación no cambia
     /// el valor devuelto: se notifica con <see cref="ValidationFailed"/>.
+    /// Las excepciones de los suscriptores de <see cref="LoadCompleted"/> o <see cref="ErrorsChanged"/>
+    /// no se capturan: salen de este método con el estado ya completo, sin <see cref="LoadFailed"/>.
     /// </remarks>
     public bool Load(IDataSourceReader reader)
     {
@@ -238,9 +241,10 @@ public sealed class ImportWizardController : IDisposable
         IsLoading = true;
         try
         {
+            DataTable table;
             try
             {
-                AdoptLoadedTable(reader.ReadData());
+                table = reader.ReadData();
             }
             catch (Exception ex)
             {
@@ -248,7 +252,7 @@ public sealed class ImportWizardController : IDisposable
                 return false;
             }
 
-            ValidateAfterLoad();
+            ValidateAfterLoad(AdoptLoadedTable(table));
             return true;
         }
         finally
@@ -272,10 +276,10 @@ public sealed class ImportWizardController : IDisposable
         IsLoading = true;
         try
         {
+            DataTable table;
             try
             {
-                var table = await reader.ReadDataAsync();
-                AdoptLoadedTable(table);
+                table = await reader.ReadDataAsync();
             }
             catch (Exception ex)
             {
@@ -283,7 +287,7 @@ public sealed class ImportWizardController : IDisposable
                 return false;
             }
 
-            ValidateAfterLoad();
+            ValidateAfterLoad(AdoptLoadedTable(table));
             return true;
         }
         finally
@@ -332,15 +336,24 @@ public sealed class ImportWizardController : IDisposable
             return false;
         }
 
+        var isValid = RunPipeline(table);
+        ErrorsChanged?.Invoke(this, EventArgs.Empty);
+        return isValid;
+    }
+
+    /// <summary>
+    /// Ejecuta el mapeo, la lectura y la validación sin disparar eventos. El resultado tipado y la
+    /// exposición de errores quedan completos al volver, de modo que la notificación posterior los
+    /// observa coherentes entre sí.
+    /// </summary>
+    private bool RunPipeline(DataTable table)
+    {
         _isValidated = false;
         _importManager.SetMapping(ResolveActiveDefinitions());
         _importManager.ReadData(table);
         var isValid = _importManager.ValidateDataTypes();
         UpdateRowErrorFlags(table);
 
-        // El resultado tipado y la exposición de errores se materializan ANTES de notificar:
-        // los manejadores de ErrorsChanged deben observar el estado completo de la
-        // revalidación (Resultado y RowErrors coherentes entre sí), no un estado a medias.
         ClearResultData();
         if (isValid)
         {
@@ -349,7 +362,6 @@ public sealed class ImportWizardController : IDisposable
 
         RebuildRowErrors();
         _isValidated = true;
-        ErrorsChanged?.Invoke(this, EventArgs.Empty);
         return isValid;
     }
 
@@ -362,6 +374,43 @@ public sealed class ImportWizardController : IDisposable
         ArgumentNullException.ThrowIfNull(table);
         EnsureHasErrorColumn(table);
         return new DataView(table, $"[{HasErrorColumnName}] = true", string.Empty, DataViewRowState.CurrentRows);
+    }
+
+    /// <summary>Revalida en el acto los datos cargados sin propagar el fallo de una regla.</summary>
+    /// <returns>
+    /// <see langword="true"/> si los datos son válidos; <see langword="false"/> si hay errores, no
+    /// quedan filas sin borrar, no hay datos cargados o la validación falló.
+    /// </returns>
+    /// <remarks>
+    /// <para>
+    /// Es la revalidación que las vistas usan tras una edición: cancela la diferida pendiente y
+    /// se comporta igual que ella, también sin filas vigentes. Si una regla lanza, no se propaga:
+    /// el resultado se descarta, las marcas se retiran, la importación se deshabilita y el fallo se
+    /// notifica con <see cref="ValidationFailed"/> marcado como ocurrido en segundo plano. Sin datos
+    /// cargados devuelve <see langword="false"/> sin notificar.
+    /// </para>
+    /// <para>
+    /// Las excepciones de los suscriptores de <see cref="ErrorsChanged"/> o
+    /// <see cref="ValidationFailed"/> sí se propagan. Para que el fallo de una regla llegue al
+    /// llamador, use <see cref="Revalidate"/>.
+    /// </para>
+    /// </remarks>
+    public bool RevalidateSilently()
+    {
+        _debounceTimer?.Stop();
+        if (_loadedDataView is null)
+        {
+            return false;
+        }
+
+        // Un origen sin filas vigentes no se valida: solo produciría el error genérico de "sin datos".
+        if (ActiveRowCount == 0)
+        {
+            DiscardValidation();
+            return false;
+        }
+
+        return RevalidateReportingFailure(isBackground: true);
     }
 
     /// <summary>Programa una revalidación silenciosa tras la ventana de estabilización del debounce.</summary>
@@ -474,16 +523,7 @@ public sealed class ImportWizardController : IDisposable
     }
 
     private void OnDebounceElapsed(object? sender, EventArgs e)
-    {
-        // Un origen sin filas no se valida: solo produciría el error genérico de "sin datos".
-        if (_loadedDataView is not null && ActiveRowCount == 0)
-        {
-            DiscardValidation();
-            return;
-        }
-
-        RevalidateReportingFailure(isBackground: true);
-    }
+        => RevalidateSilently();
 
     /// <summary>
     /// Deja el estado como si no se hubiera validado. Notifica siempre, aunque no hubiera
@@ -501,38 +541,66 @@ public sealed class ImportWizardController : IDisposable
     /// Valida la tabla recién adoptada. Va fuera del bloque de lectura para que un fallo de
     /// validación no se presente como error al leer el origen.
     /// </summary>
-    private void ValidateAfterLoad()
+    /// <param name="clearedErrors">
+    /// La adopción retiró errores de la carga anterior y aún no se ha notificado.
+    /// </param>
+    private void ValidateAfterLoad(bool clearedErrors)
     {
-        if (ActiveRowCount == 0)
+        if (ActiveRowCount > 0)
         {
-            return;
+            RevalidateReportingFailure(isBackground: false, clearedErrors);
         }
-
-        RevalidateReportingFailure(isBackground: false);
+        else if (clearedErrors)
+        {
+            ErrorsChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     /// <summary>
     /// Revalida sin propagar la excepción: lo usan las validaciones que nadie pidió de forma
     /// explícita y que, por tanto, no tienen un llamador que pueda capturarla.
     /// </summary>
-    private void RevalidateReportingFailure(bool isBackground)
+    private bool RevalidateReportingFailure(bool isBackground, bool clearedErrors = false)
     {
+        _debounceTimer?.Stop();
+        var table = _loadedDataView?.Table;
+        if (table is null)
+        {
+            return false;
+        }
+
+        var hadRowErrors = clearedErrors || _rowErrors.Count > 0;
+        var isValid = false;
+        Exception? failure = null;
         try
         {
-            Revalidate();
+            isValid = RunPipeline(table);
         }
         catch (Exception ex)
         {
+            // Solo la validación se protege: la limpieza no dispara eventos. Las notificaciones van
+            // después, fuera del try, para que la excepción de un suscriptor no se confunda con un
+            // fallo de regla.
+            failure = ex;
             _isValidated = false;
-            DiscardResult();
-            if (_loadedDataView?.Table is { } table)
-            {
-                ClearPartialMarks(table);
-            }
-
-            ClearRowErrors();
-            ValidationFailed?.Invoke(this, new ValidationFailedEventArgs(ex, isBackground));
+            ClearResultData();
+            ClearPartialMarks(table);
+            _rowErrors = Array.Empty<WizardRowError>();
         }
+
+        if (failure is null)
+        {
+            ErrorsChanged?.Invoke(this, EventArgs.Empty);
+            return isValid;
+        }
+
+        if (hadRowErrors)
+        {
+            ErrorsChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        ValidationFailed?.Invoke(this, new ValidationFailedEventArgs(failure, isBackground));
+        return false;
     }
 
     /// <summary>
@@ -556,7 +624,13 @@ public sealed class ImportWizardController : IDisposable
     private FieldDefinitionCollection ResolveActiveDefinitions()
         => ActiveDefinitionsResolver?.Invoke() ?? _fieldDefinitions.Clone();
 
-    private void AdoptLoadedTable(DataTable table)
+    /// <summary>Adopta la tabla leída y notifica <see cref="LoadCompleted"/>.</summary>
+    /// <returns><see langword="true"/> si había errores de la carga anterior, ya retirados.</returns>
+    /// <remarks>
+    /// Los errores anteriores se retiran sin disparar <see cref="ErrorsChanged"/>: la notificación
+    /// llega después de la validación, para que un suscriptor que lanza no deje la carga a medias.
+    /// </remarks>
+    private bool AdoptLoadedTable(DataTable table)
     {
         _debounceTimer?.Stop();
         UpdateRowErrorFlags(table);
@@ -566,8 +640,10 @@ public sealed class ImportWizardController : IDisposable
         IsDataStale = false;
         _isValidated = false;
         ClearResultData();
-        ClearRowErrors();
+        var clearedErrors = _rowErrors.Count > 0;
+        _rowErrors = Array.Empty<WizardRowError>();
         LoadCompleted?.Invoke(this, EventArgs.Empty);
+        return clearedErrors;
     }
 
     private void RebuildRowErrors()
@@ -641,8 +717,15 @@ public sealed class ImportWizardController : IDisposable
     private static IEnumerable<DataRow> ActiveRows(DataTable table)
         => table.Rows.Cast<DataRow>().Where(row => row.RowState != DataRowState.Deleted);
 
+    /// <summary>
+    /// Retira de inmediato las marcas de error de la fila borrada, sin esperar a la revalidación
+    /// diferida (que puede no existir), y programa la revalidación de las filas restantes.
+    /// </summary>
     private void OnLoadedRowDeleted(object sender, DataRowChangeEventArgs e)
-        => ScheduleSilentRevalidation();
+    {
+        e.Row.ClearErrors();
+        ScheduleSilentRevalidation();
+    }
 
     private void StopObservingLoadedTable()
     {

@@ -129,6 +129,18 @@
 - **Causa:** `ExcelSourceReader` llama a `AcceptChanges()`, así que `Delete()` deja la fila en `Rows` con estado `Deleted`; con CSV (filas `Added`) la fila sale de `Rows`.
 - **Solución/Prevención:** al recorrer `table.Rows` de una tabla del llamador, salta las filas `Deleted`; prueba los dos casos (con y sin `AcceptChanges()`).
 
+### Una fila `Deleted` conserva sus marcas de error
+- **Fecha/Estado:** 2026-12-07 · resuelta (change `fix-wizard-revalidation-followups`)
+- **Síntoma:** `table.HasErrors` y `GetErrors()` siguen en `true` tras borrar la fila con errores (Excel).
+- **Causa:** `Delete()` sobre una fila aceptada la deja en `Rows` con sus marcas, y la lectura la salta.
+- **Solución/Prevención:** `DataRow.ClearErrors()` sí funciona en una fila `Deleted`; límpiala al borrarla o al saltarla.
+
+### Una `StatusStrip` sin `SizingGrip` recorta, no oculta
+- **Fecha/Estado:** 2026-12-07 · preventiva
+- **Síntoma:** un diseño dio por hecho que el aviso de la barra desaparecía al no caber.
+- **Causa:** supuesto sin medir. En `ImportWizardForm` el `ToolStripStatusLabel` queda con `Placement == Main` y recortado, con y sin `Spring`.
+- **Prevención:** mide `Placement` y `Bounds` en una prueba antes de proponer un cambio de diseño.
+
 ## Herramientas de agentes
 
 ### Enlaces de skills en Windows

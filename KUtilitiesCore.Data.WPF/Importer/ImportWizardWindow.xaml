@@ -17,6 +17,10 @@
             <importer:ExcelConfigControl/>
         </DataTemplate>
     </Window.Resources>
+    <Window.InputBindings>
+        <!-- Detalle del fallo en segundo plano sin ratón; el comando solo actúa si hay fallo. -->
+        <KeyBinding Key="D" Modifiers="Control" Command="{Binding ShowErrorDetailCommand}"/>
+    </Window.InputBindings>
     <Grid Margin="8">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>

@@ -147,7 +147,8 @@ namespace KUtilitiesCore.Data.DataImporter
         /// que la UI nunca observaba, además de duplicar la memoria con archivos grandes.
         /// <para>
         /// Las filas borradas de la tabla (<see cref="DataRowState.Deleted"/> o ya retiradas) se
-        /// omiten: no se mapean, no se validan, no reciben marcas y no llegan al resultado. El
+        /// omiten: no se mapean, no se validan, no llegan al resultado y se les retiran las marcas
+        /// de error que conservaban de una validación anterior. El
         /// índice de cada error sigue siendo la posición de su fila en la tabla provista,
         /// contando las borradas pendientes de aceptar.
         /// </para>
@@ -166,6 +167,9 @@ namespace KUtilitiesCore.Data.DataImporter
                 DataRow rawRow = _rawDataSource.Rows[rowIndex];
                 if (rawRow.RowState == DataRowState.Deleted)
                 {
+                    // Una fila borrada conserva sus marcas de la validación anterior: se retiran
+                    // para que la tabla provista no siga señalando errores que ya no existen.
+                    rawRow.ClearErrors();
                     continue;
                 }
 

@@ -181,6 +181,16 @@ namespace KUtilitiesCore.Data.WPFTests.WPF
                     _ => shouldThrow ? throw new InvalidOperationException("Rule failure.") : true)));
         }
 
+        [TestMethod]
+        public void ControlD_IsBoundToTheErrorDetailCommand() => RunWithWindow((window, _) =>
+        {
+            var binding = window.InputBindings.OfType<KeyBinding>()
+                .Single(b => b.Key == Key.D && b.Modifiers == ModifierKeys.Control);
+
+            Assert.AreSame(window.ViewModel.ShowErrorDetailCommand, binding.Command);
+            Assert.IsFalse(binding.Command.CanExecute(null), "Without a background failure the key does nothing.");
+        });
+
         private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
         {
             for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)

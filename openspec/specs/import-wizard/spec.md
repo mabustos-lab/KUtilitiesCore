@@ -216,8 +216,8 @@ La barra de estado DEBE (SHALL) mostrar un solo aviso, por este orden de priorid
 - **THEN** se notifica el error con su detalle, el aviso persistente es «Error crítico en la importación, favor de verificar.» y la acción de importar queda deshabilitada
 
 #### Scenario: Fallo inesperado en una revalidación de fondo
-- **WHEN** una revalidación que el usuario no pidió (diferida o la inmediata tras editar en un formulario derivado) lanza una excepción
-- **THEN** el aviso es «Error crítico en la importación. Haga clic para ver el detalle.»
+- **WHEN** una revalidación que el usuario no pidió (la diferida, la inmediata tras editar en un formulario derivado de WinForms o la revalidación silenciosa del ViewModel de WPF) lanza una excepción
+- **THEN** el aviso es «Error crítico en la importación. Haga clic o pulse Ctrl+D para ver el detalle.» y no se abre ningún diálogo
 
 ### Requirement: Indicador de espera durante la carga y validación
 El asistente DEBE (SHALL) mostrar un indicador de espera desde que inicia la carga hasta que termina la validación inicial, y retirarlo tanto en el éxito como en el fallo, antes de mostrar el diálogo del fallo.
@@ -269,7 +269,7 @@ Los asistentes WinForms y WPF DEBEN (SHALL) permitir borrar filas de la vista pr
 - **THEN** la barra de estado indica que no hay filas y la importación está deshabilitada
 
 ### Requirement: Aviso de un fallo en segundo plano
-Cuando la revalidación diferida falla, ambos asistentes DEBEN (MUST) dejar el aviso persistente de error inesperado en la barra de estado y deshabilitar la importación, sin mostrar diálogos por sí solos ni cerrarse. El aviso DEBE (MUST) poder pulsarse para abrir el diálogo de detalle del último fallo, y DEBE (MUST) dejar de poder pulsarse cuando otro estado lo sustituye.
+Cuando una revalidación de fondo falla, ambos asistentes DEBEN (MUST) dejar el aviso persistente de error inesperado en la barra de estado y deshabilitar la importación, sin abrir diálogos ni cerrarse. El detalle del último fallo DEBE (MUST) abrirse pulsando el aviso o con Ctrl+D, y dejar de ofrecerse cuando otro estado sustituye al aviso. En WinForms el aviso NO DEBE (MUST NOT) ocultarse por falta de ancho.
 
 #### Scenario: Editar una celda con una regla que lanza
 - **WHEN** el usuario edita una celda y la regla lanza durante la revalidación diferida
@@ -283,6 +283,26 @@ Cuando la revalidación diferida falla, ambos asistentes DEBEN (MUST) dejar el a
 - **WHEN** el usuario pulsa el aviso de un fallo en segundo plano
 - **THEN** se abre el diálogo de error crítico con el mensaje de la excepción del último fallo, y el aviso se mantiene
 
+#### Scenario: Abrir el detalle con el teclado
+- **WHEN** hay un fallo en segundo plano y el usuario pulsa Ctrl+D, aunque el foco esté en la vista previa o en el mapeo
+- **THEN** se abre el mismo diálogo que al pulsar el aviso, y el aviso se mantiene
+
+#### Scenario: Ctrl+D sin fallo en segundo plano
+- **WHEN** no hay un fallo en segundo plano (sin fallo, o el fallo fue de la validación inicial) y el usuario pulsa Ctrl+D
+- **THEN** no se abre ningún diálogo y la pulsación sigue su curso normal en el control con el foco
+
+#### Scenario: Ventana estrecha en WinForms
+- **WHEN** el asistente WinForms es tan estrecho que el aviso no cabe completo junto al contador de filas
+- **THEN** el aviso sigue visible y pulsable en la barra, y su texto completo aparece como tooltip
+
 #### Scenario: Recuperación tras el fallo
 - **WHEN** una revalidación posterior termina sin excepción, o el usuario vuelve a cargar o quita el archivo
-- **THEN** la barra de estado muestra el estado nuevo y ya no ofrece el detalle
+- **THEN** la barra de estado muestra el estado nuevo y ya no ofrece el detalle, ni al pulsar el aviso ni con Ctrl+D
+
+#### Scenario: Error en un manejador del asistente
+- **WHEN** durante una revalidación de fondo que termina sin fallo de regla lanza un manejador de evento o un método de extensión del asistente
+- **THEN** la excepción se propaga y el asistente no la presenta como error crítico de la importación
+
+#### Scenario: Regla que lanza en la revalidación inmediata de WinForms
+- **WHEN** una regla lanza durante la revalidación inmediata tras editar en un formulario derivado
+- **THEN** el punto de extensión de fin de proceso no se ejecuta

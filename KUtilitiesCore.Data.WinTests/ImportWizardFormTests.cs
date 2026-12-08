@@ -100,6 +100,12 @@ namespace KUtilitiesCore.Data.WinTests
             public Button GetCancelButton => this.btnCancel;
             public ToolStripStatusLabel GetWarningLabel => this.tsslWarning;
             public Task LoadDataAsyncFromReader() => base.LoadDataAsync();
+            /// <summary>Entrega un atajo al formulario como lo hace WinForms antes que el control con el foco.</summary>
+            public bool SimulateShortcut(Keys keys)
+            {
+                var message = new Message();
+                return ProcessCmdKey(ref message, keys);
+            }
             public override void LoadData()
             {
                 LoadedDataTable = GetSampleDataTable();
@@ -178,8 +184,11 @@ namespace KUtilitiesCore.Data.WinTests
             {
                 LastMessageShown = null;
             }
+            /// <summary>Veces que se ejecutó el punto de extensión de fin de proceso.</summary>
+            public int ProcessFinishedCount { get; private set; }
             protected override void OnProcessImportFinished()
             {
+                ProcessFinishedCount++;
                 if (ThrowOnProcessFinished)
                     throw new InvalidOperationException("Fallo crítico simulado en el proceso de importación.");
             }
@@ -193,7 +202,7 @@ namespace KUtilitiesCore.Data.WinTests
             }
         }
 
-        private const string BackgroundFailureNotice = "Error crítico en la importación. Haga clic para ver el detalle.";
+        private const string BackgroundFailureNotice = "Error crítico en la importación. Haga clic o pulse Ctrl+D para ver el detalle.";
 
         private FieldDefinitionCollection GetSampleDefinitions(bool addRule = false)
         {
@@ -1121,9 +1130,11 @@ namespace KUtilitiesCore.Data.WinTests
                 {
                     form.SimulateLoad(CreateTable(("Juan Perez", "30")));
                     shouldThrow = true;
+                    var finishedBefore = form.ProcessFinishedCount;
 
                     form.SimulateCellEditRevalidation();
 
+                    Assert.AreEqual(finishedBefore, form.ProcessFinishedCount, "A failed validation has not finished.");
                     Assert.AreEqual(BackgroundFailureNotice, form.GetWarningLabel.Text);
                     Assert.IsTrue(form.GetWarningLabel.IsLink);
                     Assert.IsNull(form.LastMessageShown, "A background failure must not open a dialog.");
@@ -1131,6 +1142,98 @@ namespace KUtilitiesCore.Data.WinTests
                     form.GetWarningLabel.PerformClick();
 
                     StringAssert.Contains(form.LastMessageShown, "Rule failure.");
+                },
+                definitions => definitions["Age"].WithRules(rules => rules.Must<int>(
+                    _ => shouldThrow ? throw new InvalidOperationException("Rule failure.") : true)));
+        }
+
+        [STATestMethod]
+        public void RevalidateAfterEdit_FailingExtensionPoint_PropagatesWithoutCriticalNotice() => WithShownForm(form =>
+        {
+            form.SimulateLoad(CreateTable(("Juan Perez", "30")));
+            form.ThrowOnProcessFinished = true;
+
+            Assert.ThrowsExactly<InvalidOperationException>(form.SimulateCellEditRevalidation);
+
+            Assert.IsFalse(form.GetWarningLabel.IsLink);
+            Assert.IsFalse(form.GetWarningLabel.Visible, "A consumer failure is not an import failure.");
+            Assert.IsNull(form.LastMessageShown);
+            Assert.IsNotNull(form.ResultData, "The completed validation must keep its result.");
+        });
+
+        [STATestMethod]
+        public void ShortcutWithABackgroundFailure_OpensTheLastDetail()
+        {
+            var failure = string.Empty;
+            WithShownForm(
+                form =>
+                {
+                    form.SimulateLoad(CreateTable(("Juan Perez", "30")));
+                    foreach (var message in new[] { "First failure.", "Second failure." })
+                    {
+                        failure = message;
+                        form.SimulateCellEditRevalidation();
+                    }
+
+                    var handled = form.SimulateShortcut(Keys.Control | Keys.D);
+
+                    Assert.IsTrue(handled);
+                    StringAssert.Contains(form.LastMessageShown, "Second failure.");
+                    Assert.AreEqual(BackgroundFailureNotice, form.GetWarningLabel.Text);
+                    Assert.AreEqual(BackgroundFailureNotice, form.GetWarningLabel.ToolTipText);
+                    Assert.IsTrue(form.GetWarningLabel.Owner!.ShowItemToolTips);
+                },
+                definitions => definitions["Age"].WithRules(rules => rules.Must<int>(
+                    _ => failure.Length > 0 ? throw new InvalidOperationException(failure) : true)));
+        }
+
+        [STATestMethod]
+        [DataRow("no failure", DisplayName = "Without failure")]
+        [DataRow("load validation", DisplayName = "Failure of the initial validation")]
+        [DataRow("recovered", DisplayName = "After recovering")]
+        public void ShortcutWithoutABackgroundFailure_KeepsItsNormalCourse(string state)
+        {
+            var shouldThrow = state == "load validation";
+            WithShownForm(
+                form =>
+                {
+                    form.SimulateLoad(CreateTable(("Juan Perez", "30")));
+                    if (state == "recovered")
+                    {
+                        shouldThrow = true;
+                        form.SimulateCellEditRevalidation();
+                        shouldThrow = false;
+                        form.SimulateCellEditRevalidation();
+                    }
+
+                    form.ClearLastMessage();
+                    var handled = form.SimulateShortcut(Keys.Control | Keys.D);
+
+                    Assert.IsFalse(handled);
+                    Assert.IsNull(form.LastMessageShown);
+                },
+                definitions => definitions["Age"].WithRules(rules => rules.Must<int>(
+                    _ => shouldThrow ? throw new InvalidOperationException("Rule failure.") : true)));
+        }
+
+        [STATestMethod]
+        public void NarrowForm_KeepsTheNoticeInTheStatusBar()
+        {
+            var shouldThrow = false;
+            WithShownForm(
+                form =>
+                {
+                    form.SimulateLoad(CreateTable(("Juan Perez", "30")));
+                    shouldThrow = true;
+                    form.SimulateCellEditRevalidation();
+
+                    form.MinimumSize = System.Drawing.Size.Empty;
+                    form.Width = 300;
+                    var strip = form.GetWarningLabel.Owner!;
+                    strip.PerformLayout();
+
+                    Assert.AreEqual(ToolStripItemPlacement.Main, form.GetWarningLabel.Placement);
+                    Assert.IsLessThan(strip.Width, form.GetWarningLabel.Bounds.Left, "Part of the notice must stay on screen.");
                 },
                 definitions => definitions["Age"].WithRules(rules => rules.Must<int>(
                     _ => shouldThrow ? throw new InvalidOperationException("Rule failure.") : true)));

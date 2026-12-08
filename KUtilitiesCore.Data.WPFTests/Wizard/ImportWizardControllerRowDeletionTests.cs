@@ -201,6 +201,55 @@ public class ImportWizardControllerRowDeletionTests
         Assert.AreEqual(1, notifications);
     }
 
+    [TestMethod]
+    public void RowDeleted_RowWithErrors_RetiresItsErrorsBeforeRevalidation()
+    {
+        var table = CreateTable(("Ana", "abc"), ("Luis", "30"));
+        table.AcceptChanges();
+        var timer = new FakeDebounceTimer();
+        using var controller = Load(table, timer);
+        Assert.IsTrue(table.HasErrors, "Precondición: la fila inválida lleva marcas.");
+
+        table.Rows[0].Delete();
+
+        Assert.IsFalse(table.HasErrors, "La fila borrada no debe conservar marcas antes de la revalidación diferida.");
+        timer.Fire();
+        Assert.AreEqual(0, controller.RowErrors.Count);
+        Assert.AreEqual(1, controller.ResultData!.Rows.Count);
+    }
+
+    [TestMethod]
+    public void RowDeleted_WithoutTimer_RetiresItsErrors()
+    {
+        var table = CreateTable(("Ana", "abc"), ("Luis", "30"));
+        table.AcceptChanges();
+        using var controller = new ImportWizardController(CreateDefinitions());
+        controller.Load(new FakeDataSourceReader(table));
+        Assert.IsTrue(table.HasErrors, "Precondición: la fila inválida lleva marcas.");
+
+        table.Rows[0].Delete();
+
+        Assert.IsFalse(table.HasErrors, "Sin temporizador la fila borrada también debe perder sus marcas.");
+    }
+
+    [TestMethod]
+    public void RowDeleted_LastRowWithErrors_RetiresItsErrors()
+    {
+        var table = CreateTable(("Ana", "abc"));
+        table.AcceptChanges();
+        var timer = new FakeDebounceTimer();
+        using var controller = Load(table, timer);
+        Assert.IsTrue(table.HasErrors, "Precondición: la única fila lleva marcas.");
+
+        table.Rows[0].Delete();
+
+        Assert.IsFalse(table.HasErrors, "Al borrar la última fila con marcas no deben quedar marcas en la tabla.");
+        timer.Fire();
+        Assert.AreEqual(0, controller.ActiveRowCount);
+        Assert.AreEqual(0, controller.RowErrors.Count);
+        Assert.IsNull(controller.ResultData);
+    }
+
     /// <summary>Aislado para que la pila del llamador no conserve el orquestador.</summary>
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static WeakReference LoadAndDispose(DataTable table)
