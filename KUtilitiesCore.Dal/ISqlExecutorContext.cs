@@ -108,7 +108,9 @@ namespace KUtilitiesCore.Dal
         /// <returns>Número de filas afectadas.</returns>
         /// <exception cref="OperationCanceledException">
         /// El token se canceló antes de ejecutar o durante la ejecución del comando. Al cancelar durante la
-        /// ejecución, la excepción lleva el token recibido y la excepción del proveedor como interna.
+        /// ejecución, la excepción lleva el token recibido y la excepción del proveedor como interna, si la hay.
+        /// Si el proveedor lanza él mismo <see cref="OperationCanceledException"/>, se propaga esa misma
+        /// instancia, sin envolverla.
         /// </exception>
         /// <remarks>
         /// Un error del servidor (número distinto de 0 y severidad 11 o mayor) no se oculta como
@@ -151,7 +153,9 @@ namespace KUtilitiesCore.Dal
         /// </returns>
         /// <exception cref="OperationCanceledException">
         /// El token se canceló antes de ejecutar o durante la ejecución del comando. Al cancelar durante la
-        /// ejecución, la excepción lleva el token recibido y la excepción del proveedor como interna.
+        /// ejecución, la excepción lleva el token recibido y la excepción del proveedor como interna, si la hay.
+        /// Si el proveedor lanza él mismo <see cref="OperationCanceledException"/>, se propaga esa misma
+        /// instancia, sin envolverla.
         /// </exception>
         /// <remarks>
         /// Un error del servidor (número distinto de 0 y severidad 11 o mayor) no se oculta como

@@ -156,6 +156,108 @@ namespace KUtilitiesCore.Dal.Tests
             public string Email { get; set; } = "initial";
         }
 
+        internal class UserWithPrivateSetDto
+        {
+            public int Id { get; set; }
+            public string Name { get; private set; } = "initial";
+        }
+
+        internal class UserWithInitDto
+        {
+            public int Id { get; set; }
+            public string Name { get; init; } = "initial";
+        }
+
+        internal class CodeBaseDto
+        {
+            public string Code { get; private set; } = "initial";
+        }
+
+        internal class UserWithInheritedPrivateSetDto : CodeBaseDto
+        {
+            public int Id { get; set; }
+        }
+
+        #endregion
+
+        #region Propiedades mapeables y prefijos
+
+        [TestMethod]
+        public void WithResult_PrivateSetProperty_IsMapped()
+        {
+            var users = Map<UserWithPrivateSetDto>(["Id", "Name"], [typeof(int), typeof(string)], [[1, "Alice"]]);
+
+            Assert.AreEqual("Alice", users[0].Name);
+        }
+
+        [TestMethod]
+        public void WithResult_InitProperty_IsMapped()
+        {
+            var users = Map<UserWithInitDto>(["Id", "Name"], [typeof(int), typeof(string)], [[1, "Alice"]]);
+
+            Assert.AreEqual("Alice", users[0].Name);
+        }
+
+        [TestMethod]
+        public void WithResult_StrictMapping_PrivateSetPropertyWithoutColumn_Throws()
+        {
+            var ex = Assert.ThrowsExactly<DataException>(
+                () => Map<UserWithPrivateSetDto>(["Id"], [typeof(int)], [[1]], strict: true));
+
+            Assert.AreEqual(
+                "Mapeo estricto fallido: las propiedades Name de UserWithPrivateSetDto no tienen columna en el resultado.",
+                ex.InnerException!.Message);
+        }
+
+        [TestMethod]
+        public void WithResult_InheritedPrivateSetProperty_IsNotAssigned()
+        {
+            var users = Map<UserWithInheritedPrivateSetDto>(
+                ["Id", "Code"], [typeof(int), typeof(string)], [[1, "A1"]]);
+
+            Assert.AreEqual("initial", users[0].Code);
+        }
+
+        [TestMethod]
+        public void WithResult_StrictMapping_InheritedPrivateSetPropertyWithoutColumn_IsNotRequired()
+        {
+            var users = Map<UserWithInheritedPrivateSetDto>(["Id"], [typeof(int)], [[1]], strict: true);
+
+            Assert.AreEqual(1, users[0].Id);
+        }
+
+        [TestMethod]
+        public void WithResult_EmptyPrefixBeforeAnother_IsIgnored()
+        {
+            var users = Map<PrefixedUserDto>(
+                ["Id", "Name"], [typeof(int), typeof(string)], [[5, "Erin"]], strict: true, prefixes: ["", "Usr"]);
+
+            Assert.AreEqual("Erin", users[0].UsrName);
+        }
+
+        [TestMethod]
+        public void WithResult_NullPrefix_IsIgnored()
+        {
+            var users = Map<PrefixedUserDto>(
+                ["Id", "Name"], [typeof(int), typeof(string)], [[5, "Erin"]], strict: true, prefixes: [null!, "Usr"]);
+
+            Assert.AreEqual("Erin", users[0].UsrName);
+        }
+
+        [TestMethod]
+        public void WithResult_NullPrefixList_MapsDirectNames()
+        {
+            var converter = Helpers.DataReaderConverter.Create()
+                .WithResult<UserDto>()
+                .SetColumnPrefixesToRemove(null!)
+                .SetStrictMapping(true);
+            bool moreResultSets = false;
+
+            var result = converter.BuildReaderResultSet(CreateMockReaderWithTwoRows().Object, ref moreResultSets);
+
+            Assert.AreEqual("Bob", result.GetResult<UserDto>().ToList()[1].Name);
+        }
+
         #endregion
 
         #region WithResult clásico — Conversión y resolución de columnas
@@ -608,6 +710,51 @@ namespace KUtilitiesCore.Dal.Tests
             Assert.IsNotNull(dt);
             Assert.AreEqual(1, dt.Rows.Count);
             Assert.AreEqual("ExtraData", dt.Rows[0][0]);
+        }
+
+        #endregion
+
+        #region Convertidor por omisión
+
+        [TestMethod]
+        public void ExecuteReaderCore_NullTranslate_ReturnsOneDataTablePerResultSet()
+        {
+            using var users = CreateTable("Name", "Alice", "Bob");
+            using var codes = CreateTable("Code", "A1");
+            using var dao = new DaoContext(_builder, metrics: new Telemetry.LoggerMetrics());
+
+            var result = dao.ExecuteReaderCore(
+                "sp_GetData", null, dbDataReader: new DataTableReader([users, codes]));
+
+            Assert.AreEqual(2, result.ResultSetCount);
+            Assert.AreEqual("Name", result.GetDataTable(0).Columns[0].ColumnName);
+            Assert.AreEqual("Bob", result.GetDataTable(0).Rows[1][0]);
+            Assert.AreEqual("Code", result.GetDataTable(1).Columns[0].ColumnName);
+            Assert.AreEqual("A1", result.GetDataTable(1).Rows[0][0]);
+        }
+
+        [TestMethod]
+        public async Task ExecuteReaderAsyncCore_NullTranslate_ReturnsDataTable()
+        {
+            using var users = CreateTable("Name", "Alice");
+            using var dao = new DaoContext(_builder, metrics: new Telemetry.LoggerMetrics());
+
+            var result = await dao.ExecuteReaderAsyncCore(
+                "sp_GetData", null, dbDataReader: new DataTableReader(users));
+
+            Assert.AreEqual(1, result.ResultSetCount);
+            Assert.AreEqual("Alice", result.GetDataTable(0).Rows[0][0]);
+        }
+
+        private static DataTable CreateTable(string column, params string[] values)
+        {
+            var table = new DataTable();
+            table.Columns.Add(column, typeof(string));
+            foreach (var value in values)
+            {
+                table.Rows.Add(value);
+            }
+            return table;
         }
 
         #endregion

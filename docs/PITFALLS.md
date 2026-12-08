@@ -202,3 +202,15 @@
 - **Síntoma:** el `ComboBox` muestra la nueva selección, pero el ViewModel conserva la anterior hasta salir de la fila.
 - **Causa:** la fila tiene un `BindingGroup`, que retiene los cambios de los enlaces con `UpdateSourceTrigger` por omisión.
 - **Solución/Prevención:** declarar `UpdateSourceTrigger=PropertyChanged` y probar seleccionando en el control de la ventana mostrada; asignar la propiedad del ViewModel no detecta el fallo.
+
+### Un `private set` declarado en la clase base no se mapea en `Dal`
+- **Fecha/Estado:** 2026-12-08 · comportamiento documentado (change `fix-dal-mapping-followups`)
+- **Síntoma:** una propiedad heredada queda con su valor inicial y el mapeo estricto no la exige.
+- **Causa:** al reflejar desde el tipo derivado, el descriptor `set` privado de la base no es visible (`CanWrite` es `false`).
+- **Prevención:** en modelos con herencia usa `protected set`, `init` o `set` público.
+
+### La cancelación no siempre trae el mensaje de `DaoContext`
+- **Fecha/Estado:** 2026-12-08 · comportamiento documentado (change `fix-dal-mapping-followups`)
+- **Síntoma:** al cancelar, la `OperationCanceledException` no lleva el mensaje propio ni `InnerException`.
+- **Causa:** un proveedor puede lanzar él mismo `OperationCanceledException`; se propaga tal cual.
+- **Prevención:** detecta la cancelación por el tipo de la excepción y por tu token, nunca por el texto ni por `InnerException`.

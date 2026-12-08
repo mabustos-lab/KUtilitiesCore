@@ -29,7 +29,8 @@ namespace KUtilitiesCore.Dal.Helpers
         /// <summary>
         /// Prefijos que se quitan del nombre de la propiedad para buscar su columna cuando no hay
         /// coincidencia directa: con el prefijo <c>Usr</c>, la propiedad <c>UsrName</c> se llena
-        /// con la columna <c>Name</c>. El nombre de la columna no se modifica.
+        /// con la columna <c>Name</c>. El nombre de la columna no se modifica. Se quita el primero que
+        /// coincida; los prefijos <see langword="null"/> o vacíos se ignoran.
         /// </summary>
         public string[] ColumnPrefixesToRemove { get; set; } = Array.Empty<string>();
     }

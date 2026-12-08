@@ -481,3 +481,7 @@
 
 - El desarrollador aprobó las recomendaciones: `Q-13` (relajar la spec de cancelación), `Q-14` (ADR solo para proyectos, dependencias o límites nuevos; aplicado en `AGENTS.md` §4), `private set`/`init` se mapean, prefijo vacío o `null` ignorado, `P-15` como `IDataReaderConverter?` y cambios del asistente en la `3.0.0`.
 - Aprobado con ello precisar en `ARCHITECTURE.md` §4.1 qué propiedades se mapean (incluidas las de `private set` o `init`).
+- Implementado `fix-dal-mapping-followups` en `fix/fix-dal-mapping-followups` (propuesta redactada en otra sesión). El desarrollador la aprobó con sus tres lecturas, incluida la edición de `ARCHITECTURE.md` §4.7 además de §4.1.
+- Pruebas: 800 en la solución, 733 correctas, 67 omitidas; 0 warnings en `Debug` y `Release`. Rojo comprobado antes de cada corrección y dos mutantes sobre la selección de propiedades. Reporte en `reports/` del change.
+- No ejecutado: pruebas contra SQL Server real; revisión adversarial. Sin commit del código.
+- Documentación: wiki de `Dal`, `ARCHITECTURE.md` §4.1 y §4.7, `PITFALLS.md` y `PLAN.md`.

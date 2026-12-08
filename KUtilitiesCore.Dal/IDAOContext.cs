@@ -45,13 +45,14 @@ namespace KUtilitiesCore.Dal
         /// La consulta SQL que debe retornar resultados del tipo del objeto a mapear.
         /// </param>
         /// <param name="translate">
-        /// Convierte datos de un <see cref="IDataReader"/> en conjuntos de resultados fuertemente tipados.
+        /// Convertidor de los conjuntos de resultados. Si es <see langword="null"/>, se usa
+        /// <see cref="DataReaderConverter.GetDefault"/> y cada conjunto se devuelve como <see cref="DataTable"/>.
         /// </param>
         /// <param name="parameters">La colección de parámetros para la consulta SQL.</param>
         /// <param name="commandType">El tipo de comando (Texto, Stored Procedure, etc.).</param>
         /// <param name="transaction">La transacción asociada, si existe.</param>
         /// <returns>Una colección de conjuntos de resultados recuperados de un lector de datos.</returns>
-        IReaderResultSet ExecuteReader(string sql, IDataReaderConverter translate,
+        IReaderResultSet ExecuteReader(string sql, IDataReaderConverter? translate,
             IDaoParameterCollection? parameters = null,
             CommandType commandType = CommandType.Text, ITransaction? transaction = null);
 
@@ -63,7 +64,8 @@ namespace KUtilitiesCore.Dal
         /// La consulta SQL que debe retornar resultados del tipo del objeto a mapear.
         /// </param>
         /// <param name="translate">
-        /// Convierte datos de un <see cref="IDataReader"/> en conjuntos de resultados fuertemente tipados.
+        /// Convertidor de los conjuntos de resultados. Si es <see langword="null"/>, se usa
+        /// <see cref="DataReaderConverter.GetDefault"/> y cada conjunto se devuelve como <see cref="DataTable"/>.
         /// </param>
         /// <param name="parameters">La colección de parámetros para la consulta SQL.</param>
         /// <param name="commandType">El tipo de comando (Texto, Stored Procedure, etc.).</param>
@@ -72,7 +74,9 @@ namespace KUtilitiesCore.Dal
         /// <returns>Una colección de conjuntos de resultados recuperados de un lector de datos.</returns>
         /// <exception cref="OperationCanceledException">
         /// El token se canceló antes de ejecutar o durante la ejecución del comando. Al cancelar durante la
-        /// ejecución, la excepción lleva el token recibido y la excepción del proveedor como interna.
+        /// ejecución, la excepción lleva el token recibido y la excepción del proveedor como interna, si la hay.
+        /// Si el proveedor lanza él mismo <see cref="OperationCanceledException"/>, se propaga esa misma
+        /// instancia, sin envolverla.
         /// </exception>
         /// <remarks>
         /// Un error del servidor (número distinto de 0 y severidad 11 o mayor) no se oculta como
@@ -81,7 +85,7 @@ namespace KUtilitiesCore.Dal
         /// cancelación. La transacción recibida no se confirma, revierte ni libera: la decide el llamador.
         /// La lectura de las filas, posterior a la ejecución, no observa el token.
         /// </remarks>
-        Task<IReaderResultSet> ExecuteReaderAsync(string sql, IDataReaderConverter translate,
+        Task<IReaderResultSet> ExecuteReaderAsync(string sql, IDataReaderConverter? translate,
             IDaoParameterCollection? parameters = null,
             CommandType commandType = CommandType.Text, ITransaction? transaction = null,
             CancellationToken cancellationToken = default);
@@ -113,7 +117,9 @@ namespace KUtilitiesCore.Dal
         /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
         /// <exception cref="OperationCanceledException">
         /// El token se canceló antes de ejecutar o durante la ejecución del comando. Al cancelar durante la
-        /// ejecución, la excepción lleva el token recibido y la excepción del proveedor como interna.
+        /// ejecución, la excepción lleva el token recibido y la excepción del proveedor como interna, si la hay.
+        /// Si el proveedor lanza él mismo <see cref="OperationCanceledException"/>, se propaga esa misma
+        /// instancia, sin envolverla.
         /// </exception>
         /// <remarks>
         /// Un error del servidor (número distinto de 0 y severidad 11 o mayor) no se oculta como

@@ -10,12 +10,16 @@ namespace KUtilitiesCore.Dal.Helpers
     internal static class ColumnNameResolver
     {
         /// <summary>
-        /// Devuelve las propiedades que el mapeo puede asignar: públicas, de instancia, escribibles,
-        /// sin parámetros de índice y sin <see cref="IgnoreMappingAttribute"/>. Las estáticas se excluyen
-        /// porque asignarlas
-        /// en cada fila escribiría estado global y, con mapeo estricto, se exigiría una columna
-        /// que no pertenece a ningún registro.
+        /// Devuelve las propiedades que el mapeo puede asignar: públicas, de instancia, sin parámetros
+        /// de índice, sin <see cref="IgnoreMappingAttribute"/> y con descriptor <c>set</c> visible desde
+        /// <paramref name="type"/>, sea público, <c>private</c> o <c>init</c>. Las estáticas se excluyen
+        /// porque asignarlas en cada fila escribiría estado global y, con mapeo estricto, se exigiría
+        /// una columna que no pertenece a ningún registro.
         /// </summary>
+        /// <remarks>
+        /// Una propiedad heredada cuyo <c>set</c> privado está declarado en la clase base no es
+        /// escribible desde el tipo derivado: no se asigna ni se exige.
+        /// </remarks>
         /// <param name="type">Tipo del modelo.</param>
         /// <returns>Propiedades candidatas en orden de declaración.</returns>
         public static IEnumerable<PropertyInfo> GetMappableProperties(Type type)
@@ -86,7 +90,8 @@ namespace KUtilitiesCore.Dal.Helpers
             if (prefixes == null) return input;
             foreach (var prefix in prefixes)
             {
-                if (input.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                // Un prefijo vacío coincidiría con todo y anularía a los siguientes.
+                if (!string.IsNullOrEmpty(prefix) && input.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
                 {
                     return input.Substring(prefix.Length);
                 }
