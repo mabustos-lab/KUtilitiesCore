@@ -88,6 +88,7 @@ Contratos fijados por changes archivados de OpenSpec (la spec viva está en `ope
 - `IMappingStrategy.Map(DataTable)` es interno de `Dal`. Estrategias: `ObjectMappingStrategy<TResult>` (reflexión, requiere `class, new()`), `DelegateMappingStrategy<TResult>` (delegado, sin restricciones) y `DataTableMappingStrategy` (`DataTable` crudo).
 - `IReaderResultSet.GetResult<TResult>()` exige `where TResult : class, new()`; `GetResultUnsafe<TResult>()` no tiene restricciones (para structs o records sin constructor sin parámetros).
 - `DataReaderConverter` es un builder fluido: `.Create().WithResult<T>().WithResult<T>(mapper).WithDefaultDataTable()`.
+- El mapeo por reflexión de `WithResult<T>()` y `Translate<T>()` resuelve columnas con las mismas reglas (helper interno `ColumnNameResolver`): sin distinguir mayúsculas, después sin los prefijos de `ColumnPrefixesToRemove` y, por último, sin `_` ni espacios. Con `StrictMapping`, una propiedad escribible sin columna falla salvo `OptionalMappingAttribute`; `IgnoreMappingAttribute` la excluye del mapeo y de la validación (change `fix-dal-strict-mapping`; spec `dal-result-mapping`).
 - Las carpetas `SPHelper/` y `Paging/` de `Dal`/`DataAccess` están excluidas de la compilación (`<Compile Remove>`).
 
 ### 4.2 Dal: hooks `OnConnectionOpened` (change `dal-onconnectionopened-reentrancy`)

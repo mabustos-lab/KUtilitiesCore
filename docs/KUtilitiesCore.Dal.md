@@ -241,8 +241,10 @@ Cancelación en las variantes async (`ExecuteNonQueryAsync`, `ScalarAsync`, `Exe
 | `IReaderResultSet` | `ParamsUsed`, `HasResultsets`, `ResultSetCount`, `GetResult<TResult>(int index = 0)`, `GetResultUnsafe<TResult>(int index = 0)`, `GetDataTable(int index = 0)`, `GetAllDataTables()` |
 | `DataReaderExtensions` | `Translate<T>(this IDataReader)`, `Translate<T>(this IDataReader, TranslateOptions)` (`T : new()`) |
 | `TranslateOptions` | `StrictMapping=false`, `RequiredProperties`, `IgnoreMissingColumns=false`, `ColumnPrefixesToRemove` |
-| `IgnoreMappingAttribute`, `OptionalMappingAttribute` | Atributos de propiedad para el mapeo |
+| `IgnoreMappingAttribute`, `OptionalMappingAttribute` | Atributos de propiedad para el mapeo: la ignorada no se exige ni se asigna; la opcional puede faltar con mapeo estricto |
 | `TestConnectionResult` | `Sucess`, `Ex` (`DataAccessException?`), `PublishedServerName`, `ServerVersion`, `SucessTest` (estático), `FailTest(DataAccessException)` |
+
+**Resolución de columnas** (`WithResult<T>()` y `Translate<T>()`, mismo helper interno `ColumnNameResolver`): por nombre sin distinguir mayúsculas; si no hay, por el nombre de la propiedad sin los prefijos de `SetColumnPrefixesToRemove`; y, por último, sin guiones bajos ni espacios (`user_name` llena `UserName`). Las propiedades estáticas y los indexadores no se mapean ni se exigen. Las enumeraciones, anulables o no, se llenan a partir de su valor numérico. Con `SetStrictMapping(true)`, una propiedad pública de instancia escribible sin columna, sin `OptionalMappingAttribute` ni `IgnoreMappingAttribute`, provoca un error: en `WithResult<T>()`, `BuildReaderResultSet` lanza `DataException` (interna: `InvalidOperationException` con la lista de propiedades); `Translate<T>()` lanza `InvalidOperationException` al enumerar y nombra solo la primera.
 
 `ReaderResultSet` es `internal`; se obtiene solo a través de `IReaderResultSet`. Los nombres `Sucess`/`SucessTest` conservan la errata del código.
 
@@ -310,6 +312,8 @@ Acoplamientos notables: `DaoContext` usa `ILogger<DaoContext>` e `IMetrics` (Log
 - No referenciar `Paging` ni `SPHelper` de este proyecto: están fuera de la compilación.
 - No asumir que `SaveChanges()` confirma sin una transacción registrada con `BeginTransaction`.
 - No usar `GetResultUnsafe<TResult>` si el resultado no se mapeó con el delegado de `WithResult`: lanza `InvalidCastException` (`Helpers/ReaderResultSet.cs`).
+- No activar `SetStrictMapping(true)` con modelos que tienen propiedades sin columna en la consulta: lanza `DataException`; márcalas con `OptionalMappingAttribute` o `IgnoreMappingAttribute` (`Helpers/ReaderResultSet.cs`).
+- No contar con que `GetResult<T>()` sobre un resultado de `WithDefaultDataTable()` aplique el mapeo estricto ni los prefijos: usa las opciones por omisión.
 - No esperar que `BulkOperationsService` finalice una transacción externa: confirmarla o revertirla es del llamador, también si la carga falla (`BulkInsert/BulkOperationsService.cs`).
 - No cambiar `DbParameter.Value` después de `Add` por un texto más largo: el tamaño de la cadena se fija al agregar y un texto de más de 4000 caracteres se truncaría (`DaoParameterCollection.cs`).
 - No confiar en que el servidor rechace un texto largo: al guardarlo en una columna más corta da error (`DataAccessException`), pero un parámetro de procedimiento más corto lo trunca sin avisar.

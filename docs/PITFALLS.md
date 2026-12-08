@@ -94,6 +94,12 @@
 - **Causa:** el servidor revierte la transacción al recibir la atención y `TransactionBase.Rollback` captura la excepción y llama a `Debug.Fail`.
 - **Prevención:** backlog `P-23` en `docs/PLAN.md`.
 
+### `SetStrictMapping(true)` no detectaba columnas faltantes en `WithResult<T>()`
+- **Fecha/Estado:** 2026-12-06 · resuelta (`fix-dal-strict-mapping`)
+- **Síntoma:** con mapeo estricto, un modelo con propiedades sin columna se mapeaba sin error; con PostgreSQL (columnas en minúsculas) las propiedades quedaban vacías sin avisar.
+- **Causa:** `ReaderResultSet.GetProperties` buscaba las faltantes dentro de las propiedades ya filtradas por columna, y comparaba nombres distinguiendo mayúsculas, a diferencia de `Translator<T>`.
+- **Prevención:** las dos rutas de mapeo comparten `ColumnNameResolver`; al tocar una, prueba también la otra. Prueba el mapeo estricto con un modelo al que le falte una columna, no solo con uno completo.
+
 ### `Debug.WriteLine` no existe en el paquete publicado
 - **Fecha/Estado:** 2026-12-05 · activa (backlog `P-26`)
 - **Síntoma:** en producción, `SqlLogger` pierde entradas sin dejar ningún rastro, aunque «escribe el fallo en `Debug`».
