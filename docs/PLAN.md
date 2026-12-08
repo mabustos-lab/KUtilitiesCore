@@ -42,9 +42,12 @@
   - [x] Commits y archivo (2026-12-05); specs `import-wizard`, `import-wizard-core` y `single-source-import` sincronizadas.
   - [x] Push, PR 139 y fusión en `Dev-NET10` (2026-12-05).
   - Seguimientos sin abordar de esa revisión:
-    - [ ] H6: en WinForms el detalle del fallo solo se abre con el ratón y no se alcanza si el aviso no cabe en la barra.
-    - [ ] H7: una excepción de un suscriptor de `ErrorsChanged` o `ValidationFailed` se presenta como fallo de una regla o queda sin capturar.
-    - [ ] H8: una fila borrada conserva sus marcas; `table.HasErrors` del llamador puede seguir en `true`.
+    - [x] H6, H7 y H8: implementados en `fix-wizard-revalidation-followups` (2026-12-07).
+- [ ] `fix-wizard-revalidation-followups` (rama `fix/fix-wizard-revalidation-followups`): implementado y verificado el 2026-12-07 (0 warnings en `Debug` y `Release`; solución 733 pruebas, 666 correctas, 67 omitidas).
+  - [ ] Checklist manual de UI (`reports/checklist-manual-ui.md`).
+  - [x] Texto de `ARCHITECTURE.md` §4.4 aprobado y aplicado (2026-12-07).
+  - [ ] Revisión adversarial, archivo y PR contra `Dev-NET10`.
+  - [ ] Notas de la versión mayor: excepciones de suscriptores que ahora se propagan; `ImportWizardViewModel.Revalidate()` sin diálogo; Ctrl+D y texto nuevo del aviso; filas borradas sin marcas.
 - [ ] Comprobar el ancho del número de fila en WinForms a 125-150 % de escala.
 - [ ] Publicar los cambios de comportamiento de `import-wizard-validate-on-load` solo en una versión mayor (confirmar con el desarrollador).
 - [x] `P-16`, primera parte (`fix-bulk-local-transaction`): la carga masiva sin transacción externa confirma o revierte su transacción `ReadCommitted`.
