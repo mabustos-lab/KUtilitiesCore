@@ -68,9 +68,30 @@ namespace KUtilitiesCore.Dal.Tests
             public string Name { get; set; } = string.Empty;
         }
 
+        internal class UserWithIndexerDto
+        {
+            public int Id { get; set; }
+
+            public string this[int index]
+            {
+                get => string.Empty;
+                set { }
+            }
+        }
+
         #endregion
 
         #region Mapeo estricto
+
+        [TestMethod]
+        public void Translate_StrictMapping_Indexer_IsNotRequired()
+        {
+            using var reader = CreateReader(["Id"], [typeof(int)], [[4]]);
+
+            var users = reader.Translate<UserWithIndexerDto>(new TranslateOptions { StrictMapping = true }).ToList();
+
+            Assert.AreEqual(4, users[0].Id);
+        }
 
         [TestMethod]
         public void Translate_StrictMapping_PropertyWithoutColumn_Throws()

@@ -90,23 +90,11 @@ namespace KUtilitiesCore.Dal.Helpers
                 var value = record.GetValue(mapping.ColumnIndex);
                 if (value != DBNull.Value && value != null)
                 {
-                    var convertedValue = ConvertValue(value, mapping.Property.PropertyType);
+                    var convertedValue = MappedValueConverter.Convert(value, mapping.Property.PropertyType);
                     mapping.Property.SetValue(item, convertedValue);
                 }
             }
             return item;
-        }
-        
-        private object ConvertValue(object value, Type targetType)
-        {
-            var underlyingType = Nullable.GetUnderlyingType(targetType) ?? targetType;
-
-            if (underlyingType.IsEnum)
-            {
-                return Enum.ToObject(underlyingType, value);
-            }
-
-            return Convert.ChangeType(value, underlyingType);
         }
     }
 

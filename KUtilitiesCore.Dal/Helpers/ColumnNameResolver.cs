@@ -10,8 +10,9 @@ namespace KUtilitiesCore.Dal.Helpers
     internal static class ColumnNameResolver
     {
         /// <summary>
-        /// Devuelve las propiedades que el mapeo puede asignar: públicas, de instancia, escribibles
-        /// y sin <see cref="IgnoreMappingAttribute"/>. Las estáticas se excluyen porque asignarlas
+        /// Devuelve las propiedades que el mapeo puede asignar: públicas, de instancia, escribibles,
+        /// sin parámetros de índice y sin <see cref="IgnoreMappingAttribute"/>. Las estáticas se excluyen
+        /// porque asignarlas
         /// en cada fila escribiría estado global y, con mapeo estricto, se exigiría una columna
         /// que no pertenece a ningún registro.
         /// </summary>
@@ -20,7 +21,9 @@ namespace KUtilitiesCore.Dal.Helpers
         public static IEnumerable<PropertyInfo> GetMappableProperties(Type type)
         {
             return type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
-                .Where(p => p.CanWrite && p.GetCustomAttribute<IgnoreMappingAttribute>() == null);
+                .Where(p => p.CanWrite
+                    && p.GetIndexParameters().Length == 0
+                    && p.GetCustomAttribute<IgnoreMappingAttribute>() == null);
         }
 
         /// <summary>

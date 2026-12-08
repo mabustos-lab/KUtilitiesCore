@@ -114,6 +114,134 @@ namespace KUtilitiesCore.Dal.Tests
             public string Name { get; set; } = string.Empty;
         }
 
+        internal enum UserStatus
+        {
+            Inactive = 0,
+            Active = 1
+        }
+
+        internal class UserWithEnumDto
+        {
+            public UserStatus Status { get; set; }
+            public UserStatus? PreviousStatus { get; set; }
+        }
+
+        internal class UserWithIndexerDto
+        {
+            public int Id { get; set; }
+
+            public string this[int index]
+            {
+                get => string.Empty;
+                set { }
+            }
+        }
+
+        internal class UserWithReadOnlyPropertyDto
+        {
+            public int Id { get; set; }
+            public string Display => $"#{Id}";
+        }
+
+        internal class UserWithTwoMissingColumnsDto
+        {
+            public int Id { get; set; }
+            public string Email { get; set; } = string.Empty;
+            public string Phone { get; set; } = string.Empty;
+        }
+
+        internal class UserWithInitialEmailDto
+        {
+            public int Id { get; set; }
+            public string Email { get; set; } = "initial";
+        }
+
+        #endregion
+
+        #region WithResult clásico — Conversión y resolución de columnas
+
+        [TestMethod]
+        public void WithResult_EnumPropertiesWithIntColumns_MapsValues()
+        {
+            var users = Map<UserWithEnumDto>(
+                ["status", "previousstatus"], [typeof(int), typeof(int)], [[1, 0]]);
+
+            Assert.AreEqual(UserStatus.Active, users[0].Status);
+            Assert.AreEqual(UserStatus.Inactive, users[0].PreviousStatus);
+        }
+
+        [TestMethod]
+        public void WithResult_StrictMapping_Indexer_IsNotRequired()
+        {
+            var users = Map<UserWithIndexerDto>(["Id"], [typeof(int)], [[4]], strict: true);
+
+            Assert.AreEqual(4, users[0].Id);
+        }
+
+        [TestMethod]
+        public void WithResult_StrictMapping_ReadOnlyProperty_IsNotRequired()
+        {
+            var users = Map<UserWithReadOnlyPropertyDto>(["Id"], [typeof(int)], [[4]], strict: true);
+
+            Assert.AreEqual("#4", users[0].Display);
+        }
+
+        [TestMethod]
+        public void WithResult_ColumnsInAnotherOrder_MapsByName()
+        {
+            var users = Map<UserDto>(["Name", "Id"], [typeof(string), typeof(int)], [["Alice", 7]]);
+
+            Assert.AreEqual(7, users[0].Id);
+            Assert.AreEqual("Alice", users[0].Name);
+        }
+
+        [TestMethod]
+        public void WithResult_StrictMapping_SeveralPropertiesWithoutColumn_ReportsAllOfThem()
+        {
+            var ex = Assert.ThrowsExactly<DataException>(
+                () => Map<UserWithTwoMissingColumnsDto>(["Id"], [typeof(int)], [[1]], strict: true));
+
+            Assert.AreEqual(
+                "Mapeo estricto fallido: las propiedades Email, Phone de UserWithTwoMissingColumnsDto no tienen columna en el resultado.",
+                ex.InnerException!.Message);
+        }
+
+        [TestMethod]
+        public void WithResult_DbNullValue_KeepsInitialValue()
+        {
+            var users = Map<UserWithInitialEmailDto>(
+                ["Id", "Email"], [typeof(int), typeof(string)], [[1, DBNull.Value]]);
+
+            Assert.AreEqual("initial", users[0].Email);
+        }
+
+        [TestMethod]
+        public void WithResult_PrefixInAnotherCase_IsRemoved()
+        {
+            var users = Map<PrefixedUserDto>(
+                ["Id", "Name"], [typeof(int), typeof(string)], [[5, "Erin"]], strict: true, prefixes: ["usr"]);
+
+            Assert.AreEqual("Erin", users[0].UsrName);
+        }
+
+        [TestMethod]
+        public void WithResult_ColumnWithSpaces_MapsNormalizedName()
+        {
+            var users = Map<UserNameDto>(
+                ["Id", "User Name"], [typeof(int), typeof(string)], [[3, "Dave"]], strict: true);
+
+            Assert.AreEqual("Dave", users[0].UserName);
+        }
+
+        [TestMethod]
+        public void WithResult_ColumnsDifferingOnlyInCase_LastOneWins()
+        {
+            var users = Map<UserDto>(
+                ["Id", "name", "NAME"], [typeof(int), typeof(string), typeof(string)], [[1, "first", "last"]]);
+
+            Assert.AreEqual("last", users[0].Name);
+        }
+
         #endregion
 
         #region WithResult clásico — Mapeo estricto
@@ -593,6 +721,28 @@ namespace KUtilitiesCore.Dal.Tests
             });
 
             return mock;
+        }
+
+        /// <summary>
+        /// Mapea con <c>WithResult&lt;T&gt;()</c> un único conjunto de resultados simulado.
+        /// </summary>
+        private static List<T> Map<T>(
+            string[] names,
+            Type[] types,
+            object[][] rows,
+            bool strict = false,
+            string[]? prefixes = null) where T : class, new()
+        {
+            var converter = Helpers.DataReaderConverter.Create()
+                .WithResult<T>()
+                .SetColumnPrefixesToRemove(prefixes ?? [])
+                .SetStrictMapping(strict);
+            bool moreResultSets = false;
+
+            var result = converter.BuildReaderResultSet(
+                CreateMockReader(names, types, rows).Object, ref moreResultSets);
+
+            return result.GetResult<T>().ToList();
         }
 
         /// <summary>

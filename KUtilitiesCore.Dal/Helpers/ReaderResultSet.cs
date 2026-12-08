@@ -155,9 +155,7 @@ namespace KUtilitiesCore.Dal.Helpers
                         if (!row.IsNull(mapping.ColumnIndex))
                         {
                             var value = row[mapping.ColumnIndex];
-                            // Manejo de tipos Nullable para evitar errores en Convert.ChangeType
-                            var targetType = Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType;
-                            prop.SetValue(item, Convert.ChangeType(value, targetType));
+                            prop.SetValue(item, MappedValueConverter.Convert(value, prop.PropertyType));
                         }
                     }
                 }
