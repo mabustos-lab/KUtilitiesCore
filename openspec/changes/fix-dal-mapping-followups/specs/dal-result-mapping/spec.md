@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Propiedades mapeables
-`WithResult<T>()` y `Translate<T>()` DEBERÁN (SHALL) mapear solo las propiedades mapeables del modelo: públicas, de instancia, sin parámetros de índice, sin `IgnoreMappingAttribute` y con descriptor `set` visible desde el tipo del modelo, sea público, `private` o `init`. Las propiedades de solo lectura, las estáticas y los indexadores NO DEBERÁN (MUST NOT) asignarse ni exigirse con mapeo estricto.
+`WithResult<T>()` y `Translate<T>()` DEBERÁN (SHALL) mapear solo las propiedades públicas de instancia, sin índice, sin `IgnoreMappingAttribute` y escribibles desde el tipo del modelo (`PropertyInfo.CanWrite`: `set` público, `private` o `init`). Las de solo lectura, las estáticas y los indexadores NO DEBERÁN (MUST NOT) asignarse ni exigirse con mapeo estricto.
 
 #### Scenario: Propiedad con set privado
 - **WHEN** el modelo declara `public string Name { get; private set; }` y el resultado tiene la columna `Name`
@@ -27,8 +27,16 @@
 - **WHEN** el modelo hereda `public string Code { get; private set; }` de su clase base y el resultado tiene la columna `Code`
 - **THEN** por las dos rutas la propiedad no se asigna y, con mapeo estricto y sin la columna, tampoco se exige
 
+#### Scenario: Override que solo declara get
+- **WHEN** el modelo sobrescribe con solo `get` una propiedad `virtual` cuya clase base declara `set` público, el resultado no tiene su columna y el mapeo estricto está activado
+- **THEN** por las dos rutas no se asigna ni se exige
+
+#### Scenario: Set protegido declarado en la clase base
+- **WHEN** el modelo hereda `public string Code { get; protected set; }` y el resultado tiene la columna `Code`
+- **THEN** por las dos rutas la propiedad se llena con el valor de esa columna
+
 ### Requirement: Prefijos nulos o vacíos
-`WithResult<T>()` y `Translate<T>()` DEBERÁN (SHALL) ignorar los prefijos `null` o vacíos de `SetColumnPrefixesToRemove` y de `TranslateOptions.ColumnPrefixesToRemove`, y una lista `null`, sin lanzar excepción, y aplicar los demás prefijos en el orden recibido.
+`WithResult<T>()` y `Translate<T>()` DEBERÁN (SHALL) ignorar los prefijos `null` o vacíos de `SetColumnPrefixesToRemove` y de `TranslateOptions.ColumnPrefixesToRemove`, y una lista `null`, sin lanzar excepción, y probar los demás en el orden recibido: se quita solo el primero que coincide con el nombre de la propiedad, aunque la columna resultante no exista.
 
 #### Scenario: Prefijo vacío antes de otro prefijo
 - **WHEN** se configura `SetColumnPrefixesToRemove("", "Usr")`, el modelo tiene `UsrName` y el resultado la columna `Name`
@@ -37,6 +45,10 @@
 #### Scenario: Prefijo nulo
 - **WHEN** se configura `SetColumnPrefixesToRemove(null, "Usr")` (o `ColumnPrefixesToRemove = [null, "Usr"]` para `Translate<T>(options)`), el modelo tiene `UsrName` y el resultado la columna `Name`
 - **THEN** no se lanza `DataException` ni `ArgumentNullException` y `UsrName` se llena con el valor de `Name`
+
+#### Scenario: Solo se quita el primer prefijo que coincide
+- **WHEN** se configuran los prefijos `"U"` y `"Usr"` en ese orden, el modelo tiene `UsrName`, el resultado la columna `Name` y el mapeo estricto está desactivado
+- **THEN** por las dos rutas `UsrName` conserva su valor inicial
 
 #### Scenario: Lista de prefijos nula
 - **WHEN** se llama a `SetColumnPrefixesToRemove(null)` y el resultado tiene columnas con el mismo nombre que las propiedades

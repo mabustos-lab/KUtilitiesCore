@@ -182,6 +182,44 @@ namespace KUtilitiesCore.Dal.Tests
 
         #region Propiedades mapeables y prefijos
 
+        internal class VirtualCodeBaseDto
+        {
+            public virtual string Code { get; set; } = "initial";
+        }
+
+        internal class UserWithGetOnlyOverrideDto : VirtualCodeBaseDto
+        {
+            public int Id { get; set; }
+            public override string Code => "fixed";
+        }
+
+        internal class ProtectedCodeBaseDto
+        {
+            public string Code { get; protected set; } = "initial";
+        }
+
+        internal class UserWithInheritedProtectedSetDto : ProtectedCodeBaseDto
+        {
+            public int Id { get; set; }
+        }
+
+        [TestMethod]
+        public void WithResult_StrictMapping_GetOnlyOverride_IsNotRequired()
+        {
+            var users = Map<UserWithGetOnlyOverrideDto>(["Id"], [typeof(int)], [[1]], strict: true);
+
+            Assert.AreEqual("fixed", users[0].Code);
+        }
+
+        [TestMethod]
+        public void WithResult_InheritedProtectedSetProperty_IsMapped()
+        {
+            var users = Map<UserWithInheritedProtectedSetDto>(
+                ["Id", "Code"], [typeof(int), typeof(string)], [[1, "A1"]]);
+
+            Assert.AreEqual("A1", users[0].Code);
+        }
+
         [TestMethod]
         public void WithResult_PrivateSetProperty_IsMapped()
         {
@@ -242,6 +280,15 @@ namespace KUtilitiesCore.Dal.Tests
                 ["Id", "Name"], [typeof(int), typeof(string)], [[5, "Erin"]], strict: true, prefixes: [null!, "Usr"]);
 
             Assert.AreEqual("Erin", users[0].UsrName);
+        }
+
+        [TestMethod]
+        public void WithResult_FirstMatchingPrefixHasNoColumn_NextPrefixIsNotTried()
+        {
+            var users = Map<PrefixedUserDto>(
+                ["Id", "Name"], [typeof(int), typeof(string)], [[5, "Erin"]], prefixes: ["U", "Usr"]);
+
+            Assert.AreEqual(string.Empty, users[0].UsrName);
         }
 
         [TestMethod]

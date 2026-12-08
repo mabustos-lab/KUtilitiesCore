@@ -31,3 +31,20 @@ Los dos mutantes se revirtieron.
 ## Pruebas existentes
 
 Ninguna aserción se eliminó ni se cambió. El único ajuste es el tipo de `CancellationFakeProviderFactory.Error`, de `DbException` a `Exception`.
+
+## Correcciones de la revisión adversarial (2026-12-08)
+
+| Comando | Resultado |
+| :--- | :--- |
+| `dotnet build KUtilitiesCore.sln --no-incremental` (`Debug` y `Release`) | 0 errores, 0 warnings |
+| `dotnet test --solution KUtilitiesCore.sln` | 811 pruebas: 744 correctas, 67 omitidas, 0 con error |
+
+- Pruebas nuevas (11, de caracterización): cancelación ajena al token en los cuatro métodos, registro con el token ya cancelado, `override` solo con `get` y `protected set` heredado.
+- Mutantes M1, M3 y M4 del informe, más el de `ScalarAsync` (quitar el filtro `when` de cada `catch`): los cuatro mueren. Revertidos.
+
+## Tras la segunda revisión adversarial
+
+- Dos pruebas nuevas (`*_FirstMatchingPrefixHasNoColumn_NextPrefixIsNotTried`): fallan las dos con un mutante que prueba todos los prefijos hasta encontrar columna.
+- `dotnet build KUtilitiesCore.sln --no-incremental` en `Debug` y `Release`: 0 errores, 0 warnings.
+- `dotnet test --solution KUtilitiesCore.sln`: 813 pruebas, 746 correctas, 67 omitidas, 0 con error.
+- `openspec validate fix-dal-mapping-followups --strict`: válido.

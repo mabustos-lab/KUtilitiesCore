@@ -124,7 +124,11 @@ namespace KUtilitiesCore.Dal.Tests
         }
 
         [TestMethod]
-        public async Task ScalarAsync_ProviderOperationCanceledWithoutTokenCancellation_IsNotLogged()
+        [DataRow(nameof(DaoContext.ExecuteNonQueryAsync))]
+        [DataRow(nameof(DaoContext.ScalarAsync))]
+        [DataRow(nameof(DaoContext.ExecuteReaderAsync))]
+        [DataRow(nameof(DaoContext.FillDataSetAsync))]
+        public async Task AsyncMethod_ProviderOperationCanceledWithoutTokenCancellation_IsNotLogged(string method)
         {
             var providerException = new OperationCanceledException("Cancelado por el proveedor.");
             factory.Error = providerException;
@@ -133,10 +137,29 @@ namespace KUtilitiesCore.Dal.Tests
             using var context = factory.CreateContext(logger.Object);
 
             var exception = await Assert.ThrowsExactlyAsync<OperationCanceledException>(
-                () => context.ScalarAsync<int>(Sql));
+                () => ExecuteAsync(method, context, CancellationToken.None));
 
             Assert.AreSame(providerException, exception);
             VerifyLog(logger, LogLevel.Debug, Times.Never(), "cancelada");
+        }
+
+        [TestMethod]
+        [DataRow(nameof(DaoContext.ExecuteNonQueryAsync))]
+        [DataRow(nameof(DaoContext.ScalarAsync))]
+        [DataRow(nameof(DaoContext.ExecuteReaderAsync))]
+        [DataRow(nameof(DaoContext.FillDataSetAsync))]
+        public async Task AsyncMethod_AlreadyCanceledToken_LogsDebugWithoutError(string method)
+        {
+            var logger = CreateLogger();
+            using var context = factory.CreateContext(logger.Object);
+            using var source = new CancellationTokenSource();
+            await source.CancelAsync();
+
+            await Assert.ThrowsAsync<OperationCanceledException>(
+                () => ExecuteAsync(method, context, source.Token));
+
+            VerifyLog(logger, LogLevel.Debug, Times.Once(), "cancelada", method, Sql);
+            VerifyLog(logger, LogLevel.Error, Times.Never());
         }
 
         private static async Task ExecuteAsync(string method, DaoContext context, CancellationToken token)

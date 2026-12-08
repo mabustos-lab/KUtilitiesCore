@@ -111,6 +111,47 @@ namespace KUtilitiesCore.Dal.Tests
 
         #region Propiedades mapeables
 
+        internal class VirtualCodeBaseDto
+        {
+            public virtual string Code { get; set; } = "initial";
+        }
+
+        internal class UserWithGetOnlyOverrideDto : VirtualCodeBaseDto
+        {
+            public int Id { get; set; }
+            public override string Code => "fixed";
+        }
+
+        internal class ProtectedCodeBaseDto
+        {
+            public string Code { get; protected set; } = "initial";
+        }
+
+        internal class UserWithInheritedProtectedSetDto : ProtectedCodeBaseDto
+        {
+            public int Id { get; set; }
+        }
+
+        [TestMethod]
+        public void Translate_StrictMapping_GetOnlyOverride_IsNotRequired()
+        {
+            using var reader = CreateReader(["Id"], [typeof(int)], [[1]]);
+
+            var users = reader.Translate<UserWithGetOnlyOverrideDto>(new TranslateOptions { StrictMapping = true }).ToList();
+
+            Assert.AreEqual("fixed", users[0].Code);
+        }
+
+        [TestMethod]
+        public void Translate_InheritedProtectedSetProperty_IsMapped()
+        {
+            using var reader = CreateReader(["Id", "Code"], [typeof(int), typeof(string)], [[1, "A1"]]);
+
+            var users = reader.Translate<UserWithInheritedProtectedSetDto>().ToList();
+
+            Assert.AreEqual("A1", users[0].Code);
+        }
+
         [TestMethod]
         public void Translate_PrivateSetProperty_IsMapped()
         {
@@ -365,6 +406,17 @@ namespace KUtilitiesCore.Dal.Tests
             var users = reader.Translate<PrefixedUserDto>(options).ToList();
 
             Assert.AreEqual("Erin", users[0].UsrName);
+        }
+
+        [TestMethod]
+        public void Translate_FirstMatchingPrefixHasNoColumn_NextPrefixIsNotTried()
+        {
+            using var reader = CreateReader(["Id", "Name"], [typeof(int), typeof(string)], [[5, "Erin"]]);
+            var options = new TranslateOptions { ColumnPrefixesToRemove = ["U", "Usr"] };
+
+            var users = reader.Translate<PrefixedUserDto>(options).ToList();
+
+            Assert.AreEqual(string.Empty, users[0].UsrName);
         }
 
         [TestMethod]

@@ -213,4 +213,10 @@
 - **Fecha/Estado:** 2026-12-08 · comportamiento documentado (change `fix-dal-mapping-followups`)
 - **Síntoma:** al cancelar, la `OperationCanceledException` no lleva el mensaje propio ni `InnerException`.
 - **Causa:** un proveedor puede lanzar él mismo `OperationCanceledException`; se propaga tal cual.
-- **Prevención:** detecta la cancelación por el tipo de la excepción y por tu token, nunca por el texto ni por `InnerException`.
+- **Prevención:** detecta la cancelación por el tipo de la excepción y comprobando `token.IsCancellationRequested`; no compares `CancellationToken` de la excepción ni dependas del texto o de `InnerException`.
+
+### Una propiedad ocultada con `new` se mapea dos veces en `Dal`
+- **Fecha/Estado:** 2026-12-08 · abierta (`P-30`)
+- **Síntoma:** con tipos distintos en la base y en la derivada, el mapeo falla al convertir (`FormatException` en `Translate<T>()`, `DataException` en `WithResult<T>()`).
+- **Causa:** la reflexión devuelve las dos propiedades y ambas reciben el valor de la misma columna.
+- **Prevención:** no ocultes propiedades con `new` en modelos de mapeo.

@@ -34,6 +34,7 @@ Ninguna.
 
 - `dal-result-mapping`: precisa qué propiedades se mapean y se exigen. Añade los requisitos de prefijos `null` o vacíos y del convertidor por omisión cuando `translate` es `null`.
 - `dal-async-cancellation`: la excepción del proveedor en `InnerException` pasa a ser «si la hay». Se añade la propagación de una `OperationCanceledException` del proveedor y su registro en `Debug`.
+- `dal-context-extensions`: el token de la excepción de cancelación solo es el recibido cuando el proveedor informa con una `DbException` (sin cambio de código; añadido tras la segunda revisión adversarial).
 
 Parte de los changes archivados `2026-12-06-fix-dal-strict-mapping` y `2026-12-05-fix-dal-async-cancellation`. No requiere ADR: no hay proyectos, dependencias ni límites nuevos (`AGENTS.md` §4, `Q-14`).
 
