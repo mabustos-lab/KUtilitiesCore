@@ -28,6 +28,7 @@ namespace KUtilitiesCore.GitHubUpdaterTests
             Assert.AreEqual(HttpMethod.Post, handler.Requests[0].Method);
             Assert.AreEqual("token t1", handler.Requests[0].Authorization);
             StringAssert.EndsWith(handler.Requests[0].Uri.AbsoluteUri, "/repos/o/r/issues");
+            Assert.AreEqual(Uri.UriSchemeHttps, handler.Requests[0].Uri.Scheme);
             Assert.AreEqual(1, provider.Calls);
             Assert.IsFalse(handler.Disposed);
         }

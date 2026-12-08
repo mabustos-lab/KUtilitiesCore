@@ -121,7 +121,8 @@ namespace KUtilitiesCore.GitHubUpdater
 
         /// <summary>
         /// Obtiene la última release disponible en el canal de actualización configurado.
-        /// Realiza una consulta autenticada a la API de GitHub y filtra las releases por canal.
+        /// Consulta la API de GitHub y filtra las releases por canal. La consulta lleva el token solo si
+        /// <c>API_URL</c> es <c>https</c>; con otro esquema es anónima.
         /// </summary>
         /// <returns>
         /// La última <see cref="GitHubRelease"/> correspondiente al canal, o <c>null</c> si no hay releases.

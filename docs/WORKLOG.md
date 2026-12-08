@@ -495,3 +495,7 @@
 - Redactado el borrador `docs/release-notes-3.0.0.md` a partir de los changes posteriores a `v2.0.1.1`; no se publica nada.
 - A petición del desarrollador: PR 148 fusionado en `master` (`8ced46e`), rama `feature/release-3.0.0` eliminada y etiqueta `v3.0.0` publicada. `NuGet.yml` en verde: 14 paquetes `3.0.0` subidos a nuget.org (pendientes de indexación al comprobarlo). Antes se ensayó el empaquetado en local.
 - Cambiar a la `master` antigua rompió 8 enlaces de `.agents/skills`; regenerados con `tools/Sync-AgentSkills.ps1` (16 skills, 0 advertencias).
+- El desarrollador aprobó la propuesta `fix-updater-token-over-http` con las opciones recomendadas (D1 anónima, D2 solo esquema, D3 conservar el token en `https`), incluida la edición de `ARCHITECTURE.md` §4.5.
+- Implementado con TDD: `GitHubHttp.CreateRequest` solo añade `Authorization` a URI `https`. 822 pruebas, 755 correctas, 67 omitidas; 0 warnings en `Debug` y `Release`. No probado contra un GitHub real.
+- Commit `9d58b31` y revisión adversarial en otra sesión (Opus 5.5): aprobada con brechas. A petición del desarrollador se aplicaron los menores (pruebas `ws://`, spec del proveedor de token, XML docs, README) y se anotaron `P-33` y `P-34`. 825 pruebas, 758 correctas, 67 omitidas; 0 warnings en `Debug` y `Release`.
+- Change archivado como `2026-12-08-fix-updater-token-over-http`; specs `github-asset-download` y `github-updater-credentials` sincronizadas y válidas. Pendiente: push, PR contra `Dev-NET10` y publicar la `3.0.1`.

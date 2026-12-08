@@ -186,10 +186,12 @@ namespace KUtilitiesCore.GitHubUpdaterTests
         // ---------- m7: token solo por https ----------
 
         [TestMethod]
-        public async Task GetReleasesAsync_HttpApiUrl_IsInvalidConfigurationWithoutProviderNorRequest()
+        [DataRow("http://ghe.example.com/api/v3")]
+        [DataRow("ws://ghe.example.com/api/v3")]
+        public async Task GetReleasesAsync_NonHttpsApiUrl_IsInvalidConfigurationWithoutProviderNorRequest(string apiUrl)
         {
             var info = ManagerFactory.CreateInfo();
-            info.GitHub.API_URL = "http://ghe.example.com/api/v3";
+            info.GitHub.API_URL = apiUrl;
             var handler = new FakeHttpMessageHandler();
             var provider = new CountingTokenProvider("t");
 
@@ -203,10 +205,12 @@ namespace KUtilitiesCore.GitHubUpdaterTests
         }
 
         [TestMethod]
-        public async Task LegacyGetLatestRelease_HttpApiUrl_SendsAnonymously()
+        [DataRow("http://ghe.example.com/api/v3")]
+        [DataRow("ws://ghe.example.com/api/v3")]
+        public async Task LegacyGetLatestRelease_NonHttpsApiUrl_SendsAnonymously(string apiUrl)
         {
             var info = ManagerFactory.CreateInfo();
-            info.GitHub.API_URL = "http://ghe.example.com/api/v3";
+            info.GitHub.API_URL = apiUrl;
             var handler = new FakeHttpMessageHandler().Enqueue(HttpStatusCode.OK, GitHubJson.List(Release("v1.0.0")));
 
             var release = await new GitHubUpdateService(info, new InMemoryTokenProvider("secreto"), handler).GetLatestReleaseAsync();

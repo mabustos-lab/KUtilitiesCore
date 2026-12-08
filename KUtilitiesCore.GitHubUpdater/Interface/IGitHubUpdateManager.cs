@@ -27,6 +27,7 @@ namespace KUtilitiesCore.GitHubUpdater.Interface
         /// Descarga un asset específico de una release de GitHub en la ruta de destino.
         /// Selecciona el asset basándose en el patrón configurado.
         /// </summary>
+        /// <remarks>El token solo viaja a URL <c>https</c>; con otro esquema la descarga es anónima.</remarks>
         /// <param name="release">La release de GitHub de la cual descargar el asset.</param>
         /// <param name="destinationPath">Ruta local donde se guardará el archivo descargado.</param>
         /// <param name="ct">Token de cancelación opcional.</param>

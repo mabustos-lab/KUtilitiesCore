@@ -68,15 +68,20 @@ namespace KUtilitiesCore.GitHubUpdater.Helpers
         }
 
         /// <summary>
-        /// Crea una solicitud con <c>User-Agent</c>, <c>Accept</c> y, solo si hay token, <c>Authorization</c>.
+        /// Crea una solicitud con <c>User-Agent</c>, <c>Accept</c> y, solo si hay token y el URI es <c>https</c>,
+        /// <c>Authorization</c>.
         /// </summary>
+        /// <remarks>
+        /// Es la última barrera antes de la red: el token no viaja sin cifrar aunque una ruta reciba una URL
+        /// <c>http</c>; en ese caso la solicitud es anónima.
+        /// </remarks>
         public static HttpRequestMessage CreateRequest(HttpMethod method, Uri uri, string? token, string? accept)
         {
             var request = new HttpRequestMessage(method, uri);
             request.Headers.UserAgent.ParseAdd(UserAgent);
             if (accept != null)
                 request.Headers.Accept.ParseAdd(accept);
-            if (!string.IsNullOrWhiteSpace(token))
+            if (!string.IsNullOrWhiteSpace(token) && uri.IsAbsoluteUri && uri.Scheme == Uri.UriSchemeHttps)
                 request.Headers.Authorization = new AuthenticationHeaderValue("token", token);
             return request;
         }
