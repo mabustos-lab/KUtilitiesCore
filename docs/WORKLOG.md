@@ -495,3 +495,5 @@
 - Redactado el borrador `docs/release-notes-3.0.0.md` a partir de los changes posteriores a `v2.0.1.1`; no se publica nada.
 - A petición del desarrollador: PR 148 fusionado en `master` (`8ced46e`), rama `feature/release-3.0.0` eliminada y etiqueta `v3.0.0` publicada. `NuGet.yml` en verde: 14 paquetes `3.0.0` subidos a nuget.org (pendientes de indexación al comprobarlo). Antes se ensayó el empaquetado en local.
 - Cambiar a la `master` antigua rompió 8 enlaces de `.agents/skills`; regenerados con `tools/Sync-AgentSkills.ps1` (16 skills, 0 advertencias).
+- El desarrollador aprobó la propuesta `fix-updater-token-over-http` con las opciones recomendadas (D1 anónima, D2 solo esquema, D3 conservar el token en `https`), incluida la edición de `ARCHITECTURE.md` §4.5.
+- Implementado con TDD: `GitHubHttp.CreateRequest` solo añade `Authorization` a URI `https`. 822 pruebas, 755 correctas, 67 omitidas; 0 warnings en `Debug` y `Release`. No probado contra un GitHub real.

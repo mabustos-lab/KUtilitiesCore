@@ -112,6 +112,10 @@ namespace KUtilitiesCore.GitHubUpdater
         /// <summary>
         /// Descarga el asset adecuado de la release especificada.
         /// </summary>
+        /// <remarks>
+        /// Con token y URL de la API <c>https</c> descarga por la API; si no, por <c>BrowserDownloadUrl</c>. El token
+        /// solo viaja si esa URL es <c>https</c>; con otro esquema la descarga es anónima.
+        /// </remarks>
         /// <param name="release">La release que contiene los assets.</param>
         /// <param name="destinationPath">Ruta donde se guardará el archivo descargado.</param>
         /// <param name="ct">Token para cancelar la descarga.</param>

@@ -162,7 +162,8 @@ namespace KUtilitiesCore.GitHubUpdater.AssetDownloader
         /// Ruta heredada: no lanza; informa las fallas con <see cref="DownloadStatus.Failed"/>.
         /// </summary>
         /// <remarks>
-        /// Con un token, este solo viaja en la primera solicitud; las redirecciones <c>https</c> se siguen sin él.
+        /// El token solo viaja en la primera solicitud y solo si la URL es <c>https</c>; con otro esquema la
+        /// descarga es anónima (el proveedor se consulta igual). Las redirecciones <c>https</c> se siguen sin él.
         /// Sin token no se envía <c>Authorization</c>.
         /// </remarks>
         /// <param name="url">URL del asset a descargar.</param>
@@ -188,7 +189,8 @@ namespace KUtilitiesCore.GitHubUpdater.AssetDownloader
 
         /// <summary>
         /// Descarga heredada de un asset elegido por el manager: consulta al proveedor una vez y, si hay token y el
-        /// asset trae la URL de la API (<c>https</c>), descarga por la API; si no, usa <c>BrowserDownloadUrl</c>.
+        /// asset trae la URL de la API (<c>https</c>), descarga por la API; si no, usa <c>BrowserDownloadUrl</c>,
+        /// que solo recibe el token si es <c>https</c>.
         /// Conserva el contrato heredado: no lanza y informa las fallas con <see cref="DownloadStatus.Failed"/>.
         /// </summary>
         internal async Task DownloadForLegacyAsync(GitHubAsset asset, string destinationPath, CancellationToken cancellationToken)
