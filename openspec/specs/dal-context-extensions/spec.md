@@ -5,6 +5,7 @@
 Define el contrato de las extensiones asíncronas de `KUtilitiesCore.Dal` que consultan el servidor o configuran la sesión (`GetPublishedServerNameAsync`, `GetServerDateTimeAsync`, `SetSessionContextAsync`): cancelación de punta a punta y valores nulos en el contexto de sesión.
 
 ## Requirements
+
 ### Requirement: El token de cancelación llega a la ejecución
 Las extensiones `GetPublishedServerNameAsync`, `GetServerDateTimeAsync` y `SetSessionContextAsync` DEBERÁN (SHALL) pasar el `CancellationToken` recibido tanto a la apertura de la conexión (si está cerrada) como a la ejecución del comando, de modo que cancelar el token detenga también la consulta ya enviada. Al cancelar durante la ejecución, la tarea termina con `OperationCanceledException`, según el contrato de `dal-async-cancellation`.
 
@@ -30,7 +31,7 @@ Las extensiones `GetPublishedServerNameAsync`, `GetServerDateTimeAsync` y `SetSe
 
 #### Scenario: Cancelación durante la ejecución
 - **WHEN** el token se cancela mientras el servidor ejecuta el comando de cualquiera de las tres extensiones sobre un `DaoContext`
-- **THEN** el comando se detiene, la tarea termina en estado `Canceled` con `OperationCanceledException` cuyo `CancellationToken` es el token recibido, no se devuelve resultado y no se lanza `DataAccessException`
+- **THEN** el comando se detiene, la tarea termina en estado `Canceled` con `OperationCanceledException`, no se devuelve resultado y no se lanza `DataAccessException`; si el proveedor informó con una `DbException` (como SqlClient), su `CancellationToken` es el token recibido, y si lanzó su propia `OperationCanceledException`, el token es el del proveedor
 
 #### Scenario: Sin token
 - **WHEN** se llama a cualquiera de las tres extensiones sin token (valor por omisión)
