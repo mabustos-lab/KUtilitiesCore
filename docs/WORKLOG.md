@@ -3,6 +3,13 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-08 — Pendientes de mantenimiento tras la `3.0.1`
+
+- **Rama:** `Dev-NET10`, a petición del desarrollador y sin publicar versiones ni etiquetas.
+- **Cambios:** fusionada la historia de `master` en `Dev-NET10` (sin cambios de archivos); casillas de notas de versión marcadas en `PLAN.md`.
+- **No ejecutado:** compilación ni pruebas (solo cambia documentación); releases de GitHub `v3.0.0` y `v3.0.1`, que no existen; marcar la `3.0.0` como obsoleta en nuget.org; comprobación visual en WinForms a 125-150 %.
+- **Pendiente:** lo anterior y la actualización de `IA-Harness` (desarrollador).
+
 ## 2026-12-06 — `fix-dal-strict-mapping`: mapeo estricto y resolución de columnas de `WithResult<T>()`
 
 - **Rama:** `fix/fix-dal-strict-mapping`, desde `Dev-NET10`; commits `3e5ef83` y `4fb4258` (fix) y commit de archivo; PR contra `Dev-NET10`.
