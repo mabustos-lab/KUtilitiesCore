@@ -365,6 +365,70 @@ namespace KUtilitiesCore.Data.WPFTests.WPF
             Assert.AreEqual(false, notified);
         }
 
+        [TestMethod]
+        public async Task LoadDataAsync_WithAThrowingSubscriber_PropagatesInsteadOfReportingAReadError()
+        {
+            var messages = new FakeMessageService();
+            using var viewModel = CreateViewModel(new SwappableReader { Table = Table(("Ana", "abc")) }, messages: messages);
+            ThrowOnceOnStatusMessage(viewModel);
+
+            await Assert.ThrowsExactlyAsync<NotSupportedException>(viewModel.LoadDataAsync);
+
+            Assert.AreEqual(0, messages.ShowAsyncCalls);
+            Assert.AreNotEqual(Strings.ImportWizard_ReadErrorMessage, viewModel.StatusMessage);
+            Assert.IsTrue(viewModel.CanLoadData(), "No load must remain in progress.");
+        }
+
+        [TestMethod]
+        public void LoadDataCommand_WithAThrowingSubscriber_ReachesTheUiContext()
+        {
+            using var viewModel = CreateViewModel(new SwappableReader { Table = Table(("Ana", "abc")) });
+            ThrowOnceOnStatusMessage(viewModel);
+            var context = new CapturingContext();
+            var previous = SynchronizationContext.Current;
+            SynchronizationContext.SetSynchronizationContext(context);
+            try
+            {
+                viewModel.LoadDataCommand.Execute(null);
+            }
+            finally
+            {
+                SynchronizationContext.SetSynchronizationContext(previous);
+            }
+
+            Assert.IsInstanceOfType<NotSupportedException>(context.Failure);
+        }
+
+        private static void ThrowOnceOnStatusMessage(ImportWizardViewModel viewModel)
+        {
+            var thrown = false;
+            viewModel.PropertyChanged += (_, e) =>
+            {
+                if (thrown || e.PropertyName != nameof(ImportWizardViewModel.StatusMessage))
+                    return;
+
+                thrown = true;
+                throw new NotSupportedException("Subscriber failure.");
+            };
+        }
+
+        private sealed class CapturingContext : SynchronizationContext
+        {
+            public Exception? Failure { get; private set; }
+
+            public override void Post(SendOrPostCallback d, object? state)
+            {
+                try
+                {
+                    d(state);
+                }
+                catch (Exception ex)
+                {
+                    Failure = ex;
+                }
+            }
+        }
+
         private static async Task<ImportWizardViewModel> LoadAsync(
             DataTable table,
             FakeDebounceTimer? timer = null,

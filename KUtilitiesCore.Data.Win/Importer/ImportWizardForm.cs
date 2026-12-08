@@ -441,8 +441,9 @@ namespace KUtilitiesCore.Data.Win.Importer
         /// El pipeline pertenece al orquestador (<see cref="ImportWizardController.RevalidateSilently"/>);
         /// el repintado (grid de errores y aviso) lo producen sus eventos, compartidos con las
         /// revalidaciones diferidas por debounce. El fallo de una regla no se propaga: deja el
-        /// aviso persistente, cuyo detalle se consulta al pulsarlo. Las excepciones de los
-        /// manejadores y de <see cref="OnProcessImportFinished"/> sí se propagan.
+        /// aviso persistente, cuyo detalle se consulta al pulsarlo, y no se invoca
+        /// <see cref="OnProcessImportFinished"/>. Las excepciones de los manejadores y de ese
+        /// método sí se propagan.
         /// </remarks>
         protected virtual void RevalidateAfterEdit()
         {
@@ -450,7 +451,11 @@ namespace KUtilitiesCore.Data.Win.Importer
 
             CommitPendingGridEdit();
             _controller.RevalidateSilently();
-            OnProcessImportFinished();
+
+            // Una validación interrumpida no ha terminado: no hay resultado que un derivado
+            // pueda consumir.
+            if (_backgroundFailure is null)
+                OnProcessImportFinished();
         }
 
         /// <summary>

@@ -280,9 +280,10 @@ namespace KUtilitiesCore.Data.WPF.Importer
         public bool CanBrowseFile() => true;
 
         /// <summary>
-        /// Ejecuta la carga de datos en modo fire-and-forget para el comando.
+        /// Límite de <see cref="LoadDataCommand"/>: lo que <see cref="LoadDataAsync"/> propaga
+        /// llega al manejador de excepciones de la interfaz en lugar de perderse.
         /// </summary>
-        private void LoadData() => _ = LoadDataAsync();
+        private async void LoadData() => await LoadDataAsync();
 
         /// <summary>
         /// Determina si el comando de carga puede ejecutarse.
@@ -294,7 +295,8 @@ namespace KUtilitiesCore.Data.WPF.Importer
 
         /// <summary>
         /// Carga los datos del archivo aplicando la configuración activa, sin bloquear la
-        /// interfaz. Los errores de lectura se presentan por el servicio de mensajes.
+        /// interfaz. Los errores de lectura se presentan por el servicio de mensajes; las
+        /// excepciones de los suscriptores de los eventos se propagan.
         /// </summary>
         /// <remarks>
         /// No se usa <c>ConfigureAwait(false)</c>: la continuación debe regresar al hilo
@@ -310,17 +312,24 @@ namespace KUtilitiesCore.Data.WPF.Importer
             IDataSourceReader? reader = null;
             try
             {
-                reader = CreateReader();
+                // Solo se protege la creación del lector: los fallos de lectura los notifica el
+                // orquestador con LoadFailed.
+                try
+                {
+                    reader = CreateReader();
+                }
+                catch (Exception ex)
+                {
+                    SetBackgroundFailure(null);
+                    StatusMessage = Strings.ImportWizard_ReadErrorMessage;
+                    NotifyCriticalError(Strings.ImportWizard_ReadErrorCaption, Strings.ImportWizard_ReadErrorMessage, ex);
+                    return;
+                }
+
                 if (reader is null)
                     return;
 
                 await _controller.LoadAsync(reader);
-            }
-            catch (Exception ex)
-            {
-                SetBackgroundFailure(null);
-                StatusMessage = Strings.ImportWizard_ReadErrorMessage;
-                NotifyCriticalError(Strings.ImportWizard_ReadErrorCaption, Strings.ImportWizard_ReadErrorMessage, ex);
             }
             finally
             {

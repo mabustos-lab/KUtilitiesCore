@@ -252,8 +252,7 @@ public sealed class ImportWizardController : IDisposable
                 return false;
             }
 
-            AdoptLoadedTable(table);
-            ValidateAfterLoad();
+            ValidateAfterLoad(AdoptLoadedTable(table));
             return true;
         }
         finally
@@ -288,8 +287,7 @@ public sealed class ImportWizardController : IDisposable
                 return false;
             }
 
-            AdoptLoadedTable(table);
-            ValidateAfterLoad();
+            ValidateAfterLoad(AdoptLoadedTable(table));
             return true;
         }
         finally
@@ -543,21 +541,26 @@ public sealed class ImportWizardController : IDisposable
     /// Valida la tabla recién adoptada. Va fuera del bloque de lectura para que un fallo de
     /// validación no se presente como error al leer el origen.
     /// </summary>
-    private void ValidateAfterLoad()
+    /// <param name="clearedErrors">
+    /// La adopción retiró errores de la carga anterior y aún no se ha notificado.
+    /// </param>
+    private void ValidateAfterLoad(bool clearedErrors)
     {
-        if (ActiveRowCount == 0)
+        if (ActiveRowCount > 0)
         {
-            return;
+            RevalidateReportingFailure(isBackground: false, clearedErrors);
         }
-
-        RevalidateReportingFailure(isBackground: false);
+        else if (clearedErrors)
+        {
+            ErrorsChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     /// <summary>
     /// Revalida sin propagar la excepción: lo usan las validaciones que nadie pidió de forma
     /// explícita y que, por tanto, no tienen un llamador que pueda capturarla.
     /// </summary>
-    private bool RevalidateReportingFailure(bool isBackground)
+    private bool RevalidateReportingFailure(bool isBackground, bool clearedErrors = false)
     {
         _debounceTimer?.Stop();
         var table = _loadedDataView?.Table;
@@ -566,7 +569,7 @@ public sealed class ImportWizardController : IDisposable
             return false;
         }
 
-        var hadRowErrors = _rowErrors.Count > 0;
+        var hadRowErrors = clearedErrors || _rowErrors.Count > 0;
         var isValid = false;
         Exception? failure = null;
         try
@@ -621,7 +624,13 @@ public sealed class ImportWizardController : IDisposable
     private FieldDefinitionCollection ResolveActiveDefinitions()
         => ActiveDefinitionsResolver?.Invoke() ?? _fieldDefinitions.Clone();
 
-    private void AdoptLoadedTable(DataTable table)
+    /// <summary>Adopta la tabla leída y notifica <see cref="LoadCompleted"/>.</summary>
+    /// <returns><see langword="true"/> si había errores de la carga anterior, ya retirados.</returns>
+    /// <remarks>
+    /// Los errores anteriores se retiran sin disparar <see cref="ErrorsChanged"/>: la notificación
+    /// llega después de la validación, para que un suscriptor que lanza no deje la carga a medias.
+    /// </remarks>
+    private bool AdoptLoadedTable(DataTable table)
     {
         _debounceTimer?.Stop();
         UpdateRowErrorFlags(table);
@@ -631,8 +640,10 @@ public sealed class ImportWizardController : IDisposable
         IsDataStale = false;
         _isValidated = false;
         ClearResultData();
-        ClearRowErrors();
+        var clearedErrors = _rowErrors.Count > 0;
+        _rowErrors = Array.Empty<WizardRowError>();
         LoadCompleted?.Invoke(this, EventArgs.Empty);
+        return clearedErrors;
     }
 
     private void RebuildRowErrors()

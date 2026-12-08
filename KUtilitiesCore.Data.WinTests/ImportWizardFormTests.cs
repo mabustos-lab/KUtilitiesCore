@@ -184,8 +184,11 @@ namespace KUtilitiesCore.Data.WinTests
             {
                 LastMessageShown = null;
             }
+            /// <summary>Veces que se ejecutó el punto de extensión de fin de proceso.</summary>
+            public int ProcessFinishedCount { get; private set; }
             protected override void OnProcessImportFinished()
             {
+                ProcessFinishedCount++;
                 if (ThrowOnProcessFinished)
                     throw new InvalidOperationException("Fallo crítico simulado en el proceso de importación.");
             }
@@ -1127,9 +1130,11 @@ namespace KUtilitiesCore.Data.WinTests
                 {
                     form.SimulateLoad(CreateTable(("Juan Perez", "30")));
                     shouldThrow = true;
+                    var finishedBefore = form.ProcessFinishedCount;
 
                     form.SimulateCellEditRevalidation();
 
+                    Assert.AreEqual(finishedBefore, form.ProcessFinishedCount, "A failed validation has not finished.");
                     Assert.AreEqual(BackgroundFailureNotice, form.GetWarningLabel.Text);
                     Assert.IsTrue(form.GetWarningLabel.IsLink);
                     Assert.IsNull(form.LastMessageShown, "A background failure must not open a dialog.");
