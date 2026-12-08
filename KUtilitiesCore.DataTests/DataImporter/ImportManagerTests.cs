@@ -366,6 +366,49 @@ namespace KUtilitiesCore.Data.DataImporter.Tests
             Assert.AreEqual(90_000, manager.CreateResultTable().Rows.Count);
         }
 
+        [TestMethod]
+        public void ReadData_DeletedRowWithErrors_ClearsItsErrorsOnRawTable()
+        {
+            var raw = CreateRawTable(("Eva", "20"), ("Ana", "x"));
+            raw.AcceptChanges();
+            var manager = CreateManager(raw, GetSimpleMapping());
+            Assert.IsFalse(manager.ValidateDataTypes());
+            Assert.IsTrue(raw.HasErrors, "Precondición: la fila inválida lleva marcas en la tabla provista.");
+            raw.Rows[1].Delete();
+
+            manager.ReadData(raw);
+
+            Assert.IsFalse(raw.HasErrors, "Una fila borrada no debe conservar marcas de error.");
+            Assert.IsTrue(manager.ValidateDataTypes());
+            Assert.AreEqual(1, manager.CreateResultTable().Rows.Count);
+        }
+
+        [TestMethod]
+        public void ReadData_LargeTableWithDeletedErrorRows_ClearsAllTheirErrors()
+        {
+            var raw = new DataTable();
+            raw.Columns.Add("Nombre", typeof(string));
+            raw.Columns.Add("Edad", typeof(string));
+            for (int i = 0; i < 100_000; i++)
+            {
+                raw.Rows.Add("Name" + i, i % 10 == 0 ? "x" : "30");
+            }
+
+            raw.AcceptChanges();
+            var manager = CreateManager(raw, GetSimpleMapping());
+            Assert.IsFalse(manager.ValidateDataTypes());
+            for (int i = 0; i < raw.Rows.Count; i += 10)
+            {
+                raw.Rows[i].Delete();
+            }
+
+            manager.ReadData(raw);
+
+            Assert.IsFalse(raw.HasErrors, "Ninguna fila borrada debe conservar marcas de error.");
+            Assert.IsTrue(manager.ValidateDataTypes());
+            Assert.AreEqual(90_000, manager.CreateResultTable().Rows.Count);
+        }
+
         private const string AdultMessage = "Debe ser mayor o igual a 18.";
 
         private static DataTable CreateRawTable(params (string Name, string Age)[] rows)

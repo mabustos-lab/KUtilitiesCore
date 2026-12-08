@@ -19,7 +19,7 @@ namespace KUtilitiesCore.Data.WPFTests.WPF
         private const string OneError = "Los datos contienen 1 error; corrija las celdas o el mapeo.";
         private const string Stale = "La configuración de análisis cambió: recargue los datos.";
         private const string Critical = "Error crítico en la importación, favor de verificar.";
-        private const string BackgroundFailure = "Error crítico en la importación. Haga clic para ver el detalle.";
+        private const string BackgroundFailure = "Error crítico en la importación. Haga clic o pulse Ctrl+D para ver el detalle.";
 
         [TestMethod]
         public async Task Load_InvalidData_DisablesImportAndShowsSingularNotice()
@@ -187,6 +187,49 @@ namespace KUtilitiesCore.Data.WPFTests.WPF
         }
 
         [TestMethod]
+        public async Task Revalidate_WithAThrowingRule_ShowsStatusNoticeWithoutDialog()
+        {
+            var shouldThrow = false;
+            var definitions = Definitions();
+            definitions["Edad"].WithRules(rules => rules.Must<int>(
+                _ => shouldThrow ? throw new InvalidOperationException("Rule failure.") : true));
+            var messages = new FakeMessageService();
+            using var viewModel = CreateViewModel(
+                new SwappableReader { Table = Table(("Ana", "30")) }, definitions, messages: messages);
+            await viewModel.LoadDataAsync();
+            shouldThrow = true;
+
+            viewModel.Revalidate();
+
+            Assert.AreEqual(0, messages.ShowAsyncCalls, "A silent revalidation must not open a dialog.");
+            Assert.IsTrue(viewModel.HasErrorDetail);
+            Assert.AreEqual(BackgroundFailure, viewModel.StatusMessage);
+            Assert.IsFalse(viewModel.ImportCommand.CanExecute(null));
+        }
+
+        [TestMethod]
+        public async Task Revalidate_WithAThrowingSubscriber_PropagatesWithoutCriticalNotice()
+        {
+            var table = Table(("Ana", "30"));
+            var messages = new FakeMessageService();
+            using var viewModel = await LoadAsync(table, messages: messages);
+            table.Rows[0]["Edad"] = "abc";
+            void Throw(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+            {
+                if (e.PropertyName == nameof(ImportWizardViewModel.StatusMessage))
+                    throw new NotSupportedException("Subscriber failure.");
+            }
+
+            viewModel.PropertyChanged += Throw;
+            Assert.ThrowsExactly<NotSupportedException>(viewModel.Revalidate);
+            viewModel.PropertyChanged -= Throw;
+
+            Assert.AreEqual(0, messages.ShowAsyncCalls);
+            Assert.IsFalse(viewModel.HasErrorDetail);
+            Assert.AreEqual(OneError, viewModel.StatusMessage);
+        }
+
+        [TestMethod]
         [DataRow(true, DisplayName = "Excel: accepted rows")]
         [DataRow(false, DisplayName = "CSV: added rows")]
         public async Task DeletingTheRowWithErrors_EnablesImportWithoutThatRow(bool acceptChanges)
@@ -322,6 +365,83 @@ namespace KUtilitiesCore.Data.WPFTests.WPF
             Assert.AreEqual(false, notified);
         }
 
+        [TestMethod]
+        public async Task LoadDataAsync_WithAThrowingSubscriber_PropagatesInsteadOfReportingAReadError()
+        {
+            var messages = new FakeMessageService();
+            using var viewModel = CreateViewModel(new SwappableReader { Table = Table(("Ana", "abc")) }, messages: messages);
+            ThrowOnceOnStatusMessage(viewModel);
+
+            await Assert.ThrowsExactlyAsync<NotSupportedException>(viewModel.LoadDataAsync);
+
+            Assert.AreEqual(0, messages.ShowAsyncCalls);
+            Assert.AreNotEqual(Strings.ImportWizard_ReadErrorMessage, viewModel.StatusMessage);
+            Assert.IsTrue(viewModel.CanLoadData(), "No load must remain in progress.");
+        }
+
+        [TestMethod]
+        public async Task LoadDataAsync_WhenTheReaderCannotBeCreated_ReportsAReadError()
+        {
+            var messages = new FakeMessageService();
+            using var viewModel = new UnreadableViewModel(Definitions(), messages) { FileName = "datos.csv" };
+
+            await viewModel.LoadDataAsync();
+
+            Assert.AreEqual(1, messages.ShowAsyncCalls);
+            Assert.AreEqual(Strings.ImportWizard_ReadErrorMessage, viewModel.StatusMessage);
+            Assert.IsTrue(viewModel.CanLoadData(), "No load must remain in progress.");
+        }
+
+        [TestMethod]
+        public void LoadDataCommand_WithAThrowingSubscriber_ReachesTheUiContext()
+        {
+            using var viewModel = CreateViewModel(new SwappableReader { Table = Table(("Ana", "abc")) });
+            ThrowOnceOnStatusMessage(viewModel);
+            var context = new CapturingContext();
+            var previous = SynchronizationContext.Current;
+            SynchronizationContext.SetSynchronizationContext(context);
+            try
+            {
+                viewModel.LoadDataCommand.Execute(null);
+            }
+            finally
+            {
+                SynchronizationContext.SetSynchronizationContext(previous);
+            }
+
+            Assert.IsInstanceOfType<NotSupportedException>(context.Failure);
+        }
+
+        private static void ThrowOnceOnStatusMessage(ImportWizardViewModel viewModel)
+        {
+            var thrown = false;
+            viewModel.PropertyChanged += (_, e) =>
+            {
+                if (thrown || e.PropertyName != nameof(ImportWizardViewModel.StatusMessage))
+                    return;
+
+                thrown = true;
+                throw new NotSupportedException("Subscriber failure.");
+            };
+        }
+
+        private sealed class CapturingContext : SynchronizationContext
+        {
+            public Exception? Failure { get; private set; }
+
+            public override void Post(SendOrPostCallback d, object? state)
+            {
+                try
+                {
+                    d(state);
+                }
+                catch (Exception ex)
+                {
+                    Failure = ex;
+                }
+            }
+        }
+
         private static async Task<ImportWizardViewModel> LoadAsync(
             DataTable table,
             FakeDebounceTimer? timer = null,
@@ -374,6 +494,12 @@ namespace KUtilitiesCore.Data.WPFTests.WPF
 
             public Task<DataTable> ReadDataAsync()
                 => Failure is null ? Task.FromResult(Table) : Task.FromException<DataTable>(Failure);
+        }
+
+        private sealed class UnreadableViewModel(FieldDefinitionCollection definitions, ISupportMessageService messages)
+            : ImportWizardViewModel(definitions, messageService: messages)
+        {
+            protected override IDataSourceReader? CreateReader() => throw new IOException("Cannot open.");
         }
 
         private sealed class ReaderViewModel(

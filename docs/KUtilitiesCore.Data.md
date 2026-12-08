@@ -191,7 +191,7 @@ sequenceDiagram
 
 #### Filas borradas
 
-`ReadData(DataTable)` omite las filas borradas de la tabla provista, tanto las pendientes de aceptar (`DataRowState.Deleted`) como las ya retiradas: no se mapean, no se validan, no reciben marcas y no llegan al resultado. El índice de cada error sigue siendo la posición de la fila en la tabla provista, contando las borradas pendientes. Si todas están borradas, `ValidateDataTypes()` se comporta como con una tabla sin filas.
+`ReadData(DataTable)` omite las filas borradas de la tabla provista, tanto las pendientes de aceptar (`DataRowState.Deleted`) como las ya retiradas: no se mapean, no se validan y no llegan al resultado; además pierden las marcas de error que conservaran de una validación anterior. El índice de cada error sigue siendo la posición de la fila en la tabla provista, contando las borradas pendientes. Si todas están borradas, `ValidateDataTypes()` se comporta como con una tabla sin filas.
 
 #### Señalización de errores en las tablas
 

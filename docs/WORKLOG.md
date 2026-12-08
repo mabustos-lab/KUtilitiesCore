@@ -460,3 +460,17 @@
 - Archivado y spec `wpf-ui-localization` creada; el desarrollador omitió la revisión adversarial.
 - Dos commits en `feature/data-wpf-resx` y PR contra `Dev-NET10`.
 - `import-wizard-validate-on-load` queda propuesto y sin versionar, para después de fusionar este PR.
+
+## 2026-12-07 — Implementación de `fix-wizard-revalidation-followups`
+
+- H6, H7 y H8 implementados con TDD; 0 warnings en `Debug` y `Release`; solución 733 pruebas, 666 correctas, 67 omitidas, 0 fallidas. Cuatro mutaciones detectadas.
+- Decisiones del desarrollador: `ImportWizardViewModel.Revalidate()` sin diálogo, atajo Ctrl+D y sin `Spring` (la barra no ocultaba el aviso).
+- Revisión adversarial del PR 145 lanzada en una sesión aparte.
+- `ARCHITECTURE.md` §4.4 actualizado con aprobación del desarrollador.
+- Checklist manual de UI aprobado por el desarrollador.
+- Revisión adversarial: rechazada por 1 mayor, corregido con TDD (`ImportWizardViewModel.LoadDataAsync`); 735 pruebas, 668 correctas, 67 omitidas; 0 warnings.
+- Menores 1 y 2 corregidos con TDD por decisión del desarrollador; 738 pruebas, 671 correctas, 67 omitidas; 0 warnings. Resto de menores en la proposal.
+- Change archivado como `2026-12-07-fix-wizard-revalidation-followups` y specs sincronizadas.
+- PR 146 abierto contra `Dev-NET10`; pendiente de fusión.
+- Segunda revisión adversarial aprobada con brechas: añadidas dos pruebas (cada una detecta su mutación), completadas las notas de versión y corregido D3.
+- PR 146 fusionado en `Dev-NET10` con squash (`8303d07`); eliminadas las ramas ya integradas. Pendiente: PR 145.

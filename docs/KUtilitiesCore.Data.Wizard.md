@@ -144,7 +144,7 @@ sequenceDiagram
 |---|---|
 | `ImportWizardController : IDisposable` (sealed) | Constructor `(FieldDefinitionCollection fieldDefinitions, ImportManager? importManager = null, IWizardDebounceTimer? debounceTimer = null)`; constantes `DefaultDebounceIntervalMilliseconds = 400`, `HasErrorColumnName = "_HasError"`; propiedades `FileName` (lectura/escritura), `LoadedDataView` (`DataView?`), `IsLoading`, `IsDataStale`, `ResultData` (`DataTable?`), `CanImport`, `ActiveRowCount`, `RowErrors` (`IReadOnlyList<WizardRowError>`), `ActiveDefinitionsResolver` (`Func<FieldDefinitionCollection>?`) |
 | Eventos | `LoadCompleted` (`EventHandler`), `LoadFailed` (`EventHandler<LoadFailedEventArgs>`), `ImportCompleted` (`EventHandler<ImportCompletedEventArgs>`), `ErrorsChanged` (`EventHandler`), `ValidationFailed` (`EventHandler<ValidationFailedEventArgs>`) |
-| Métodos | `bool Load(IDataSourceReader)`, `Task<bool> LoadAsync(IDataSourceReader)`, `void Reset()`, `bool Revalidate()`, `static DataView CreateErrorsOnlyView(DataTable)`, `void ScheduleSilentRevalidation()`, `void InvalidateData()`, `void DiscardResult()`, `ImportCompletedEventArgs Import()`, `void Dispose()` |
+| Métodos | `bool Load(IDataSourceReader)`, `Task<bool> LoadAsync(IDataSourceReader)`, `void Reset()`, `bool Revalidate()`, `bool RevalidateSilently()`, `static DataView CreateErrorsOnlyView(DataTable)`, `void ScheduleSilentRevalidation()`, `void InvalidateData()`, `void DiscardResult()`, `ImportCompletedEventArgs Import()`, `void Dispose()` |
 | `ImportCompletedEventArgs : EventArgs` (sealed) | `ImportCompletedEventArgs(bool isValid, int errorCount)`; `IsValid`, `ErrorCount` |
 | `LoadFailedEventArgs : EventArgs` (sealed) | `LoadFailedEventArgs(Exception exception)`; `Exception` |
 | `ValidationFailedEventArgs : EventArgs` (sealed) | `ValidationFailedEventArgs(Exception exception)`, `ValidationFailedEventArgs(Exception exception, bool isBackground)`; `Exception`, `IsBackground` |
@@ -164,6 +164,7 @@ Comportamiento verificado en `KUtilitiesCore.Data.WPFTests/Wizard/ImportWizardCo
 #### Borrado de filas
 
 - El controlador observa `DataTable.RowDeleted` en la tabla adoptada y programa una revalidación diferida; deja de observarla al reiniciarse, al adoptar otra y en `Dispose`. Sin temporizador inyectado no revalida.
+- La fila borrada pierde sus marcas de error en el acto, también sin temporizador: `table.HasErrors` del llamador no la cuenta.
 - `ActiveRowCount` cuenta las filas sin borrar. Si es cero, `CanImport` es `false`, y la revalidación diferida descarta resultado y errores (sin error general) y dispara `ErrorsChanged`.
 - Vaciar la tabla con `DataTable.Clear()` mientras el asistente la usa no está soportado.
 
@@ -171,6 +172,13 @@ Comportamiento verificado en `KUtilitiesCore.Data.WPFTests/Wizard/ImportWizardCo
 
 - Si la revalidación diferida lanza, la excepción no se propaga: se descarta el resultado, se retiran las marcas, `CanImport` es `false` y se dispara `ValidationFailed` con `IsBackground` en `true`.
 - `Revalidate()` e `Import()` explícitos siguen propagando la excepción y no disparan el evento.
+- `RevalidateSilently()` revalida en el acto con el mismo comportamiento que la diferida: es la que usan las vistas tras una edición. Devuelve `false` si hay errores, no hay datos o filas vigentes, o la validación falló.
+
+#### Excepciones de los suscriptores
+
+Solo se protegen la lectura del origen y la validación; los eventos se disparan después, con el estado ya completo. La excepción de un manejador de `LoadCompleted`, `ErrorsChanged` o `ValidationFailed` llega a quien disparó el evento (`Load`, `LoadAsync`, `Revalidate()`, `RevalidateSilently()` o el temporizador de la interfaz) y nunca se notifica como `LoadFailed` ni como `ValidationFailed`. Al recargar con errores previos, `ErrorsChanged` se dispara una sola vez, después de `LoadCompleted` y de la validación.
+
+> **Incompatibilidad de comportamiento** (change `fix-wizard-revalidation-followups`): antes, un manejador que lanzaba se presentaba como fallo de lectura o de una regla.
 
 > **Cambio de comportamiento** (change `fix-wizard-revalidation-failures`): quien escuche `ValidationFailed` recibe también los fallos en segundo plano; distínguelos con `IsBackground`.
 
