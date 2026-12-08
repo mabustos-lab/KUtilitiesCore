@@ -491,3 +491,5 @@
 - Change archivado como `2026-12-08-fix-dal-mapping-followups`; specs `dal-async-cancellation`, `dal-context-extensions` y `dal-result-mapping` sincronizadas. Pendiente: push y PR.
 - PR 147 abierto contra `Dev-NET10`; pendiente de CI y fusión.
 - PR 147 fusionado en `Dev-NET10` con squash (`95c5da8`) a petición del desarrollador; rama eliminada en local y remoto.
+- A petición del desarrollador: archivadas las dos sesiones auxiliares y eliminadas sus ramas `claude/*` y worktrees. Se conservan `Dev-NET10`, `master` y `origin/Dev`.
+- Redactado el borrador `docs/release-notes-3.0.0.md` a partir de los changes posteriores a `v2.0.1.1`; no se publica nada.
