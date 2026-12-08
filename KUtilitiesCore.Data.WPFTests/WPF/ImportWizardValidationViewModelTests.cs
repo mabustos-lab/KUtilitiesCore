@@ -380,6 +380,19 @@ namespace KUtilitiesCore.Data.WPFTests.WPF
         }
 
         [TestMethod]
+        public async Task LoadDataAsync_WhenTheReaderCannotBeCreated_ReportsAReadError()
+        {
+            var messages = new FakeMessageService();
+            using var viewModel = new UnreadableViewModel(Definitions(), messages) { FileName = "datos.csv" };
+
+            await viewModel.LoadDataAsync();
+
+            Assert.AreEqual(1, messages.ShowAsyncCalls);
+            Assert.AreEqual(Strings.ImportWizard_ReadErrorMessage, viewModel.StatusMessage);
+            Assert.IsTrue(viewModel.CanLoadData(), "No load must remain in progress.");
+        }
+
+        [TestMethod]
         public void LoadDataCommand_WithAThrowingSubscriber_ReachesTheUiContext()
         {
             using var viewModel = CreateViewModel(new SwappableReader { Table = Table(("Ana", "abc")) });
@@ -481,6 +494,12 @@ namespace KUtilitiesCore.Data.WPFTests.WPF
 
             public Task<DataTable> ReadDataAsync()
                 => Failure is null ? Task.FromResult(Table) : Task.FromException<DataTable>(Failure);
+        }
+
+        private sealed class UnreadableViewModel(FieldDefinitionCollection definitions, ISupportMessageService messages)
+            : ImportWizardViewModel(definitions, messageService: messages)
+        {
+            protected override IDataSourceReader? CreateReader() => throw new IOException("Cannot open.");
         }
 
         private sealed class ReaderViewModel(

@@ -110,6 +110,27 @@ public class ImportWizardControllerSubscriberFailureTests
     }
 
     [TestMethod]
+    public async Task ReloadAsync_WithPreviousErrorsAndThrowingSubscriber_PropagatesWithCompletedState()
+    {
+        using var controller = Load(CreateTable(("Ana", "abc")));
+        var loadCompletions = 0;
+        controller.LoadCompleted += (_, _) => loadCompletions++;
+        controller.ErrorsChanged += (_, _) => throw _subscriberFailure;
+        var table = CreateTable(("Ana", "30"), ("Luis", "20"));
+
+        Assert.AreSame(
+            _subscriberFailure,
+            await Assert.ThrowsExactlyAsync<InvalidOperationException>(
+                () => controller.LoadAsync(new FakeDataSourceReader(table))));
+
+        Assert.AreEqual(1, loadCompletions);
+        Assert.IsFalse(controller.IsLoading);
+        Assert.IsNotNull(controller.ResultData);
+        Assert.AreEqual(0, controller.RowErrors.Count);
+        Assert.IsTrue(controller.CanImport);
+    }
+
+    [TestMethod]
     [DataRow(false)]
     [DataRow(true)]
     public void Reload_WithPreviousErrorsAndNoCompletedValidation_NotifiesTheClearedErrorsOnce(bool ruleThrows)
