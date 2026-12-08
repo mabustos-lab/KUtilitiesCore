@@ -6,7 +6,7 @@
 ## Contexto vigente
 
 - Rama de integración: `Dev-NET10` (la rama principal de PR históricos es `master`). Migración a .NET 10 completa (change `migrate-to-dotnet10`, archivado el 2026-10-02).
-- `v3.0.0` publicada en nuget.org el 2026-12-08 (etiqueta sobre `master`, `8ced46e`).
+- `v3.0.0` publicada en nuget.org el 2026-12-08 (etiqueta sobre `master`, `8ced46e`); `v3.0.1`, corrección del token por `http`, el mismo día (`eac73c9`).
 - AI Harness inicializado el 2026-11-30 desde `IA-Harness` (ver `WORKLOG.md`, «Curación del Harness»).
 
 ## Decisiones técnicas

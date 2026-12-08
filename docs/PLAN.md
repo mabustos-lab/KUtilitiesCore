@@ -5,7 +5,7 @@
 
 ## Objetivo activo
 
-**Punto de reanudación (2026-12-08).** `fix-dal-mapping-followups` archivado como `2026-12-08-fix-dal-mapping-followups` y fusionado con squash en `Dev-NET10` (PR 147, `95c5da8`); rama eliminada en local y remoto. `v3.0.0` publicada en nuget.org (PR 148, etiqueta sobre `8ced46e`); notas en `docs/release-notes-3.0.0.md`. Pendiente: llevar `Dev-NET10` al nivel de `master`, publicar las notas en el release de GitHub y la actualización de `IA-Harness`. La parte de seguridad de `P-13` está fusionada en `Dev-NET10` (PR 149, `e14b54d`); pendiente publicar la `3.0.1`. Fusionados con squash en `Dev-NET10` el PR 146 (`fix-wizard-revalidation-followups`, `8303d07`) y el PR 145 (`fix-dal-strict-mapping`, `a3de0c2`); no quedan PR de estos changes abiertos. Seguimientos anotados abajo en cada change. Antes (2026-12-05): `fix-sqllogger-lost-entries` (`P-18`, `P-19`) implementado, revisado, archivado y fusionado en `Dev-NET10` (PR 144, `ddf5632`); ramas eliminadas en local y remoto. Antes: `fix-dal-async-cancellation` (`P-17`) implementado, revisado (revisión adversarial aprobada con brechas) y archivado y fusionado en `Dev-NET10` (PR 143, `c8781f3`); rama eliminada en local y remoto. Sin preguntas abiertas en `MEMORY.md` (`Q-13` y `Q-14` resueltas el 2026-12-08). En el backlog: `P-20` a `P-23`, `P-25` a `P-34` y `P-13`.
+**Punto de reanudación (2026-12-08).** `fix-dal-mapping-followups` archivado como `2026-12-08-fix-dal-mapping-followups` y fusionado con squash en `Dev-NET10` (PR 147, `95c5da8`); rama eliminada en local y remoto. `v3.0.0` publicada en nuget.org (PR 148, etiqueta sobre `8ced46e`); notas en `docs/release-notes-3.0.0.md`. Pendiente: llevar `Dev-NET10` al nivel de `master`, publicar las notas en el release de GitHub y la actualización de `IA-Harness`. La parte de seguridad de `P-13` está fusionada en `Dev-NET10` (PR 149, `e14b54d`) y publicada en la `3.0.1` (PR 150, etiqueta sobre `eac73c9`). Fusionados con squash en `Dev-NET10` el PR 146 (`fix-wizard-revalidation-followups`, `8303d07`) y el PR 145 (`fix-dal-strict-mapping`, `a3de0c2`); no quedan PR de estos changes abiertos. Seguimientos anotados abajo en cada change. Antes (2026-12-05): `fix-sqllogger-lost-entries` (`P-18`, `P-19`) implementado, revisado, archivado y fusionado en `Dev-NET10` (PR 144, `ddf5632`); ramas eliminadas en local y remoto. Antes: `fix-dal-async-cancellation` (`P-17`) implementado, revisado (revisión adversarial aprobada con brechas) y archivado y fusionado en `Dev-NET10` (PR 143, `c8781f3`); rama eliminada en local y remoto. Sin preguntas abiertas en `MEMORY.md` (`Q-13` y `Q-14` resueltas el 2026-12-08). En el backlog: `P-20` a `P-23`, `P-25` a `P-34` y `P-13`.
 
 ### Hecho
 
@@ -81,10 +81,10 @@
   - [x] PR 147 fusionado en `Dev-NET10` con squash (`95c5da8`).
   - [ ] Notas de la versión: los prefijos `null` o vacíos se ignoran (antes lanzaban o anulaban a los siguientes); `translate` es anulable y quien implemente `IDaoContext` fuera de la librería recibe `CS8767`.
 - [ ] Decidir `P-13` (menores de la revisión adversarial).
-- [x] `fix-updater-token-over-http` (para la `3.0.1`): implementado, revisado, archivado como `2026-12-08-fix-updater-token-over-http` y fusionado en `Dev-NET10` (PR 149, `e14b54d`) el 2026-12-08. Pendiente: publicar la `3.0.1`.
+- [x] `fix-updater-token-over-http` (para la `3.0.1`): implementado, revisado, archivado como `2026-12-08-fix-updater-token-over-http` y fusionado en `Dev-NET10` (PR 149, `e14b54d`) el 2026-12-08.
   - [x] Revisión adversarial (2026-12-08): aprobada con brechas; menores aplicados.
   - [x] Notas de la `3.0.1` redactadas en `docs/release-notes-3.0.1.md`.
-  - [ ] Publicar la `3.0.1`: PR de `feature/release-3.0.1` a `master` y etiqueta `v3.0.1` (con confirmación del desarrollador).
+  - [x] `3.0.1` publicada el 2026-12-08: PR 150 a `master` y etiqueta `v3.0.1`.
   - [ ] Decidir si se marca la `3.0.0` como obsoleta en nuget.org (desarrollador).
 - [ ] Opcional: eliminar el repositorio de prueba `TestPrivateRelease` (el desarrollador dijo que lo haría) y la demo temporal del asistente WPF.
 - Propuesta sin aprobar: firma Ed25519 de `SHA256SUMS.txt`. Resto del backlog en la tabla de abajo.

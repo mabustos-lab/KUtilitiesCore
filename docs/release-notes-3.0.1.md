@@ -1,6 +1,6 @@
 # Notas de la versión 3.0.1
 
-> Borrador sin publicar. Cubre los cambios desde `v3.0.0`. GitHub genera la lista de PR; lo que sigue se añade a mano (`docs/development_guide.md` §7). Todos los paquetes `KUtilitiesCore.*` se publican con la versión `3.0.1`, pero **solo cambia `KUtilitiesCore.GitHubUpdater`**. No cambian la API pública, los frameworks de destino ni las dependencias.
+> Publicada en nuget.org el 2026-12-08. Cubre los cambios desde `v3.0.0`. GitHub genera la lista de PR; lo que sigue se añade a mano (`docs/development_guide.md` §7). Todos los paquetes `KUtilitiesCore.*` se publican con la versión `3.0.1`, pero **solo cambia `KUtilitiesCore.GitHubUpdater`**. No cambian la API pública, los frameworks de destino ni las dependencias.
 
 ## Corrección de seguridad (KUtilitiesCore.GitHubUpdater)
 
