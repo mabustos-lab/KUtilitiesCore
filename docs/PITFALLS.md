@@ -220,3 +220,9 @@
 - **Síntoma:** con tipos distintos en la base y en la derivada, el mapeo falla al convertir (`FormatException` en `Translate<T>()`, `DataException` en `WithResult<T>()`).
 - **Causa:** la reflexión devuelve las dos propiedades y ambas reciben el valor de la misma columna.
 - **Prevención:** no ocultes propiedades con `new` en modelos de mapeo.
+
+### El actualizador no envía el token por `http`
+- **Fecha/Estado:** 2026-12-08 · resuelta (`fix-updater-token-over-http`)
+- **Síntoma:** un repositorio privado servido por `http` (GitHub Enterprise interno) termina en `Failed` con `NotFound` o `Unauthorized` al descargar por la ruta heredada.
+- **Causa:** con una URL que no es `https` la solicitud es anónima, para no mandar el token en claro.
+- **Prevención:** configura el servidor y las URL con `https`.

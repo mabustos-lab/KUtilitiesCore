@@ -170,7 +170,7 @@ sequenceDiagram
 
 | Tipo | Miembros |
 |---|---|
-| `GitHubAssetDownloader` | `(IGitHubTokenProvider, HttpMessageHandler? = null)`; evento `DownloadProgress`; `Task DownloadAssetAsync(GitHubAsset, string destinationPath, CancellationToken)` (por la API, lanza `GitHubUpdateException`; borra el archivo ante fallo); `Task DownloadAsync(string url, string destinationPath, CancellationToken)` (heredada: no lanza, informa con `Failed`) |
+| `GitHubAssetDownloader` | `(IGitHubTokenProvider, HttpMessageHandler? = null)`; evento `DownloadProgress`; `Task DownloadAssetAsync(GitHubAsset, string destinationPath, CancellationToken)` (por la API, lanza `GitHubUpdateException`; borra el archivo ante fallo); `Task DownloadAsync(string url, string destinationPath, CancellationToken)` (heredada: no lanza, informa con `Failed`; el token solo viaja si la URL es `https`) |
 | `DownloadProgressEventArgs : EventArgs` | `Status`, `Progress`, `Exception`; `static Create(...)` |
 | `DownloadStatus` (enum) | `Wait`, `Downloading`, `Downloaded`, `Failed` |
 
@@ -199,10 +199,10 @@ sequenceDiagram
 ### Contratos de comportamiento
 
 - **Canales:** `Stable` solo ofrece releases sin `Prerelease` y sin identificador de prelanzamiento en el tag; `PreRelease` ofrece estables y prelanzamientos. **Ningún canal ofrece `Draft`.** El filtro de texto `UpdateChannel` se aplica además. Gana la mayor versión SemVer, no la más reciente por fecha. Los tags no SemVer se ignoran con un aviso en `Trace`.
-- **Descarga:** primera solicitud a `asset.Url` con `Accept: application/octet-stream` y `Authorization`; las redirecciones (301/302/303/307/308) se siguen a mano, solo a `https`, máximo 5, **sin** `Authorization`.
+- **Descarga:** primera solicitud a `asset.Url` con `Accept: application/octet-stream` y `Authorization` (solo si la URL es `https`); las redirecciones (301/302/303/307/308) se siguen a mano, solo a `https`, máximo 5, **sin** `Authorization`.
 - **Integridad:** con `RequireChecksum`, `SHA256SUMS.txt` (máx. 1 MB) se valida **antes** de bajar el instalador; el instalador se descarga a un temporal, se compara su SHA-256 y solo entonces se mueve al destino y se emite `Downloaded`. Si algo falla o se cancela, se borra el temporal y un archivo previo en el destino se conserva. `SHA256SUMS.txt` nunca se elige como instalador. La ruta heredada `DownloadUpdateAsync` no verifica.
 - **Hilos y recursos:** una instancia admite descargas concurrentes; el `HttpMessageHandler` inyectado no se libera y debe tener `AllowAutoRedirect = false` (también al final de una cadena de `DelegatingHandler`).
-- **URL de la API:** las APIs nuevas exigen `API_URL` con `https` (`InvalidConfiguration`); `GetLatestReleaseAsync` no envía el token si no es `https`. `DownloadProgress` se dispara en el hilo de la continuación.
+- **URL de la API:** las APIs nuevas exigen `API_URL` con `https` (`InvalidConfiguration`); `GetLatestReleaseAsync` no envía el token si no es `https`. Ninguna ruta envía el token a una URL que no sea `https`: `DownloadAsync` y el respaldo a `BrowserDownloadUrl` de `DownloadUpdateAsync` hacen entonces la solicitud de forma anónima (desde la `3.0.1`). `DownloadProgress` se dispara en el hilo de la continuación.
 - **Cancelación:** `OperationCanceledException` sin envolver en las APIs que lanzan; `Canceled` en `TryCheckForUpdatesAsync`.
 
 ## 4. Dependencias y paquetes
