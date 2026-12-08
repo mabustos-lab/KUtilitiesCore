@@ -35,14 +35,16 @@ namespace KUtilitiesCore.GitHubUpdaterTests
             => ManagerFactory.Create(handler, ManagerFactory.CreateInfo("1.0.0", pattern: "*.msi"));
 
         [TestMethod]
-        public async Task DownloadAsync_HttpUrlWithToken_SendsAnonymousRequestAndSavesFile()
+        [DataRow(HttpUrl)]
+        [DataRow("ws://github.example.com/o/r/releases/download/v1/Setup.msi")]
+        public async Task DownloadAsync_NonHttpsUrlWithToken_SendsAnonymousRequestAndSavesFile(string url)
         {
             using var dir = new TempDirectory();
             string path = dir.Combine("a.bin").EnsureDirectory();
-            var handler = new FakeHttpMessageHandler().When(HttpUrl, _ => FakeHttpMessageHandler.RespondBytes(Content));
+            var handler = new FakeHttpMessageHandler().When(url, _ => FakeHttpMessageHandler.RespondBytes(Content));
             var downloader = Downloader(handler, out var events);
 
-            await downloader.DownloadAsync(HttpUrl, path);
+            await downloader.DownloadAsync(url, path);
 
             Assert.IsNull(handler.Requests.Single().Authorization);
             CollectionAssert.AreEqual(Content, File.ReadAllBytes(path));
@@ -70,12 +72,15 @@ namespace KUtilitiesCore.GitHubUpdaterTests
             var handler = new FakeHttpMessageHandler()
                 .When(HttpUrl, _ => FakeHttpMessageHandler.Redirect(HttpsUrl))
                 .When(HttpsUrl, _ => FakeHttpMessageHandler.RespondBytes(Content));
-            var downloader = Downloader(handler, out _);
+            var downloader = Downloader(handler, out var events);
+            string path = dir.Combine("a.bin").EnsureDirectory();
 
-            await downloader.DownloadAsync(HttpUrl, dir.Combine("a.bin").EnsureDirectory());
+            await downloader.DownloadAsync(HttpUrl, path);
 
             Assert.HasCount(2, handler.Requests);
             Assert.IsTrue(handler.Requests.All(r => r.Authorization == null));
+            CollectionAssert.AreEqual(Content, File.ReadAllBytes(path));
+            Assert.AreEqual(DownloadStatus.Downloaded, events.Last().Status);
         }
 
         [TestMethod]

@@ -28,3 +28,8 @@ No se eliminó ni se debilitó ninguna aserción. A `CreateIssueAsync_SendsProvi
 ## No ejecutado
 
 Pruebas contra un GitHub real (`KUTILS_IT_*` sin definir).
+
+## Tras la revisión adversarial
+
+- Pruebas reforzadas con casos `ws://` (mueren los mutantes M1, M8 y M10 del informe) y con el resultado de la descarga redirigida.
+- Solución: 825 pruebas, 758 correctas, 67 omitidas, 0 con errores; 0 warnings en `Debug` y `Release`.

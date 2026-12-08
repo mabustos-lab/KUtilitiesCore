@@ -81,8 +81,10 @@
   - [x] PR 147 fusionado en `Dev-NET10` con squash (`95c5da8`).
   - [ ] Notas de la versión: los prefijos `null` o vacíos se ignoran (antes lanzaban o anulaban a los siguientes); `translate` es anulable y quien implemente `IDaoContext` fuera de la librería recibe `CS8767`.
 - [ ] Decidir `P-13` (menores de la revisión adversarial).
-- [ ] `fix-updater-token-over-http` (rama `fix/fix-updater-token-over-http`, para la `3.0.1`): implementado y verificado el 2026-12-08; con commit; pendiente de revisión adversarial, archivo y PR.
-  - [ ] Notas de la `3.0.1`: las descargas heredadas a una URL `http` ya no envían el token; un repositorio privado servido por `http` deja de descargar (usa `https`).
+- [ ] `fix-updater-token-over-http` (rama `fix/fix-updater-token-over-http`, para la `3.0.1`): implementado y verificado el 2026-12-08; con commit; pendiente de PR.
+  - [x] Revisión adversarial (2026-12-08): aprobada con brechas; menores aplicados.
+  - [ ] Notas de la `3.0.1`: las descargas heredadas a una URL `http` ya no envían el token; la `3.0.0` y la `2.0.1.1` lo enviaban en claro, así que quien las usara con URL `http` debe **revocar el token**; un repositorio privado servido por `http` deja de descargar (usa `https`), y su error 401/404 menciona un token que no se envió.
+  - [ ] Decidir si se marca la `3.0.0` como obsoleta en nuget.org (desarrollador).
 - [ ] Opcional: eliminar el repositorio de prueba `TestPrivateRelease` (el desarrollador dijo que lo haría) y la demo temporal del asistente WPF.
 - Propuesta sin aprobar: firma Ed25519 de `SHA256SUMS.txt`. Resto del backlog en la tabla de abajo.
 
@@ -128,6 +130,8 @@ Inicializar el AI Harness en KUtilitiesCore (2026-11-30).
 | P-30 | Una propiedad ocultada con `new` hace que el mapeo de `Dal` asigne la de la base y la derivada desde la misma columna; con tipos distintos falla. Posible arreglo: quedarse con la más derivada | Revisión adversarial de `fix-dal-mapping-followups` (2026-12-08); comportamiento previo | Aprobación (change aparte; cambia comportamiento observable) |
 | P-31 | El token del actualizador viaja, por `https`, a cualquier host que figure en `asset.Url`, en la URL de `DownloadAsync` o en `API_URL`. Posible arreglo: lista de hosts permitidos configurable (versión MENOR; sin romper GitHub Enterprise) | Decisión D2 de `fix-updater-token-over-http` (2026-12-08) | Aprobación (change aparte) |
 | P-32 | Extraer la comprobación «URI absoluto `https`», repetida seis veces en `GitHubUpdater` | Regla de la tercera repetición (`AGENTS.md` §2) | Aprobación (change aparte) |
+| P-33 | `GitHubIssueReporter.CreateIssueAsync` sigue redirecciones automáticas: ante un `301` o `302` .NET repite como `GET` sin cuerpo y el método termina con éxito sin crear el issue (repositorio renombrado o transferido). Posible arreglo: `AllowAutoRedirect = false` y tratar el `3xx` como error | Revisión adversarial de `fix-updater-token-over-http` (2026-12-08); comportamiento previo | Aprobación (change aparte) |
+| P-34 | `ARCHITECTURE.md` §4.5 describe las redirecciones manuales como si valieran para todo; `GetLatestReleaseAsync` y `CreateIssueAsync` usan redirección automática (sin fuga: .NET borra `Authorization`) | Misma revisión | Aprobación (archivo protegido) |
 | P-15 | Decidir la nulabilidad de `translate` en `ExecuteReader`, `ExecuteReaderAsync` y `ExecuteReaderCore` de `Dal`: se declara `IDataReaderConverter` no anulable, pero la implementación acepta `null` y usa `DataReaderConverter.GetDefault()` | Hallazgo de `eliminate-test-warnings` (2026-12-03) | Hecho el 2026-12-08: `IDataReaderConverter?` (change `fix-dal-mapping-followups`) |
 | P-03 | Eliminar los 30 warnings de los proyectos de pruebas (22 `CS86xx`, 8 `MSTEST0056`) en un change que solo toque pruebas, y actualizar `AGENTS.md` §3 y §8 a «cero warnings» en toda la solución | Decidido en `Q-05` (2026-12-03) | Hecho el 2026-12-03 (change `eliminate-test-warnings`); archivado, PR 132 |
 | P-04 | Configuración de calidad compartida: `.editorconfig` y, opcionalmente, `Directory.Build.props` con `TreatWarningsAsErrors` en librerías | Hoy no hay analizadores ni formato común | ADR pendiente |

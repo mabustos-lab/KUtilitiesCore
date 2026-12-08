@@ -31,6 +31,8 @@ if (resultado.Status == UpdateCheckStatus.UpdateAvailable)
 
 Un token presente en la PC del cliente puede ser extraído por quien use el equipo; DPAPI solo protege frente a otros usuarios y al robo del disco. Use un token *fine-grained* de solo lectura y, si es posible, un servicio propio que emita tokens de corta duración detrás de `IGitHubTokenProvider`.
 
+Desde la `3.0.1` el token solo viaja a URL `https`; con otro esquema la solicitud es anónima. Las versiones `3.0.0` y anteriores podían enviarlo en claro en las descargas por URL `http`: **si las usaste así, revoca ese token**.
+
 ## Migración desde 2.x (versión 3.0, cambio incompatible)
 
 - `new AppUpdateInfo(servicio, ruta)` → `new AppUpdateInfo(ruta)`; se eliminan `GetToken()`, `SetPlaintextToken` y `EncryptedToken`.

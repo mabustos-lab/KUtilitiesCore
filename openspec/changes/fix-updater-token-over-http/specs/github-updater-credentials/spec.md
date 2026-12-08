@@ -39,3 +39,20 @@ La biblioteca NO DEBE (MUST NOT) enviar `Authorization` en una solicitud cuyo UR
 - **GIVEN** un proveedor que devuelve un token
 - **WHEN** `DownloadAsync` recibe una URL `http` que responde 302 a una URL `https`
 - **THEN** ninguna de las dos solicitudes lleva `Authorization`
+
+### Requirement: Token obtenido del proveedor en cada operación
+Toda operación HTTP de la biblioteca (consulta de releases, descarga de assets, creación de issues) DEBE (MUST) llamar a `IGitHubTokenProvider.GetTokenAsync` justo antes de enviarse y usar el valor devuelto, salvo cuando «El token nunca viaja sin cifrar» lo impida; la biblioteca NO DEBE (MUST NOT) guardarlo en caché entre operaciones.
+
+#### Scenario: Token rotado sin recrear objetos
+- **GIVEN** un proveedor que devuelve `token-a` y luego `token-b`
+- **WHEN** se ejecutan dos consultas seguidas con la misma instancia del servicio
+- **THEN** la primera solicitud lleva `Authorization: token token-a` y la segunda `Authorization: token token-b`
+
+#### Scenario: Una llamada al proveedor por operación
+- **WHEN** se ejecuta una descarga que sigue una redirección
+- **THEN** el proveedor se consulta una sola vez para esa descarga
+
+#### Scenario: Destino sin cifrar
+- **GIVEN** un proveedor que lanza al pedir el token
+- **WHEN** se llama a `DownloadAsync` con una URL `http`
+- **THEN** el proveedor se consulta igualmente, no se envía ninguna solicitud y se emite `Failed` con `Reason = TokenUnavailable`

@@ -497,3 +497,4 @@
 - Cambiar a la `master` antigua rompió 8 enlaces de `.agents/skills`; regenerados con `tools/Sync-AgentSkills.ps1` (16 skills, 0 advertencias).
 - El desarrollador aprobó la propuesta `fix-updater-token-over-http` con las opciones recomendadas (D1 anónima, D2 solo esquema, D3 conservar el token en `https`), incluida la edición de `ARCHITECTURE.md` §4.5.
 - Implementado con TDD: `GitHubHttp.CreateRequest` solo añade `Authorization` a URI `https`. 822 pruebas, 755 correctas, 67 omitidas; 0 warnings en `Debug` y `Release`. No probado contra un GitHub real.
+- Commit `9d58b31` y revisión adversarial en otra sesión (Opus 5.5): aprobada con brechas. A petición del desarrollador se aplicaron los menores (pruebas `ws://`, spec del proveedor de token, XML docs, README) y se anotaron `P-33` y `P-34`. 825 pruebas, 758 correctas, 67 omitidas; 0 warnings en `Debug` y `Release`.

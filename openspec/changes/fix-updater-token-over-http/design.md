@@ -36,7 +36,7 @@ Estado actual relevante (`Dev-NET10`, `4ca44a0`):
 - **Alternativa rechazada:** poner a `null` el token en `DownloadAsync` y en `DownloadForLegacyAsync` según el esquema. Duplica la regla en dos sitios y deja desprotegida cualquier ruta futura.
 - **Alternativa rechazada:** validar en `SendFollowingRedirectsAsync`. Cubre las descargas, pero no `GetReleasesAsync` (que hoy está protegida por otra validación, no por la regla).
 
-### 2. Solicitud anónima, no fallo (D1, opción a — SUPUESTO hasta que el desarrollador decida)
+### 2. Solicitud anónima, no fallo (D1, opción a, decidida el 2026-12-08)
 
 Con token y URI que no es `https`, la solicitud sale sin `Authorization`. Es el mismo criterio que `GetLatestReleaseAsync` adoptó en m7 y conserva el contrato heredado: un repositorio público por `http` sigue descargando; uno privado termina en `Failed` con el 401/404 traducido por `GitHubHttp.CreateFailure`.
 
@@ -51,7 +51,7 @@ Con token y URI que no es `https`, la solicitud sale sin `Authorization`. Es el 
 
 ### 4. `DownloadForLegacyAsync` no cambia su elección de URL
 
-Sigue eligiendo la API con token y `asset.Url` `https`, y `BrowserDownloadUrl` en otro caso. La regla de `CreateRequest` basta para que el respaldo `http` vaya anónimo. Con `BrowserDownloadUrl` `https` el token se sigue enviando (D3, opción a — SUPUESTO): cambio mínimo para un PARCHE.
+Sigue eligiendo la API con token y `asset.Url` `https`, y `BrowserDownloadUrl` en otro caso. La regla de `CreateRequest` basta para que el respaldo `http` vaya anónimo. Con `BrowserDownloadUrl` `https` el token se sigue enviando (D3, opción a, decidida el 2026-12-08): cambio mínimo para un PARCHE.
 
 ### Contratos
 

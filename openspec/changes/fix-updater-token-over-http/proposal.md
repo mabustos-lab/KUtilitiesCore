@@ -23,14 +23,14 @@ Cada afirmación de `P-13` sobre el token se comprobó en el código de `Dev-NET
 ## What Changes
 
 - Regla única de transporte: la biblioteca **solo** añade `Authorization` a una solicitud cuyo URI sea absoluto y `https`. Con cualquier otro esquema la solicitud sale sin `Authorization` (anónima). Se aplica en el punto común que construye las solicitudes (`GitHubHttp.CreateRequest`), de modo que cubre `DownloadAsync(url)`, `DownloadUpdateAsync` y cualquier ruta futura que lo use.
-- `DownloadAsync(url)` con URL `http` y token: descarga anónima (no lanza, conserva su contrato heredado). Un repositorio público sigue funcionando; uno privado termina en `Failed` con la `GitHubUpdateException` del 401/404, como cualquier otra falla de esa ruta. (**SUPUESTO** pendiente de D1.)
-- `DownloadUpdateAsync` con token y respaldo a `BrowserDownloadUrl` `http`: descarga anónima. (**SUPUESTO** pendiente de D1 y D3.)
+- `DownloadAsync(url)` con URL `http` y token: descarga anónima (no lanza, conserva su contrato heredado). Un repositorio público sigue funcionando; uno privado termina en `Failed` con la `GitHubUpdateException` del 401/404, como cualquier otra falla de esa ruta. (D1, decidida el 2026-12-08.)
+- `DownloadUpdateAsync` con token y respaldo a `BrowserDownloadUrl` `http`: descarga anónima. (D1 y D3, decididas el 2026-12-08.)
 - Sin cambios en las rutas que ya cumplen (API nueva, `GetReleasesAsync`, `GetLatestReleaseAsync`, `CreateIssueAsync`); se añaden pruebas de regresión del contrato general donde falten.
 - Comportamiento observable que cambia: una descarga heredada por `http` con token que antes funcionaba contra un servidor que exigía el token por `http` ahora llega anónima. Es la corrección del hueco; no hay consumidor legítimo de ese caso. Ninguna firma pública cambia.
 
 ## Decisiones del desarrollador
 
-Las specs delta y las tareas asumen la opción recomendada de cada una; si se elige otra, se actualizan antes de implementar.
+Decididas el 2026-12-08: la opción recomendada, (a), en las tres.
 
 - **D1. `http` con token: ¿anónima o fallo?** (a) Enviar sin `Authorization` (recomendada: mismo criterio que `GetLatestReleaseAsync` desde m7, conserva el contrato de no lanzar y es compatible con PARCHE). (b) No enviar la solicitud y emitir `Failed` con `GitHubUpdateException` (`InvalidConfiguration`): más explícito, pero rompe descargas públicas por `http` que hoy funcionan. (c) Solo documentar: deja el hueco abierto.
 - **D2. ¿Restringir también el host?** (a) Solo esquema en `3.0.1`; la restricción de host va al backlog como change MENOR con una lista de hosts configurable (recomendada: el descargador no conoce `API_URL`, y una lista fija rompería GitHub Enterprise). (b) Lista fija `github.com` / `api.github.com` en `DownloadAsync(url)`: rompe GitHub Enterprise con token. (c) API nueva ahora (parámetro u opción con los hosts permitidos): es funcionalidad nueva, no PARCHE.
