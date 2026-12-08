@@ -461,4 +461,5 @@
 - Checklist manual de UI aprobado por el desarrollador.
 - Revisión adversarial: rechazada por 1 mayor, corregido con TDD (`ImportWizardViewModel.LoadDataAsync`); 735 pruebas, 668 correctas, 67 omitidas; 0 warnings.
 - Menores 1 y 2 corregidos con TDD por decisión del desarrollador; 738 pruebas, 671 correctas, 67 omitidas; 0 warnings. Resto de menores en la proposal.
-- Pendiente: commit, archivo y PR.
+- Change archivado como `2026-12-07-fix-wizard-revalidation-followups` y specs sincronizadas.
+- Pendiente: push y PR.

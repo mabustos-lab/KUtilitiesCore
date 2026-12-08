@@ -82,7 +82,7 @@ El pipeline DEBE (SHALL) dejar en el error de fila (`DataRow.RowError`) de la ta
 - **THEN** las filas quedan sin error de fila
 
 ### Requirement: Filas borradas excluidas
-La importación DEBE (SHALL) ignorar las filas borradas de la tabla adoptada, tanto si están pendientes de aceptar como si ya no pertenecen a ella: no se mapean, no se validan, no reciben marcas y no aparecen en el resultado.
+La importación DEBE (SHALL) ignorar las filas borradas de la tabla adoptada, tanto si están pendientes de aceptar como si ya no pertenecen a ella: no se mapean, no se validan, no reciben marcas y no aparecen en el resultado. Al leer los datos DEBE (SHALL) retirar las marcas de error que una fila borrada pendiente de aceptar conserve de una validación anterior.
 
 #### Scenario: Fila aceptada y después borrada
 - **WHEN** se borra una fila de una tabla con los cambios aceptados y se vuelve a leer y validar
@@ -91,6 +91,10 @@ La importación DEBE (SHALL) ignorar las filas borradas de la tabla adoptada, ta
 #### Scenario: Borrar la fila con errores
 - **WHEN** se borra la única fila no válida y se vuelve a leer y validar
 - **THEN** la validación es correcta
+
+#### Scenario: Fila con marcas borrada antes de releer
+- **WHEN** una tabla con los cambios aceptados tiene una sola fila no válida, ya marcada por una validación, y esa fila se borra y los datos se vuelven a leer
+- **THEN** la fila borrada no tiene marcas de error, la tabla no informa errores y la lectura no lanza ninguna excepción
 
 #### Scenario: Numeración de los errores tras borrar
 - **WHEN** hay una fila borrada pendiente de aceptar antes de una fila no válida
