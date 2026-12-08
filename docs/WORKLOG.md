@@ -464,3 +464,4 @@
 - Change archivado como `2026-12-07-fix-wizard-revalidation-followups` y specs sincronizadas.
 - PR 146 abierto contra `Dev-NET10`; pendiente de fusión.
 - Segunda revisión adversarial aprobada con brechas: añadidas dos pruebas (cada una detecta su mutación), completadas las notas de versión y corregido D3.
+- PR 146 fusionado en `Dev-NET10` con squash (`8303d07`); eliminadas las ramas ya integradas. Pendiente: PR 145.

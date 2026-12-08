@@ -43,13 +43,13 @@
   - [x] Push, PR 139 y fusión en `Dev-NET10` (2026-12-05).
   - Seguimientos sin abordar de esa revisión:
     - [x] H6, H7 y H8: implementados en `fix-wizard-revalidation-followups` (2026-12-07).
-- [ ] `fix-wizard-revalidation-followups` (rama `fix/fix-wizard-revalidation-followups`): implementado y verificado el 2026-12-07 (0 warnings en `Debug` y `Release`; solución 733 pruebas, 666 correctas, 67 omitidas).
+- [x] `fix-wizard-revalidation-followups` (rama `fix/fix-wizard-revalidation-followups`): implementado y verificado el 2026-12-07 (0 warnings en `Debug` y `Release`; solución 733 pruebas, 666 correctas, 67 omitidas).
   - [x] Checklist manual de UI aprobado por el desarrollador (2026-12-07).
   - [x] Texto de `ARCHITECTURE.md` §4.4 aprobado y aplicado (2026-12-07).
   - [x] Revisión adversarial (2026-12-07): rechazada por 1 mayor (la carga en WPF presentaba el fallo de un suscriptor como error de lectura), corregido; solución 735 pruebas, 668 correctas, 67 omitidas.
   - [x] Menores de la revisión (2026-12-07): corregidos el 1 (recarga con errores previos y suscriptor que lanza) y el 2 (`OnProcessImportFinished` tras un fallo de regla); el resto, en la proposal. Solución 738 pruebas, 671 correctas, 67 omitidas.
   - [x] Archivado el 2026-12-07 y specs sincronizadas (`import-wizard`, `import-wizard-core`, `single-source-import`).
-  - [x] PR 146 abierto contra `Dev-NET10` (2026-12-07); pendiente de fusión.
+  - [x] PR 146 fusionado en `Dev-NET10` con squash (2026-12-07, `8303d07`) y ramas del change eliminadas.
   - [ ] Notas de la versión mayor: excepciones de suscriptores que ahora se propagan; `ImportWizardViewModel.Revalidate()` sin diálogo; Ctrl+D y texto nuevo del aviso; filas borradas sin marcas; en WPF, la excepción de un suscriptor durante `LoadDataCommand` llega al manejador de excepciones no controladas de la aplicación (sin contexto de interfaz puede cerrar el proceso); `OnProcessImportFinished` no se invoca cuando una regla lanza en `RevalidateAfterEdit`.
   - [x] Segunda revisión adversarial (2026-12-07): aprobada con brechas; añadidas las dos pruebas que faltaban.
   - [ ] Seguimiento de la segunda revisión: escenario en `import-wizard` para el suscriptor que lanza al cargar en WPF (en el próximo change que toque esa spec); el XML doc de `Load`/`LoadAsync` dice «estado ya completo» aunque, si lanza `LoadCompleted` en una recarga, no se valida y las vistas conservan los errores anteriores.
