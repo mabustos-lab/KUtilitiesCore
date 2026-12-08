@@ -49,7 +49,7 @@
   - [x] Revisión adversarial (2026-12-07): rechazada por 1 mayor (la carga en WPF presentaba el fallo de un suscriptor como error de lectura), corregido; solución 735 pruebas, 668 correctas, 67 omitidas.
   - [x] Menores de la revisión (2026-12-07): corregidos el 1 (recarga con errores previos y suscriptor que lanza) y el 2 (`OnProcessImportFinished` tras un fallo de regla); el resto, en la proposal. Solución 738 pruebas, 671 correctas, 67 omitidas.
   - [x] Archivado el 2026-12-07 y specs sincronizadas (`import-wizard`, `import-wizard-core`, `single-source-import`).
-  - [ ] Push y PR contra `Dev-NET10`.
+  - [x] PR 146 abierto contra `Dev-NET10` (2026-12-07); pendiente de fusión.
   - [ ] Notas de la versión mayor: excepciones de suscriptores que ahora se propagan; `ImportWizardViewModel.Revalidate()` sin diálogo; Ctrl+D y texto nuevo del aviso; filas borradas sin marcas.
 - [ ] Comprobar el ancho del número de fila en WinForms a 125-150 % de escala.
 - [ ] Publicar los cambios de comportamiento de `import-wizard-validate-on-load` solo en una versión mayor (confirmar con el desarrollador).
