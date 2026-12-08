@@ -18,7 +18,7 @@
 | `KUtilitiesCore.DataAccess` | Biblioteca | netstandard2.1 | Abstracciones: Unit of Work, repositorios, Specification, paginación | [KUtilitiesCore.DataAccess](KUtilitiesCore.DataAccess.md) |
 | `KUtilitiesCore.DataAccess.EfCore` | Biblioteca | net10.0 | Implementación de DataAccess sobre Entity Framework Core | [KUtilitiesCore.DataAccess.EfCore](KUtilitiesCore.DataAccess.EfCore.md) |
 | `KUtilitiesCore.DataAccess.Http` | Biblioteca | net10.0 | Implementación de DataAccess sobre una API REST | [KUtilitiesCore.DataAccess.Http](KUtilitiesCore.DataAccess.Http.md) |
-| `KUtilitiesCore.Encryption` | Biblioteca | net10.0 | Cifrado AES/Base64, DPAPI condicional y hash de contraseñas | [KUtilitiesCore.Encryption](KUtilitiesCore.Encryption.md) |
+| `KUtilitiesCore.Encryption` | Biblioteca | net10.0 | Cifrado AES/Base64, DPAPI (solo Windows) y hash de contraseñas | [KUtilitiesCore.Encryption](KUtilitiesCore.Encryption.md) |
 | `KUtilitiesCore.GitHubUpdater` | Biblioteca | net10.0 | Actualización desde releases de GitHub y reporte de issues | [KUtilitiesCore.GitHubUpdater](KUtilitiesCore.GitHubUpdater.md) |
 | `KUtilitiesCore.Logger` | Biblioteca | netstandard2.0 | Proveedores de logging (archivo, SQL Server, depuración) | [KUtilitiesCore.Logger](KUtilitiesCore.Logger.md) |
 | `KUtilitiesCore.MVVM` | Biblioteca | net10.0 | Núcleo MVVM: ViewModels, comandos, enlace de eventos | [KUtilitiesCore.MVVM](KUtilitiesCore.MVVM.md) |
@@ -85,17 +85,22 @@ Se leyeron solo para extraer ejemplos de uso.
 
 No hay proyectos de pruebas para `KUtilitiesCore.DataAccess.EfCore`, `KUtilitiesCore.DataAccess.Http` ni `KUtilitiesCore.Encryption` (No determinado si se prueban de forma indirecta).
 
+## Documentos de entrada e históricos
+
+| Carpeta | Papel |
+|---|---|
+| [briefs/](briefs/) | Entrada de ideas: el resumen del problema que origina un change de OpenSpec. No es especificación. |
+| [archive/](archive/README.md) | Histórico no vigente. |
+
 ## Supuestos y lagunas
 
 - **Fuente de verdad.** Los `.csproj` y el código prevalecen sobre `AGENTS.md` y los `README.md` de cada proyecto, que se trataron como datos y se citaron solo cuando el código los confirma.
 - **Cadena de dependencias de `AGENTS.md`.** Indica `MVVM → MVVM.Messaging`, pero los `.csproj` no contienen esa referencia (`MVVM.Messaging` no referencia a nadie). Las wikis usan las referencias reales.
 - **Paginación en `DataAccess`.** `AGENTS.md` afirma que `Paging/` está excluido de la compilación en `Dal` y `DataAccess`. En el código, solo `Dal` lo excluye; `KUtilitiesCore.DataAccess` no tiene `Compile Remove` y compila `Paging/`.
 - **`SkipPagination`.** Su nombre y comentario ("omitir la paginación") contradicen su uso en `SpecificationEvaluator` de EfCore, que pagina solo cuando vale `true`. No determinado si es intencional.
-- **DPAPI en `Encryption`.** `GetDPAPIEncryptionService` y `DPAPIEncryptServise` quedan bajo directivas condicionales (`WINDOWS` / `windows`) que ningún `.csproj` define; no forman parte del API compilado.
 - **`Newtonsoft.Json` en `KUtilitiesCore`.** Está referenciado, pero para `net10.0` el código usa `System.Text.Json`; las sobrecargas Newtonsoft de `ToJson`/`FromJson` están bajo `#else` y no se compilan.
 - **Paquetes sin uso verificado.** `Microsoft.Extensions.Http.Polly` en `DataAccess.Http` no se usa en el código fuente.
-- **Clave embebida.** `AppUpdateInfo` (GitHubUpdater) usa una clave AES literal por defecto. Su valor no se reproduce en esta wiki.
 - **Comportamiento de `Dal` según `AGENTS.md`.** Los contratos del hook `OnConnectionOpened` y de `SaveChanges` se documentaron solo con lo visible en el código y sus comentarios XML; el detalle completo de los valores devueltos por `DaoUnitOfWork.SaveChanges` no se repite en la wiki.
 - **Entorno de ejecución.** Nada se compiló ni ejecutó: los ejemplos se escribieron contra los miembros públicos leídos en el código, no contra una compilación real.
-- **Archivos preexistentes en `docs/`.** `openspec-tasks-mandatory-steps.md` y la carpeta `superpowers/` ya existían; no se modificaron ni forman parte de esta wiki.
+- **Archivos preexistentes en `docs/`.** `openspec-tasks-mandatory-steps.md` ya existía y no forma parte de esta wiki.
 - **Seguridad.** No se leyeron `secrets.json`, `.env`, `*.pfx` ni `*.snk`; tampoco `*.csproj.user`. Las configuraciones de ejemplo usan valores ficticios o `<redacted>`.

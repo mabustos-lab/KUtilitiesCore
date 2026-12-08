@@ -2,19 +2,18 @@
 
 ## Purpose
 
-Garantiza la higiene de compilación de las 12 librerías de KUtilitiesCore: build sin warnings, tipos de referencia que aceptan valores NULL habilitados en todos los proyectos de librería, documentación XML pública completa en español y sin APIs obsoletas.
+Garantiza la higiene de compilación de KUtilitiesCore: toda la solución, librerías y pruebas, compila sin warnings. En las 14 librerías exige además tipos de referencia que aceptan valores NULL habilitados, documentación XML pública completa en español y sin APIs obsoletas.
 
 ## Requirements
 
 ### Requirement: Compilación sin warnings en proyectos de librería
 
-Todos los proyectos de librería de la solución DEBEN (MUST) compilar sin emit warnings; los proyectos de test quedan explícitamente fuera de este requisito. La verificación DEBE (MUST) hacerse con un build completo de la solución, no incremental, para evitar falsos negativos por caché de compilación.
+Todos los proyectos de librería de la solución DEBEN (MUST) compilar sin emit warnings. La verificación DEBE (MUST) hacerse con un build completo de la solución, no incremental, para evitar falsos negativos por caché de compilación.
 
 #### Scenario: Build completo de la solución
 
 - **WHEN** se ejecuta `dotnet build KUtilitiesCore.sln --no-incremental`
-- **THEN** la compilación finaliza con 0 errores y 0 warnings atribuibles a los 12 proyectos de librería
-- **AND** los 28 warnings preexistentes de los 6 proyectos de test permanecen sin cambios (fuera de alcance)
+- **THEN** la compilación finaliza con 0 errores y 0 warnings atribuibles a los 14 proyectos de librería (incluidos los nuevos `KUtilitiesCore.Data.Wizard` y `KUtilitiesCore.Data.WPF`)
 
 ### Requirement: Nulabilidad habilitada en todos los proyectos de librería
 
@@ -66,3 +65,39 @@ La meta de 0 warnings NO PODRÁ (MUST NOT) alcanzarse mediante `NoWarn` global, 
 
 - **WHEN** se inspeccionan los `.csproj` y el código fuente de las librerías tras el cambio
 - **THEN** no aparece ningún `NoWarn` nuevo que silencie las familias CS1591/CS86xx/CS87xx, y toda directiva `#pragma warning disable` existente cuenta con justificación documentada en su commit
+
+### Requirement: Nulabilidad habilitada en los proyectos nuevos
+Los proyectos de librería `KUtilitiesCore.Data.Wizard` y `KUtilitiesCore.Data.WPF` DEBEN (SHALL) declarar `<Nullable>enable</Nullable>` desde su creación, igualando al resto de librerías.
+
+#### Scenario: Configuración de Nullable en los csproj nuevos
+- **WHEN** se inspeccionan los `.csproj` de `KUtilitiesCore.Data.Wizard` y `KUtilitiesCore.Data.WPF`
+- **THEN** ambos declaran `<Nullable>enable</Nullable>`
+
+### Requirement: Compilación sin warnings en proyectos de pruebas
+
+Todos los proyectos de pruebas de la solución DEBEN (MUST) compilar sin warnings, tanto en `Debug` como en `Release`, de modo que cualquier warning de la solución sea una regresión.
+
+#### Scenario: Solución completa sin warnings
+
+- **WHEN** se ejecuta `dotnet build KUtilitiesCore.sln --no-incremental` en `Debug` y en `Release`
+- **THEN** cada compilación finaliza con 0 errores y 0 warnings
+
+#### Scenario: Warning nuevo en una prueba
+
+- **GIVEN** una prueba nueva que introduce un warning
+- **WHEN** se compila la solución
+- **THEN** el total deja de ser 0 y la definición de terminado no se cumple
+
+### Requirement: Warnings de pruebas resueltos sin supresiones
+
+Los proyectos de pruebas NO DEBEN (MUST NOT) alcanzar los cero warnings con `NoWarn`, `#pragma warning disable`, el operador `!`, inicializadores `= null!` ni cambiando su configuración `Nullable`. La corrección DEBE (MUST) reflejar el flujo real de valores `null` y conservar el comportamiento de las pruebas.
+
+#### Scenario: Revisión de las correcciones
+
+- **WHEN** se revisan los cambios del código de pruebas
+- **THEN** no aparece ningún `NoWarn`, `#pragma warning disable`, operador `!` ni `= null!` nuevo, y ningún `.csproj` cambia
+
+#### Scenario: Mismas pruebas y mismos resultados
+
+- **WHEN** se ejecuta la suite completa antes y después de las correcciones
+- **THEN** el número de pruebas, sus nombres visibles y el resultado de cada una son los mismos

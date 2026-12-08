@@ -1,35 +1,68 @@
 schema: spec-driven
 
-# Project context (optional)
-# This is shown to AI when creating artifacts.
+# Contexto del proyecto: OpenSpec lo inyecta en cada artefacto.
+# Fusionado el 2026-11-30 (inicialización del AI Harness) sin borrar el contexto anterior.
 context: |
   Tech stack: C# / .NET (Multi-target: net10.0, netstandard2.0, netstandard2.1).
   Domain: Suite of core utility libraries providing base functionality for .NET applications (Encryption, MVVM, DataAccess, DAL, EF Core, HTTP, Logging, GitHubUpdater).
   Architecture: Based on SOLID principles. Uses an abstraction-first approach where `KUtilitiesCore.DataAccess` defines interfaces implemented by multiple providers (`Dal`, `EfCore`, `Http`).
-  Conventions: 
+  Conventions:
     - Code identifiers (classes, methods, variables) must be in English following Microsoft naming conventions (PascalCase / camelCase / _camelCase).
     - ALL documentation, XML doc comments (`/// <summary>`), and technical artifacts must be written in SPANISH.
     - Nullable reference types: all library projects use `Nullable enable` (Dal and Data flipped in the eliminate-build-warnings change) except `KUtilitiesCore.DataAccess`/`DataAccess.Http` which keep `Nullable disable` (oblivious contracts, docs-only/zero warnings); match the existing project setting.
   Workflow: TDD (Test-Driven Development) is required. Interfaces and contracts must be defined and documented before implementation.
 
-# Per-artifact rules (optional)
+  Perfil (AI Harness): librerías .NET 10 publicadas como NuGet; componentes WPF (Data.WPF) y WinForms (Data.Win) de librería; clientes de SQL Server (Dal, Logger, DataAccess.EfCore) sin proyecto de base de datos; sin API HTTP propia y sin interfaz web.
+  Idioma de los artefactos: español (proposal, design, specs, tasks, reportes); identificadores y nombres de pruebas en inglés.
+  Reglas de negocio: salen del código, de las specs vivas (openspec/specs/) y del desarrollador. No inventes requisitos: lo que falte se registra como pregunta en docs/MEMORY.md y se marca SUPUESTO en el artefacto.
+  Rebanada vertical: un módulo grande se planea como épica de changes; cada change cruza todas las capas que toca (abstracción → implementación → UI → pruebas → documentación) y se prueba de punta a punta.
+  Fuentes que debes leer (en este orden de precedencia):
+    - docs/base-standards.md (constitución, fuente única de reglas transversales)
+    - AGENTS.md (comandos, límites, testing y DoD)
+    - docs/adr/ARCHITECTURE.md (límites entre proyectos, contratos de comportamiento vigentes y ADR)
+    - docs/openspec-tasks-mandatory-steps.md (pasos obligatorios de tasks.md, con el perfil ya resuelto)
+    - docs/reuse-first.md (reutilizar antes de construir)
+    - docs/ia-harness-wpf.md (solo si el change toca Data.WPF)
+    - docs/development_guide.md (build, pruebas, publicación)
+    - docs/README.md y docs/KUtilitiesCore.<Proyecto>.md (wiki por proyecto)
+    - IA-Specs/skills/ (skills del proyecto: adversarial-review, mutation-testing, update-docs, commit...)
+
+# Reglas por artefacto (IDs válidos del esquema spec-driven: proposal, specs, design, tasks).
+# Las reglas anteriores bajo _global, spec y library no las aplicaba OpenSpec (IDs desconocidos);
+# se reubicaron aquí sin perder contenido.
 rules:
-  # Global: apply basic project standards to all artifacts
-  _global:
-    - Follow SOLID principles to ensure maintainability and extensibility.
-    - Documentation and XML comments MUST be in Spanish; code MUST be in English.
-    - Refer to AGENTS.md as the authoritative source for build/test commands and project structure.
-    - Touch only what the task needs—no drive-by refactors or reformatting.
-
-  # Rules for implementation tasks
+  proposal:
+    - "Si el cambio es grande, preséntalo como épica: lista ordenada de changes, cada uno entregable y probado de punta a punta."
+    - "Lista los proyectos afectados (p. ej. DataAccess, Dal, Data.Wizard, Data.WPF) y, por cada capa que no se toque, el motivo."
+    - "Indica la capability de openspec/specs/ que modifica o crea y, si aplica, el ADR o change archivado del que parte."
+    - "Declara qué API pública cambia y si el cambio es incompatible para consumidores de los paquetes NuGet o para implementadores externos de DataAccess."
+    - "Incluye una sección Fuera de alcance."
+    - "Follow SOLID principles to ensure maintainability and extensibility."
+    - "Documentation and XML comments MUST be in Spanish; code MUST be in English."
+  specs:
+    - "Cada requisito describe un comportamiento observable de la API pública; los escenarios cubren rutas de error (excepción concreta y su mensaje en español), colecciones vacías, grandes volúmenes y concurrencia cuando aplique."
+    - "Los errores se especifican por tipo de excepción (p. ej. DataAccessException, ArgumentNullException) y condición que la dispara; no hay códigos HTTP ni ErrorCode de SP porque el proyecto no expone API ni define procedimientos."
+    - "Touch only what the task needs: no drive-by refactors or reformatting."
+  design:
+    - "Contratos antes que implementación: firmas públicas, propiedad de recursos (quién libera qué), hilos y orden de llamadas, con su XML doc en español."
+    - "Respeta los límites de AGENTS.md §4 y docs/adr/ARCHITECTURE.md §3: DataAccess no depende de nadie; Dal, EfCore y Http no dependen entre sí; Data.Wizard no referencia UI."
+    - "Incluye una sección Reutilización (docs/reuse-first.md) con la opción elegida por componente y su motivo."
+    - "Documenta las decisiones clave y las alternativas rechazadas (luego pasan a XML doc remarks o a un ADR)."
+    - "Avoid InternalsVisibleTo; keep internal types managed via public gateways (e.g., DaoContext)."
+    - "Ensure target compatibility (net10.0; netstandard2.1 in DataAccess; netstandard2.0 in Logger) where required."
+    - "XML doc comments should explain the purpose and why, not just what the code does; include example tags for public APIs when usage is non-obvious."
+    - "Respect project-specific Nullable settings."
   tasks:
-    - Break tasks into small, atomic chunks.
-    - "Follow TDD: write failing tests before implementation code."
-    - Verify all changes using `dotnet build KUtilitiesCore.sln` and `dotnet test --solution KUtilitiesCore.sln` (MTP experience under SDK 10).
-    - For specific projects, use targeted tests (e.g., `dotnet test KUtilitiesCore.DataAccessTests`).
-
-  # Rules for implementation plans and specs
-  spec:
+    - "Lee docs/openspec-tasks-mandatory-steps.md antes de escribir tasks.md: Paso 0 crea la rama feature/<change> o fix/<change> desde Dev-NET10."
+    - "Ordena por capa: abstracción (DataAccess o contrato) → implementación (Dal/EfCore/Http/Data/Data.Wizard) → UI (Data.Win/Data.WPF) → documentación."
+    - "Break tasks into small, atomic chunks, each one verifiable."
+    - "Follow TDD: write failing MSTest tests before implementation code in every touched layer; if the layer has no test project (DataAccess.EfCore, DataAccess.Http), its first task creates it."
+    - "Verify all changes using dotnet build KUtilitiesCore.sln (cero warnings en toda la solución) and dotnet test --solution KUtilitiesCore.sln (MTP experience under SDK 10)."
+    - "For specific projects, use targeted tests (e.g., dotnet test --project KUtilitiesCore.DataAccessTests)."
+    - "Paso N+1: pruebas unitarias con reporte en openspec/changes/<change>/reports/; sin verificación de BD salvo prueba manual pedida por el desarrollador."
+    - "No incluyas los pasos N+2 (curl) ni N+3 (Playwright): el proyecto no tiene API ni web."
+    - "Si el change toca Data.WPF o Data.Win, sustituye el E2E por un checklist manual de UI que redacta el agente y ejecuta el desarrollador."
+    - "Cierra con: actualizar documentación (skill update-docs, wiki del proyecto, docs/adr/ARCHITECTURE.md §4 si cambia un contrato) y entrada en docs/WORKLOG.md."
     - |
       Implementation plans must follow a structured template including:
       1. Header (Ticket ID/Feature name).
@@ -41,12 +74,17 @@ rules:
       7. Exception/Error Model.
       8. Dependencies.
       9. Verification Steps.
+    - "Refer to AGENTS.md as the authoritative source for build/test commands and project structure."
 
-  # Library-specific implementation rules
-  library:
-    - Ensure target compatibility (net10.0) where required.
-    - XML doc comments should explain the "purpose" and "why", not just "what" the code does.
-    - Include `<example>` tags in XML documentation for public APIs when usage is non-obvious.
-    - Respect project-specific Nullable settings.
-    - Avoid `InternalsVisibleTo`; keep internal types managed via public gateways (e.g., `DaoContext`).
-
+# Guía por operación (campo soportado: guidance).
+operations:
+  apply:
+    guidance:
+      - "Una tarea a la vez: implementa, verifica (build + pruebas del módulo) y marca [x] antes de pasar a la siguiente."
+      - "Regla post-apply (docs/base-standards.md §6): una petición de cambio entre apply y archive actualiza primero specs, escenarios y tasks.md en la sección que corresponda; después se implementa y se vuelve a verificar."
+      - "Si una tarea revela una contradicción o un hueco en la spec, detente y pregunta; no lo resuelvas en silencio."
+  archive:
+    guidance:
+      - "Archiva solo con la DoD de AGENTS.md §8 cumplida y el reporte del paso N+1 (y el checklist manual de UI si aplica) registrado en reports/."
+      - "Antes de archivar sugiere una revisión independiente con el skill adversarial-review en otra sesión."
+      - "Tras archivar: commit docs(openspec): archivar cambio <nombre> y sincronizar specs, separado del commit feat."

@@ -1,5 +1,6 @@
 using KUtilitiesCore.Data.DataImporter;
 using KUtilitiesCore.Data.DataImporter.Interfaces;
+using KUtilitiesCore.Data.WPF.Properties;
 using System.IO;
 
 namespace KUtilitiesCore.Data.WPF.Importer
@@ -28,10 +29,10 @@ namespace KUtilitiesCore.Data.WPF.Importer
         /// </summary>
         public static IReadOnlyList<DelimiterOption> DefaultDelimiterOptions { get; } =
         [
-            new DelimiterOption("Coma (,)", ","),
-            new DelimiterOption("Punto y coma (;)", ";"),
-            new DelimiterOption("Pipe (|)", "|"),
-            new DelimiterOption("Tabulación", "\t")
+            new DelimiterOption(Strings.CsvConfig_CommaDelimiter, ","),
+            new DelimiterOption(Strings.CsvConfig_SemicolonDelimiter, ";"),
+            new DelimiterOption(Strings.CsvConfig_PipeDelimiter, "|"),
+            new DelimiterOption(Strings.CsvConfig_TabDelimiter, "\t")
         ];
 
         /// <summary>

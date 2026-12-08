@@ -22,6 +22,7 @@ namespace KUtilitiesCore.Data.WinTests
             public DataTable? MockDataTableToReturn { get; set; }
             public string? LastMessageShown { get; private set; }
             public MessageBoxIcon LastMessageIcon { get; private set; }
+            public bool? WaitCursorWhenMessageShown { get; private set; }
 
             /// <summary>Simula un fallo crítico dentro del pipeline de importación para probar el manejo de errores.</summary>
             [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -98,6 +99,13 @@ namespace KUtilitiesCore.Data.WinTests
             public Button GetImportButton => this.btnImport;
             public Button GetCancelButton => this.btnCancel;
             public ToolStripStatusLabel GetWarningLabel => this.tsslWarning;
+            public Task LoadDataAsyncFromReader() => base.LoadDataAsync();
+            /// <summary>Entrega un atajo al formulario como lo hace WinForms antes que el control con el foco.</summary>
+            public bool SimulateShortcut(Keys keys)
+            {
+                var message = new Message();
+                return ProcessCmdKey(ref message, keys);
+            }
             public override void LoadData()
             {
                 LoadedDataTable = GetSampleDataTable();
@@ -132,6 +140,11 @@ namespace KUtilitiesCore.Data.WinTests
                     return _tableFactory();
                 }
             }
+            /// <summary>Carga una tabla arbitraria a través de la misma vía que la carga real.</summary>
+            public void SimulateLoad(DataTable table)
+            {
+                LoadedDataTable = table;
+            }
             public void SimulateCorrectingMapping()
             {
                 dgvMapping.Rows[1].Cells[1].Value = "Columna1";
@@ -144,6 +157,11 @@ namespace KUtilitiesCore.Data.WinTests
             public void SimulateImport()
             {
                 ImportData();
+            }
+            /// <summary>Programa la revalidación diferida como lo hace terminar la edición de una celda.</summary>
+            public void SimulateScheduledRevalidation()
+            {
+                ScheduleSilentRevalidation();
             }
             /// <summary>Invoca la revalidación silenciosa que dispara la edición de una celda del preview.</summary>
             public void SimulateCellEditRevalidation()
@@ -160,12 +178,17 @@ namespace KUtilitiesCore.Data.WinTests
             {
                 OnConfigOptionsChanged(null, EventArgs.Empty);
             }
+            /// <summary>Notifica un fallo de lectura por la misma vía que la carga.</summary>
+            public void SimulateLoadError(Exception exception) => HandleLoadError(exception);
             public void ClearLastMessage()
             {
                 LastMessageShown = null;
             }
+            /// <summary>Veces que se ejecutó el punto de extensión de fin de proceso.</summary>
+            public int ProcessFinishedCount { get; private set; }
             protected override void OnProcessImportFinished()
             {
+                ProcessFinishedCount++;
                 if (ThrowOnProcessFinished)
                     throw new InvalidOperationException("Fallo crítico simulado en el proceso de importación.");
             }
@@ -174,9 +197,12 @@ namespace KUtilitiesCore.Data.WinTests
             {
                 LastMessageShown = message;
                 LastMessageIcon = msgIcon;
+                WaitCursorWhenMessageShown = UseWaitCursor;
                 Console.WriteLine($"[UI Message]: {message}");
             }
         }
+
+        private const string BackgroundFailureNotice = "Error crítico en la importación. Haga clic o pulse Ctrl+D para ver el detalle.";
 
         private FieldDefinitionCollection GetSampleDefinitions(bool addRule = false)
         {
@@ -533,15 +559,16 @@ namespace KUtilitiesCore.Data.WinTests
                 form.Show();
                 try
                 {
-                    // Act: clic real sobre el botón Importar.
+                    // Requisito «Importación deshabilitada mientras haya errores»: el botón
+                    // queda deshabilitado tras la carga y el clic no tiene efecto.
+                    Assert.IsFalse(form.GetImportButton.Enabled);
                     form.GetImportButton.PerformClick();
 
                     // Assert: el formulario debe permanecer abierto para que el usuario corrija.
                     Assert.AreNotEqual(DialogResult.OK, form.DialogResult,
                         "El clic en Importar NO debe cerrar con OK cuando hay errores de validación.");
                     Assert.IsNull(form.ResultData, "Con errores de validación no debe exponerse resultado.");
-                    Assert.IsNotNull(form.LastMessageShown);
-                    StringAssert.Contains(form.LastMessageShown, "errores de validación");
+                    Assert.IsNull(form.LastMessageShown);
                     Assert.AreNotEqual(0, form.GetGridErrors.Rows.Count,
                         "El grid de errores debería listar los fallos de validación.");
                 }
@@ -628,29 +655,22 @@ namespace KUtilitiesCore.Data.WinTests
                         Thread.Sleep(50);
                     Assert.IsTrue(form.Visible, "El diálogo modal debería estar visible.");
 
-                    // Clic real sobre Importar, ejecutado en el hilo del diálogo.
-                    form.BeginInvoke(new Action(() => form.GetImportButton.PerformClick()));
-
-                    // Esperar a que el clic se procese (mensaje de validación registrado).
-                    sw.Restart();
-                    while (form.LastMessageShown is null && sw.Elapsed < wait && dialogThread.IsAlive)
-                        Thread.Sleep(50);
-
-                    if (dialogThread.IsAlive)
+                    // Requisito «Importación deshabilitada mientras haya errores»: se hace clic en
+                    // el hilo del diálogo y se comprueba que el botón deshabilitado no actúa.
+                    var enabled = true;
+                    form.Invoke(new Action(() =>
                     {
-                        // El diálogo permanece abierto (comportamiento esperado):
-                        // cerrarlo debe retornar la cancelación nativa de Windows.
-                        form.BeginInvoke(new Action(() => form.Close()));
-                        Assert.IsTrue(dialogThread.Join(wait), "El diálogo debería cerrarse tras Close().");
-                        Assert.AreEqual(DialogResult.Cancel, dialogResult,
-                            "Cerrar manualmente un diálogo sin resultado debe retornar DialogResult.Cancel.");
-                    }
-                    else
-                    {
-                        // El clic cerró el diálogo: con errores de validación NO debe haber sido con OK.
-                        Assert.AreNotEqual(DialogResult.OK, dialogResult,
-                            "BUG: el clic en Importar cerró el diálogo modal con OK aun con errores de validación.");
-                    }
+                        enabled = form.GetImportButton.Enabled;
+                        form.GetImportButton.PerformClick();
+                    }));
+                    Assert.IsFalse(enabled);
+                    Assert.IsTrue(dialogThread.IsAlive, "El diálogo debe permanecer abierto.");
+                    Assert.IsNull(form.LastMessageShown);
+
+                    // Cerrar un diálogo sin resultado retorna la cancelación nativa de Windows.
+                    form.BeginInvoke(new Action(() => form.Close()));
+                    Assert.IsTrue(dialogThread.Join(wait), "El diálogo debería cerrarse tras Close().");
+                    Assert.AreEqual(DialogResult.Cancel, dialogResult);
 
                     Assert.IsNull(form.ResultData, "Con errores de validación no debe exponerse resultado.");
                 }
@@ -858,6 +878,540 @@ namespace KUtilitiesCore.Data.WinTests
                 Assert.IsFalse(form.GetImportButton.Enabled, "Sin datos cargados no debe poder importarse.");
             }
         }
+        [STATestMethod]
+        public void Load_InvalidData_DisablesImport_ShowsNotice_AndNoDialog() => WithShownForm(form =>
+        {
+            form.SimulateWithErrorLoadData();
+
+            Assert.IsFalse(form.GetImportButton.Enabled);
+            Assert.IsTrue(form.GetWarningLabel.Visible);
+            Assert.AreEqual("Los datos contienen 1 error; corrija las celdas o el mapeo.", form.GetWarningLabel.Text);
+            Assert.HasCount(1, form.GetGridErrors.Rows);
+            Assert.IsNull(form.LastMessageShown);
+        });
+
+        [STATestMethod]
+        public void Load_SeveralErrors_ShowsPluralNotice() => WithShownForm(form =>
+        {
+            form.SimulateWithErrorColumnNameLoadData(); // Edad ignorada: general + una por fila.
+
+            var count = form.GetGridErrors.Rows.Count;
+            Assert.IsGreaterThan(1, count);
+            Assert.AreEqual($"Los datos contienen {count} errores; corrija las celdas o el mapeo.", form.GetWarningLabel.Text);
+        });
+
+        [STATestMethod]
+        public void CorrectingTheCell_ReenablesImport() => WithShownForm(form =>
+        {
+            form.SimulateWithErrorLoadData();
+
+            form.LoadedDataTable!.Rows[1]["Edad"] = "25";
+            form.SimulateCellEditRevalidation();
+
+            Assert.IsTrue(form.GetImportButton.Enabled);
+            Assert.IsFalse(form.GetWarningLabel.Visible);
+        });
+
+        [STATestMethod]
+        public void CorrectingTheMapping_ReenablesImport() => WithShownForm(form =>
+        {
+            form.SimulateWithErrorColumnNameLoadData();
+            Assert.IsFalse(form.GetImportButton.Enabled);
+
+            form.SimulateMappingChange();
+            var deadline = DateTime.UtcNow.AddSeconds(3);
+            while (!form.GetImportButton.Enabled && DateTime.UtcNow < deadline)
+            {
+                Application.DoEvents();
+                Thread.Sleep(25);
+            }
+
+            Assert.IsTrue(form.GetImportButton.Enabled);
+        });
+
+        [STATestMethod]
+        public void StaleData_KeepsReloadNoticeAfterRevalidating() => WithShownForm(form =>
+        {
+            form.LoadData();
+            form.SimulateOptionsChanged();
+
+            form.LoadedDataTable!.Rows[1]["Edad"] = "abc";
+            form.SimulateCellEditRevalidation();
+
+            StringAssert.Contains(form.GetWarningLabel.Text, "recargue");
+            Assert.IsFalse(form.GetImportButton.Enabled);
+        });
+
+        [STATestMethod]
+        public void Load_EmptyFileAfterErrors_ClearsGridAndWarnsNoRows() => WithShownForm(form =>
+        {
+            form.SimulateWithErrorLoadData();
+
+            form.SimulateEmptyLoadData();
+
+            Assert.HasCount(0, form.GetGridErrors.Rows);
+            Assert.AreEqual("El archivo no contiene filas para importar.", form.GetWarningLabel.Text);
+            Assert.IsFalse(form.GetImportButton.Enabled);
+        });
+
+        [STATestMethod]
+        public void Load_ValidationThrows_NotifiesDetail_AndDisablesImport()
+        {
+            var defs = GetSampleDefinitions();
+            defs["Age"].WithRules(rules => rules.Must<int>(_ => throw new InvalidOperationException("Rule failure.")));
+            using var form = new TestableImportWizardForm(defs);
+            _ = form.Handle;
+            form.ShowOpenDialogFile();
+            form.Show();
+
+            form.LoadData();
+
+            StringAssert.Contains(form.LastMessageShown, "Rule failure.");
+            Assert.AreEqual(MessageBoxIcon.Error, form.LastMessageIcon);
+            Assert.AreEqual("Error crítico en la importación, favor de verificar.", form.GetWarningLabel.Text);
+            Assert.IsFalse(form.GetImportButton.Enabled);
+            form.Close();
+        }
+
+        [STATestMethod]
+        public async Task LoadDataAsync_ShowsWaitCursorWhileLoading()
+        {
+            using var form = new TestableImportWizardForm(GetSampleDefinitions());
+            _ = form.Handle;
+            form.ShowOpenDialogFile();
+            form.UseStubReader = true;
+
+            var load = form.LoadDataAsync();
+            Assert.IsTrue(form.UseWaitCursor);
+            while (!load.IsCompleted)
+            {
+                Application.DoEvents();
+            }
+
+            await load;
+
+            Assert.IsFalse(form.UseWaitCursor);
+        }
+
+        [STATestMethod]
+        public void Preview_DrawsRowNumberAndExposesRowErrorText() => WithShownForm(form =>
+        {
+            form.SimulateWithErrorLoadData();
+            var preview = form.GetGridPreview;
+
+            var first = DrawnRowNumber(preview, 0);
+            var second = DrawnRowNumber(preview, 1);
+
+            Assert.IsTrue(preview.RowHeadersVisible);
+            Assert.Contains('#', first, "The first row header must show its number.");
+            Assert.Contains('#', second, "The second row header must show its number.");
+            Assert.AreNotEqual(first, second);
+            Assert.AreEqual(string.Empty, preview.Rows[0].ErrorText);
+            StringAssert.StartsWith(preview.Rows[1].ErrorText, "Edad: ");
+            Assert.AreEqual("2", form.GetGridErrors.Rows[0].Cells["Fila"].Value);
+
+            form.InvokeFilterHasErrors(true);
+
+            Assert.AreEqual(second, DrawnRowNumber(preview, 0), "The filtered row keeps its original number.");
+        });
+
+        [STATestMethod]
+        public void Preview_Correction_RemovesRowErrorTextAndKeepsNumber() => WithShownForm(form =>
+        {
+            form.SimulateWithErrorLoadData();
+            var preview = form.GetGridPreview;
+            var second = DrawnRowNumber(preview, 1);
+
+            form.LoadedDataTable!.Rows[1]["Edad"] = "25";
+            form.SimulateCellEditRevalidation();
+
+            Assert.AreEqual(string.Empty, preview.Rows[1].ErrorText);
+            Assert.AreEqual(second, DrawnRowNumber(preview, 1));
+        });
+
+        [STATestMethod]
+        public void LoadData_ValidationThrows_RemovesTheWaitCursorBeforeTheMessage()
+        {
+            var definitions = GetSampleDefinitions();
+            definitions["Age"].WithRules(rules => rules.Must<int>(_ => throw new InvalidOperationException("Rule failure.")));
+            using var form = new TestableImportWizardForm(definitions) { UseStubReader = true };
+            _ = form.Handle;
+            form.ShowOpenDialogFile();
+
+            var load = form.LoadDataAsyncFromReader();
+            while (!load.IsCompleted)
+            {
+                Application.DoEvents();
+            }
+
+            Assert.AreEqual(false, form.WaitCursorWhenMessageShown);
+        }
+
+        [STATestMethod]
+        public void ErrorList_DashesGeneralFailures() => WithShownForm(form =>
+        {
+            form.SimulateWithErrorColumnNameLoadData();
+
+            var numbers = form.GetGridErrors.Rows.Cast<DataGridViewRow>()
+                .Select(row => (string)row.Cells["Fila"].Value!)
+                .ToArray();
+
+            CollectionAssert.AreEquivalent(new[] { "-", "1", "2" }, numbers);
+        });
+
+        [STATestMethod]
+        public void BackgroundFailure_ShowsStatusNoticeWithoutDialog()
+        {
+            var shouldThrow = false;
+            var definitions = GetSampleDefinitions();
+            definitions["Age"].WithRules(rules => rules.Must<int>(
+                _ => shouldThrow ? throw new InvalidOperationException("Rule failure.") : true));
+            using var form = new TestableImportWizardForm(definitions);
+            _ = form.Handle;
+            form.ShowOpenDialogFile();
+            form.Show();
+            form.SimulateWithErrorLoadData();
+            shouldThrow = true;
+
+            foreach (var age in new[] { "26", "27" })
+            {
+                form.LoadedDataTable!.Rows[1]["Edad"] = age;
+                form.SimulateScheduledRevalidation();
+                PumpUntil(() => form.GetWarningLabel.Text == BackgroundFailureNotice);
+
+                Assert.AreEqual(BackgroundFailureNotice, form.GetWarningLabel.Text);
+                Assert.IsTrue(form.GetWarningLabel.Visible);
+            }
+
+            Assert.IsTrue(form.GetWarningLabel.IsLink);
+            Assert.IsNull(form.LastMessageShown, "A background failure must not open a dialog.");
+            Assert.IsFalse(form.GetImportButton.Enabled);
+            Assert.HasCount(0, form.GetGridErrors.Rows);
+            Assert.AreEqual(string.Empty, form.GetGridPreview.Rows[1].ErrorText);
+            form.Close();
+        }
+
+        [STATestMethod]
+        public void ClickingTheNotice_AfterSeveralBackgroundFailures_OpensTheLastOne()
+        {
+            var failure = string.Empty;
+            WithShownForm(
+                form =>
+                {
+                    var table = CreateTable(("Juan Perez", "30"));
+                    form.SimulateLoad(table);
+                    foreach (var (age, message) in new[] { ("31", "First failure."), ("32", "Second failure.") })
+                    {
+                        failure = message;
+                        table.Rows[0]["Edad"] = age;
+                        form.SimulateScheduledRevalidation();
+                        PumpUntil(() => form.GetWarningLabel.IsLink && form.GetImportButton.Enabled == false);
+                    }
+
+                    Assert.IsNull(form.LastMessageShown);
+
+                    form.GetWarningLabel.PerformClick();
+
+                    StringAssert.Contains(form.LastMessageShown, "Second failure.");
+                    Assert.AreEqual(MessageBoxIcon.Error, form.LastMessageIcon);
+                    Assert.AreEqual(BackgroundFailureNotice, form.GetWarningLabel.Text);
+                    Assert.IsTrue(form.GetWarningLabel.Visible, "The notice must fit in the status bar.");
+                },
+                definitions => definitions["Age"].WithRules(rules => rules.Must<int>(
+                    _ => failure.Length > 0 ? throw new InvalidOperationException(failure) : true)));
+        }
+
+        [STATestMethod]
+        public void FailedImmediateRevalidation_OffersTheDetailOnClick()
+        {
+            var shouldThrow = false;
+            WithShownForm(
+                form =>
+                {
+                    form.SimulateLoad(CreateTable(("Juan Perez", "30")));
+                    shouldThrow = true;
+                    var finishedBefore = form.ProcessFinishedCount;
+
+                    form.SimulateCellEditRevalidation();
+
+                    Assert.AreEqual(finishedBefore, form.ProcessFinishedCount, "A failed validation has not finished.");
+                    Assert.AreEqual(BackgroundFailureNotice, form.GetWarningLabel.Text);
+                    Assert.IsTrue(form.GetWarningLabel.IsLink);
+                    Assert.IsNull(form.LastMessageShown, "A background failure must not open a dialog.");
+
+                    form.GetWarningLabel.PerformClick();
+
+                    StringAssert.Contains(form.LastMessageShown, "Rule failure.");
+                },
+                definitions => definitions["Age"].WithRules(rules => rules.Must<int>(
+                    _ => shouldThrow ? throw new InvalidOperationException("Rule failure.") : true)));
+        }
+
+        [STATestMethod]
+        public void RevalidateAfterEdit_FailingExtensionPoint_PropagatesWithoutCriticalNotice() => WithShownForm(form =>
+        {
+            form.SimulateLoad(CreateTable(("Juan Perez", "30")));
+            form.ThrowOnProcessFinished = true;
+
+            Assert.ThrowsExactly<InvalidOperationException>(form.SimulateCellEditRevalidation);
+
+            Assert.IsFalse(form.GetWarningLabel.IsLink);
+            Assert.IsFalse(form.GetWarningLabel.Visible, "A consumer failure is not an import failure.");
+            Assert.IsNull(form.LastMessageShown);
+            Assert.IsNotNull(form.ResultData, "The completed validation must keep its result.");
+        });
+
+        [STATestMethod]
+        public void ShortcutWithABackgroundFailure_OpensTheLastDetail()
+        {
+            var failure = string.Empty;
+            WithShownForm(
+                form =>
+                {
+                    form.SimulateLoad(CreateTable(("Juan Perez", "30")));
+                    foreach (var message in new[] { "First failure.", "Second failure." })
+                    {
+                        failure = message;
+                        form.SimulateCellEditRevalidation();
+                    }
+
+                    var handled = form.SimulateShortcut(Keys.Control | Keys.D);
+
+                    Assert.IsTrue(handled);
+                    StringAssert.Contains(form.LastMessageShown, "Second failure.");
+                    Assert.AreEqual(BackgroundFailureNotice, form.GetWarningLabel.Text);
+                    Assert.AreEqual(BackgroundFailureNotice, form.GetWarningLabel.ToolTipText);
+                    Assert.IsTrue(form.GetWarningLabel.Owner!.ShowItemToolTips);
+                },
+                definitions => definitions["Age"].WithRules(rules => rules.Must<int>(
+                    _ => failure.Length > 0 ? throw new InvalidOperationException(failure) : true)));
+        }
+
+        [STATestMethod]
+        [DataRow("no failure", DisplayName = "Without failure")]
+        [DataRow("load validation", DisplayName = "Failure of the initial validation")]
+        [DataRow("recovered", DisplayName = "After recovering")]
+        public void ShortcutWithoutABackgroundFailure_KeepsItsNormalCourse(string state)
+        {
+            var shouldThrow = state == "load validation";
+            WithShownForm(
+                form =>
+                {
+                    form.SimulateLoad(CreateTable(("Juan Perez", "30")));
+                    if (state == "recovered")
+                    {
+                        shouldThrow = true;
+                        form.SimulateCellEditRevalidation();
+                        shouldThrow = false;
+                        form.SimulateCellEditRevalidation();
+                    }
+
+                    form.ClearLastMessage();
+                    var handled = form.SimulateShortcut(Keys.Control | Keys.D);
+
+                    Assert.IsFalse(handled);
+                    Assert.IsNull(form.LastMessageShown);
+                },
+                definitions => definitions["Age"].WithRules(rules => rules.Must<int>(
+                    _ => shouldThrow ? throw new InvalidOperationException("Rule failure.") : true)));
+        }
+
+        [STATestMethod]
+        public void NarrowForm_KeepsTheNoticeInTheStatusBar()
+        {
+            var shouldThrow = false;
+            WithShownForm(
+                form =>
+                {
+                    form.SimulateLoad(CreateTable(("Juan Perez", "30")));
+                    shouldThrow = true;
+                    form.SimulateCellEditRevalidation();
+
+                    form.MinimumSize = System.Drawing.Size.Empty;
+                    form.Width = 300;
+                    var strip = form.GetWarningLabel.Owner!;
+                    strip.PerformLayout();
+
+                    Assert.AreEqual(ToolStripItemPlacement.Main, form.GetWarningLabel.Placement);
+                    Assert.IsLessThan(strip.Width, form.GetWarningLabel.Bounds.Left, "Part of the notice must stay on screen.");
+                },
+                definitions => definitions["Age"].WithRules(rules => rules.Must<int>(
+                    _ => shouldThrow ? throw new InvalidOperationException("Rule failure.") : true)));
+        }
+
+        [STATestMethod]
+        [DataRow("recovery", DisplayName = "Successful revalidation")]
+        [DataRow("reload", DisplayName = "Reload")]
+        [DataRow("failed load", DisplayName = "Load that cannot be read")]
+        [DataRow("cleared file", DisplayName = "File removed")]
+        public void BackgroundFailureDetail_IsForgottenWhenAnotherStateReplacesTheNotice(string replacement)
+        {
+            var shouldThrow = false;
+            WithShownForm(
+                form =>
+                {
+                    var table = CreateTable(("Juan Perez", "30"));
+                    form.SimulateLoad(table);
+                    shouldThrow = true;
+                    table.Rows[0]["Edad"] = "31";
+                    form.SimulateScheduledRevalidation();
+                    PumpUntil(() => form.GetWarningLabel.IsLink);
+                    Assert.IsTrue(form.GetWarningLabel.IsLink);
+
+                    switch (replacement)
+                    {
+                        case "recovery":
+                            shouldThrow = false;
+                            table.Rows[0]["Edad"] = "32";
+                            form.SimulateScheduledRevalidation();
+                            PumpUntil(() => !form.GetWarningLabel.IsLink);
+                            break;
+                        case "reload":
+                            shouldThrow = false;
+                            form.SimulateLoad(CreateTable(("Ana Gomez", "25x")));
+                            break;
+                        case "failed load":
+                            form.SimulateLoadError(new IOException("Cannot read."));
+                            break;
+                        default:
+                            form.FileName = "otro.csv";
+                            form.FileName = string.Empty;
+                            break;
+                    }
+
+                    form.ClearLastMessage();
+                    form.GetWarningLabel.PerformClick();
+
+                    Assert.IsFalse(form.GetWarningLabel.IsLink);
+                    Assert.IsFalse(
+                        form.GetWarningLabel.Visible && form.GetWarningLabel.Text == BackgroundFailureNotice,
+                        "The old notice must not be on screen.");
+                    Assert.IsNull(form.LastMessageShown, "The old detail must not open any more.");
+                },
+                definitions => definitions["Age"].WithRules(rules => rules.Must<int>(
+                    _ => shouldThrow ? throw new InvalidOperationException("Rule failure.") : true)));
+        }
+
+        [STATestMethod]
+        [DataRow(true, DisplayName = "Excel: accepted rows")]
+        [DataRow(false, DisplayName = "CSV: added rows")]
+        public void DeletingTheRowWithErrors_EnablesImportWithoutThatRow(bool acceptChanges) => WithShownForm(form =>
+        {
+            var table = CreateTable(("Juan Perez", "30"), ("Ana Gomez", "25x"));
+            if (acceptChanges) table.AcceptChanges();
+            form.SimulateLoad(table);
+
+            form.GetGridPreview.Rows.RemoveAt(1);
+            PumpUntil(() => form.GetImportButton.Enabled);
+
+            Assert.IsTrue(form.GetImportButton.Enabled);
+            Assert.IsFalse(form.GetWarningLabel.Visible);
+            Assert.HasCount(0, form.GetGridErrors.Rows);
+            Assert.HasCount(1, form.ResultData!.Rows);
+            Assert.IsNull(form.LastMessageShown);
+        });
+
+        [STATestMethod]
+        [DataRow(true, DisplayName = "Excel: accepted rows")]
+        [DataRow(false, DisplayName = "CSV: added rows")]
+        public void DeletingAllRows_ShowsNoRowsNoticeAndImportWarns(bool acceptChanges) => WithShownForm(form =>
+        {
+            var table = CreateTable(("Juan Perez", "30"), ("Ana Gomez", "25"));
+            if (acceptChanges) table.AcceptChanges();
+            form.SimulateLoad(table);
+
+            form.GetGridPreview.Rows.RemoveAt(1);
+            form.GetGridPreview.Rows.RemoveAt(0);
+            form.SimulateImport(); // Antes de que venza la ventana de estabilización.
+
+            Assert.AreEqual("El archivo no contiene filas para importar.", form.LastMessageShown);
+
+            PumpUntil(() => form.GetWarningLabel.Visible);
+
+            Assert.AreEqual("El archivo no contiene filas para importar.", form.GetWarningLabel.Text);
+            Assert.IsFalse(form.GetImportButton.Enabled);
+            Assert.IsNull(form.ResultData);
+            Assert.HasCount(0, form.GetGridErrors.Rows);
+        });
+
+        private static DataTable CreateTable(params (string Name, string Age)[] rows)
+        {
+            var table = new DataTable();
+            table.Columns.Add("Nombre", typeof(string));
+            table.Columns.Add("Edad", typeof(string));
+            foreach (var (name, age) in rows)
+            {
+                table.Rows.Add(name, age);
+            }
+
+            return table;
+        }
+
+        /// <summary>Bombea mensajes para que venza el debounce real del formulario.</summary>
+        private static void PumpUntil(Func<bool> condition)
+        {
+            var window = Stopwatch.StartNew();
+            while (!condition() && window.Elapsed < TimeSpan.FromSeconds(3))
+            {
+                Application.DoEvents();
+                Thread.Sleep(25);
+            }
+
+            // Deja vencer cualquier ventana pendiente aunque la condición ya se cumpliera.
+            var settle = Stopwatch.StartNew();
+            while (settle.ElapsedMilliseconds < 600)
+            {
+                Application.DoEvents();
+                Thread.Sleep(25);
+            }
+        }
+
+        /// <summary>
+        /// Dibuja el grid y devuelve como texto los píxeles oscuros de la franja del número en el
+        /// encabezado de una fila (sin la flecha de fila actual ni el icono de error).
+        /// </summary>
+        private static string DrawnRowNumber(DataGridView grid, int rowIndex)
+        {
+            grid.CurrentCell = null;
+            grid.ClearSelection();
+            using var bitmap = new System.Drawing.Bitmap(grid.Width, grid.Height);
+            grid.DrawToBitmap(bitmap, new System.Drawing.Rectangle(0, 0, grid.Width, grid.Height));
+            var header = grid.GetCellDisplayRectangle(-1, rowIndex, true);
+            var pixels = new System.Text.StringBuilder();
+            for (var y = header.Top + 3; y < header.Bottom - 3; y++)
+            {
+                for (var x = header.Left + 20; x < header.Right - 28; x++)
+                {
+                    pixels.Append(bitmap.GetPixel(x, y).GetBrightness() < 0.5f ? '#' : '.');
+                }
+
+                pixels.Append('|');
+            }
+
+            return pixels.ToString();
+        }
+
+        /// <summary>Ejecuta la prueba con el formulario visible: la visibilidad del aviso depende de su contenedor.</summary>
+        private void WithShownForm(
+            Action<TestableImportWizardForm> test,
+            Action<FieldDefinitionCollection>? configure = null)
+        {
+            var definitions = GetSampleDefinitions();
+            configure?.Invoke(definitions);
+            using var form = new TestableImportWizardForm(definitions);
+            _ = form.Handle;
+            form.ShowOpenDialogFile();
+            form.Show();
+            try
+            {
+                test(form);
+            }
+            finally
+            {
+                if (!form.IsDisposed) form.Close();
+            }
+        }
+
         [TestMethod]
         public void Form_ShouldWireCancelButtonForEsc()
         {

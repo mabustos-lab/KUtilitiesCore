@@ -12,17 +12,18 @@ namespace KUtilitiesCore.DataTests.DataImporter
     [TestClass()]
     public class CsvSourceReaderTests
     {
-        private TestContext testContextInstance;
+        private readonly TestContext _testContext;
 
-        public TestContext TestContext
+        public CsvSourceReaderTests(TestContext testContext)
         {
-            get { return testContextInstance; }
-            set { testContextInstance = value; }
+            _testContext = testContext;
         }
+
         [TestInitialize]
         public void InitializeFiles()
         {
-            CsvSourceReaderDatagenerator.RootPath = TestContext.TestRunDirectory;
+            Assert.IsNotNull(_testContext.TestRunDirectory);
+            CsvSourceReaderDatagenerator.RootPath = _testContext.TestRunDirectory;
             CsvSourceReaderDatagenerator.CreateDataTest();
         }
         [TestCleanup]

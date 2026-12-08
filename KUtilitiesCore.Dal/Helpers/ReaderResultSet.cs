@@ -139,7 +139,7 @@ namespace KUtilitiesCore.Dal.Helpers
 
         internal static IEnumerable<TResult> DataTableToEnumerable<TResult>(DataTable dataTable, TranslateOptions options) where TResult : class, new()
         {
-            var properties = GetProperties(typeof(TResult), dataTable, options);
+            var mappings = GetMappings(typeof(TResult), dataTable, options);
 
             foreach (DataRow row in dataTable.Rows)
             {
@@ -148,15 +148,14 @@ namespace KUtilitiesCore.Dal.Helpers
 
                 try
                 {
-                    foreach (var prop in properties)
+                    foreach (var mapping in mappings)
                     {
+                        var prop = mapping.Property;
                         currentPropertyName = prop.Name;
-                        if (dataTable.Columns.Contains(prop.Name) && !row.IsNull(prop.Name))
+                        if (!row.IsNull(mapping.ColumnIndex))
                         {
-                            var value = row[prop.Name];
-                            // Manejo de tipos Nullable para evitar errores en Convert.ChangeType
-                            var targetType = Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType;
-                            prop.SetValue(item, Convert.ChangeType(value, targetType));
+                            var value = row[mapping.ColumnIndex];
+                            prop.SetValue(item, MappedValueConverter.Convert(value, prop.PropertyType));
                         }
                     }
                 }
@@ -177,35 +176,37 @@ namespace KUtilitiesCore.Dal.Helpers
             }
         }
 
-        private static PropertyInfo[] GetProperties(Type type, DataTable dataTable, TranslateOptions options)
-
+        private static List<Mapping> GetMappings(Type type, DataTable dataTable, TranslateOptions options)
         {
+            // Misma resolución de columnas que Translator<T>: sin distinguir mayúsculas,
+            // con los prefijos quitados del nombre de la propiedad y sin tomar en cuenta
+            // guiones bajos ni espacios.
+            var columns = ColumnNameResolver.BuildColumnIndex(
+                dataTable.Columns.Cast<DataColumn>().Select(c => c.ColumnName));
 
-            var t = type;
+            var candidates = ColumnNameResolver.GetMappableProperties(type);
 
-            var dataTableColumnNames = dataTable.Columns.Cast<DataColumn>().Select(c => c.ColumnName).ToArray();
-
-
-
-            var props = t.GetProperties()
-
-                .Where(p => p.CanWrite && dataTableColumnNames.Contains(p.Name));
-
-
-
-            if (options.StrictMapping)
+            var mappings = new List<Mapping>();
+            var missingProps = new List<string>();
+            foreach (var property in candidates)
             {
-                var missingProps = props.Where(p => !dataTableColumnNames.Contains(p.Name)).ToList();
-                if (missingProps.Any())
+                if (ColumnNameResolver.TryFindColumnIndex(property.Name, columns, options, out int columnIndex))
                 {
-                    throw new InvalidOperationException($"Strict mapping failed: Properties {string.Join(", ", missingProps.Select(p => p.Name))} not found in DataTable.");
+                    mappings.Add(new Mapping(property, columnIndex));
+                }
+                else if (options.StrictMapping && property.GetCustomAttribute<OptionalMappingAttribute>() == null)
+                {
+                    missingProps.Add(property.Name);
                 }
             }
 
+            if (missingProps.Count > 0)
+            {
+                throw new InvalidOperationException(
+                    $"Mapeo estricto fallido: las propiedades {string.Join(", ", missingProps)} de {type.Name} no tienen columna en el resultado.");
+            }
 
-
-            return props.ToArray();
-
+            return mappings;
         }
         private static DataTable CreateDataTableFromReader(IDataReader reader)
         {

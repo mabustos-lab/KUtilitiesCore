@@ -1,16 +1,19 @@
 namespace KUtilitiesCore.Data.WPF.Importer;
 
 using System.Data;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
+using System.Windows.Threading;
 
 /// <summary>
 /// Attached behavior que señaliza en el <see cref="DataGrid"/> de vista previa los
 /// errores que el pipeline de validación pintó sobre el <see cref="DataView"/>
-/// enlazado: borde y tooltip por celda, y tooltip a nivel de fila, leyéndolos
-/// exclusivamente con <see cref="RowErrorDescriptor"/>.
+/// enlazado: borde y tooltip por celda y, en el encabezado de cada fila, su número y un
+/// icono con el resumen de errores de la fila, leyéndolos exclusivamente con
+/// <see cref="RowErrorDescriptor"/>.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -23,7 +26,8 @@ using System.Windows.Media;
 /// </para>
 /// <para>
 /// <b>Refresco</b>: <c>LoadingRow</c> pinta cada fila al materializarse (incluidas las
-/// que entran al aplicar el filtro de errores); <see cref="Refresh"/> repinta las
+/// que entran al aplicar el filtro de errores) y repite el trazado cuando sus celdas ya
+/// existen; <see cref="Refresh"/> repinta las
 /// filas ya realizadas y el host la invoca cuando el ViewModel notifica que cambió la
 /// exposición del veredicto. Solo se alcanzan las celdas realizadas (visibles); las
 /// restantes se pintan al materializarse mediante <c>LoadingRow</c>.
@@ -103,7 +107,14 @@ public static class DataGridErrorBehavior
     }
 
     private static void OnLoadingRow(object? sender, DataGridRowEventArgs e)
-        => ApplyRow(e.Row);
+    {
+        var row = e.Row;
+        ApplyRow(row);
+
+        // Al materializarse la fila sus celdas todavía no existen: tras una carga con
+        // errores solo se pintan repitiendo el trazado cuando el layout las ha creado.
+        row.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => ApplyRow(row));
+    }
 
     private static void ApplyRow(DataGridRow row)
     {
@@ -118,6 +129,9 @@ public static class DataGridErrorBehavior
             return;
         }
 
+        var header = CreateRowHeader(dataRowView.Row);
+        row.Header = header;
+
         var descriptors = RowErrorDescriptor.Describe(dataRowView.Row);
         if (descriptors.Count == 0)
         {
@@ -128,7 +142,7 @@ public static class DataGridErrorBehavior
         {
             if (descriptor.ColumnName.Length == 0)
             {
-                row.ToolTip = descriptor.Message;
+                header.Children.Add(CreateErrorIcon(descriptor.Message));
                 continue;
             }
 
@@ -144,7 +158,7 @@ public static class DataGridErrorBehavior
 
     private static void ClearRowVisuals(DataGrid dataGrid, DataGridRow row)
     {
-        row.ClearValue(FrameworkElement.ToolTipProperty);
+        row.ClearValue(DataGridRow.HeaderProperty);
         foreach (var column in dataGrid.Columns)
         {
             if (column.GetCellContent(row) is { } content && ResolveCell(content) is { } cell)
@@ -155,6 +169,29 @@ public static class DataGridErrorBehavior
             }
         }
     }
+
+    /// <summary>
+    /// Compone el encabezado con el número de la fila según su posición en los datos
+    /// cargados, de modo que el filtro de errores no lo altera.
+    /// </summary>
+    private static StackPanel CreateRowHeader(DataRow row)
+    {
+        var header = new StackPanel { Orientation = Orientation.Horizontal };
+        header.Children.Add(new TextBlock
+        {
+            Text = (row.Table.Rows.IndexOf(row) + 1).ToString(CultureInfo.CurrentCulture)
+        });
+        return header;
+    }
+
+    private static TextBlock CreateErrorIcon(string message)
+        => new()
+        {
+            Text = "\u26A0",
+            Foreground = Brushes.Red,
+            Margin = new Thickness(6, 0, 0, 0),
+            ToolTip = message
+        };
 
     private static DataGridCell? ResolveCell(FrameworkElement content)
     {

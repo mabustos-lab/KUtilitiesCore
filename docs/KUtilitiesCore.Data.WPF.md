@@ -112,6 +112,7 @@ sequenceDiagram
     Win->>VM: FileName = ruta
     Win->>VM: LoadDataCommand
     VM->>Ctl: LoadAsync(reader)
+    Ctl-->>VM: ErrorsChanged o ValidationFailed
     Win->>VM: ImportCommand
     VM->>Ctl: Import()
     VM-->>Win: CloseRequested
@@ -123,14 +124,22 @@ sequenceDiagram
 
 | Tipo | Miembros |
 |---|---|
-| `Exporter` (static) | `static bool ShowExportDataDialog(this DataTable dt, string titleDialog = "Guardar exportación de datos.", string defaulFilename = "")`; `static string GetSeparator(string fileName)` |
+| `Exporter` (static) | `static bool ShowExportDataDialog(this DataTable dt, string? titleDialog = null, string defaulFilename = "")`; `static string GetSeparator(string fileName)` |
+
+Con `titleDialog` en `null` el diálogo usa el texto «Guardar exportación de datos.».
+
+### `KUtilitiesCore.Data.WPF.Properties`
+
+| Tipo | Miembros |
+|---|---|
+| `Strings` (static) | Una propiedad `string` de solo lectura por texto de interfaz (claves `Area_Significado`); `ResourceManager`, `Culture` |
 
 ### `KUtilitiesCore.Data.WPF.Importer`
 
 | Tipo | Miembros |
 |---|---|
 | `ImportWizardWindow : Window` | Constructor `(FieldDefinitionCollection fieldDefinitions, ImportManager? importManager = null, ISupportMessageService? messageService = null)`; `ViewModel`, `ResultData`, `AutoCloseOnSuccess`, `FileName` |
-| `ImportWizardViewModel : ViewModelHelperBase, IDisposable` | Constructor `(FieldDefinitionCollection fieldDefinitions, ImportManager? importManager = null, IWizardDebounceTimer? debounceTimer = null, ISupportMessageService? messageService = null)`; eventos `OpenFileRequested`, `CloseRequested`; `Controller`; comandos `BrowseFileCommand`, `LoadDataCommand`, `ImportCommand` (`RelayCommand<ImportWizardViewModel>`); propiedades `AutoCloseOnSuccess`, `FileName`, `CurrentConfig`, `LoadedDataView`, `ResultData`, `IsDataStale`, `RowErrors`, `CanImport`, `LoadedRowCount`, `StatusMessage`, `ShowErrorsOnly`, `Mapping`; métodos `LoadDataAsync()`, `ImportData()`, `Revalidate()`, `ScheduleSilentRevalidation()`, `CanBrowseFile()`, `CanLoadData()`, `CanImportData()`, `Dispose()`; protegido virtual `CreateReader()` |
+| `ImportWizardViewModel : ViewModelHelperBase, IDisposable` | Constructor `(FieldDefinitionCollection fieldDefinitions, ImportManager? importManager = null, IWizardDebounceTimer? debounceTimer = null, ISupportMessageService? messageService = null)`; eventos `OpenFileRequested`, `CloseRequested`; `Controller`; comandos `BrowseFileCommand`, `LoadDataCommand`, `ImportCommand`, `ShowErrorDetailCommand` (`RelayCommand<ImportWizardViewModel>`); propiedades `AutoCloseOnSuccess`, `FileName`, `CurrentConfig`, `LoadedDataView`, `ResultData`, `IsDataStale`, `RowErrors`, `CanImport`, `LoadedRowCount`, `StatusMessage`, `HasErrorDetail`, `ShowErrorsOnly`, `Mapping`; métodos `LoadDataAsync()`, `ImportData()`, `Revalidate()`, `ScheduleSilentRevalidation()`, `CanBrowseFile()`, `CanLoadData()`, `CanImportData()`, `CanShowErrorDetail()`, `Dispose()`; protegido virtual `CreateReader()` |
 | `ConfigViewModelBase : INotifyPropertyChanged, IImportConfigControl` (abstracta) | `OptionsChanged`, `PropertyChanged`, `Initialize(string)` y `GetParsingOptions()` abstractos; protegidos `RaisePropertyChanged`, `SetProperty<T>`, `SuppressOptionsChanged(Action)` |
 | `CsvConfigViewModel` (sealed) | `DefaultDelimiterOptions` (estática), `SelectedDelimiter`, `HasHeader`, `TrimValues`, `IgnoreEmptyLines` |
 | `ExcelConfigViewModel` (sealed) | `Sheets` (`ObservableCollection<string>`), `SelectedSheet`, `HasHeader`, `StartRow`, `EndRow` (0 = hasta el final) |
@@ -139,8 +148,17 @@ sequenceDiagram
 | `FieldMappingItem : INotifyPropertyChanged` (sealed) | `IgnoreSourceColumn = "(Ignorar)"`; `FieldName`, `DisplayName`, `Description`, `AvailableSourceColumns`, `SelectedSourceColumn` |
 | `DataGridErrorBehavior` (static) | `EnabledProperty`, `GetEnabled`, `SetEnabled`, `Refresh(DataGrid)` |
 | `RowErrorDescriptor` (static) / `CellErrorDescriptor` | `Describe(DataRow)` → `IReadOnlyList<CellErrorDescriptor>`; `CellErrorDescriptor(string columnName, string message)` |
-| `WizardRowErrorIndexConverter : IValueConverter` (sealed) | `NoRowIndexText = "-"`; `Convert`, `ConvertBack` |
+| `WizardRowErrorIndexConverter : IValueConverter` (sealed) | `NoRowIndexText = "-"`; `Convert` presenta el número de fila desde 1, `ConvertBack` |
 | `DispatcherDebounceTimer : IWizardDebounceTimer` (sealed) | `Elapsed`, `Start(int)`, `Stop()` |
+
+#### Señalización de errores
+
+- Al cargar se validan los datos: celdas marcadas, lista de errores y «Mostrar solo filas con errores» están disponibles sin pulsar nada. Mientras carga y valida, la ventana muestra el cursor de espera.
+- El encabezado de cada fila muestra su número desde 1 (posición en los datos cargados, también al filtrar) y, si hay error, un icono cuyo tooltip es `DataRow.RowError`. Lo aplica `DataGridErrorBehavior`; el tooltip ya no está en toda la fila.
+- Con errores, `ImportCommand` queda deshabilitado y la barra de estado indica cuántos hay. Con una celda en edición se rehabilita al salir de ella.
+- Un fallo inesperado de la validación al cargar se notifica con un diálogo y un aviso persistente; si ocurre en segundo plano (tras editar o borrar), solo con el aviso en la barra de estado. Ese aviso es un enlace que abre el diálogo con el detalle del último fallo (`ShowErrorDetailCommand`, disponible mientras `HasErrorDetail`; también con **Ctrl+D**); deja de serlo cuando otro estado lo sustituye. `Revalidate()` del ViewModel se comporta igual: ya no abre un diálogo si una regla lanza, y las excepciones de los suscriptores se propagan. En la carga, `LoadDataAsync()` solo presenta como «Error al leer el archivo» los fallos de lectura o de creación del lector; la excepción de un suscriptor se propaga y, desde `LoadDataCommand`, llega al manejador de excepciones de WPF.
+- Las filas de la vista previa se pueden borrar (seleccionar y pulsar Supr): se revalida solo y no se importan. No hay deshacer; recargar el archivo las restaura. Sin filas, la barra de estado lo indica e importar queda deshabilitado.
+- La lista de errores numera las filas desde 1 (antes desde 0); `WizardRowError.RowIndex` sigue basado en 0.
 
 ### `KUtilitiesCore.Data.WPF.MessageService`
 
@@ -170,8 +188,9 @@ Acoplamientos notables: solo Windows (`net10.0-windows`). A diferencia de la var
 |---|---|
 | El estado del asistente vive en `ImportWizardController`; el ViewModel lo proyecta | `Importer/ImportWizardViewModel.cs` (`Controller`, propiedades delegadas) |
 | El ViewModel no abre diálogos: lanza `OpenFileRequested` / `CloseRequested` para que el host actúe | `Importer/ImportWizardViewModel.cs` |
-| `CanImport` exige además que `RowErrors` esté vacío | `Importer/ImportWizardViewModel.cs` |
+| `CanImport` es el del controlador (sin errores, datos vigentes) | `Importer/ImportWizardViewModel.cs` |
 | El debounce se implementa con `DispatcherDebounceTimer` | `Importer/DispatcherDebounceTimer.cs` |
+| Los textos de interfaz salen de `Properties/Strings.resx` (cultura neutra `es`, sin traducciones). `Strings.Designer.cs` se mantiene a mano. Única excepción: `FieldMappingItem.IgnoreSourceColumn` | `Properties/` |
 | Los diálogos de mensaje se construyen desde un modelo puro (`MessageDialogModel`) | `MessageService/MessageDialogModel.cs` |
 
 ### Qué NO hacer

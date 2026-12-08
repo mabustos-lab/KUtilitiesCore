@@ -8,11 +8,10 @@ namespace KUtilitiesCore.GitHubUpdaterTests
     [TestClass]
     public class WildcardAssetSelectorTests
     {
-        private List<GitHubAsset> _assets;
-        private IAssetSelector _selector;
+        private readonly List<GitHubAsset> _assets;
+        private readonly IAssetSelector _selector;
 
-        [TestInitialize]
-        public void Setup()
+        public WildcardAssetSelectorTests()
         {
             _assets = new List<GitHubAsset>
             {

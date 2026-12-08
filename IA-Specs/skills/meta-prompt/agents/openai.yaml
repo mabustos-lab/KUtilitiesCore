@@ -1,0 +1,4 @@
+# Metadatos de Codex (OpenAI). Equivalente a `disable-model-invocation: true` de SKILL.md:
+# Codex solo ejecuta este skill cuando el usuario lo invoca con $meta-prompt.
+policy:
+  allow_implicit_invocation: false

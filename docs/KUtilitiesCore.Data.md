@@ -189,6 +189,20 @@ sequenceDiagram
 
 `ImportManager.LoadData` lanza `ArgumentNullException` (lector nulo), `InvalidOperationException` (sin definiciones de columna) y `ArgumentException` (`CanRead == false`). `ValidateDataTypes()` devuelve `false` si no hay filas. `MultiSourceImportManager` procesa en dos fases y falla completo con `MultiSourceImportException` si alguna fuente falla; `Import()` lanza `InvalidOperationException` sin fuentes registradas (verificado en `KUtilitiesCore.DataTests/DataImporter/MultiSourceImportManagerTests.cs`).
 
+#### Filas borradas
+
+`ReadData(DataTable)` omite las filas borradas de la tabla provista, tanto las pendientes de aceptar (`DataRowState.Deleted`) como las ya retiradas: no se mapean, no se validan y no llegan al resultado; además pierden las marcas de error que conservaran de una validación anterior. El índice de cada error sigue siendo la posición de la fila en la tabla provista, contando las borradas pendientes. Si todas están borradas, `ValidateDataTypes()` se comporta como con una tabla sin filas.
+
+#### Señalización de errores en las tablas
+
+`ValidateDataTypes()` limpia y vuelve a marcar en cada llamada, para campos obligatorios, tipos y reglas de negocio (`FieldDefinitionItem.WithRules`):
+
+- La celda (`DataRow.SetColumnError`) en la tabla provista y en la mapeada, cuando el campo tiene columna; varios mensajes de una celda se separan con salto de línea.
+- La fila (`DataRow.RowError`, lo que expone `IDataErrorInfo.Error` en `DataRowView`) con una línea `{DisplayName}: {mensaje}` por fallo, tenga o no columna de origen.
+- Una fila que incumple una regla de negocio no cuenta como válida (`GetValidRows`, `GetInvalidRows`, `CreateResultTable`).
+
+> **Incompatibilidad de comportamiento** (change `import-wizard-validate-on-load`): antes las reglas de negocio solo añadían fallos a `ValidationErrors`; no marcaban celdas, la fila seguía como válida y no se escribía `RowError`.
+
 ### `KUtilitiesCore.Data.DataImporter.Interfaces`
 
 | Tipo | Miembros |

@@ -106,6 +106,19 @@ namespace KUtilitiesCore.Dal
         /// <param name="transaction">Transacción opcional.</param>
         /// <param name="cancellationToken">Token de cancelación.</param>
         /// <returns>Número de filas afectadas.</returns>
+        /// <exception cref="OperationCanceledException">
+        /// El token se canceló antes de ejecutar o durante la ejecución del comando. Al cancelar durante la
+        /// ejecución, si el proveedor informa con una excepción de base de datos, la excepción lleva el token
+        /// recibido y la excepción del proveedor como interna.
+        /// Si el proveedor lanza él mismo <see cref="OperationCanceledException"/>, se propaga esa misma
+        /// instancia, sin envolverla: su token es el del proveedor y puede no ser el recibido.
+        /// </exception>
+        /// <remarks>
+        /// Un error del servidor (número distinto de 0 y severidad 11 o mayor) no se oculta como
+        /// cancelación: se lanza <see cref="Exceptions.DataAccessException"/> aunque el token esté cancelado.
+        /// Un fallo del proveedor sin error del servidor que coincida con la cancelación se informa como
+        /// cancelación. La transacción recibida no se confirma, revierte ni libera: la decide el llamador.
+        /// </remarks>
         Task<int> ExecuteNonQueryAsync(string sql, IDaoParameterCollection? parameters = null,
                                       CommandType commandType = CommandType.Text, ITransaction? transaction = null,
                                       CancellationToken cancellationToken = default);
@@ -139,6 +152,19 @@ namespace KUtilitiesCore.Dal
         /// Valor escalar obtenido de la consulta; puede ser <c>null</c> (o el valor por defecto)
         /// cuando la consulta no retorna filas o el valor es <see cref="DBNull"/>.
         /// </returns>
+        /// <exception cref="OperationCanceledException">
+        /// El token se canceló antes de ejecutar o durante la ejecución del comando. Al cancelar durante la
+        /// ejecución, si el proveedor informa con una excepción de base de datos, la excepción lleva el token
+        /// recibido y la excepción del proveedor como interna.
+        /// Si el proveedor lanza él mismo <see cref="OperationCanceledException"/>, se propaga esa misma
+        /// instancia, sin envolverla: su token es el del proveedor y puede no ser el recibido.
+        /// </exception>
+        /// <remarks>
+        /// Un error del servidor (número distinto de 0 y severidad 11 o mayor) no se oculta como
+        /// cancelación: se lanza <see cref="Exceptions.DataAccessException"/> aunque el token esté cancelado.
+        /// Un fallo del proveedor sin error del servidor que coincida con la cancelación se informa como
+        /// cancelación. La transacción recibida no se confirma, revierte ni libera: la decide el llamador.
+        /// </remarks>
         Task<TResult?> ScalarAsync<TResult>(string sql, IDaoParameterCollection? parameters = null,
             CommandType commandType = CommandType.Text, ITransaction? transaction = null,
                                           CancellationToken cancellationToken = default);

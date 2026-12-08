@@ -4,6 +4,12 @@ alwaysApply: true
 ---
 # Tareas de OpenSpec: aplicación de los pasos obligatorios
 
+> **Perfil aplicado a KUtilitiesCore (Nota de Validación resuelta el 2026-11-30):** librerías .NET sin API HTTP, sin interfaz web y sin proyecto de base de datos.
+> - **Paso N+1:** solo pruebas unitarias (MSTest) y su reporte; **sin** verificación de estado de BD. Excepción: si el change toca `Dal` o `Logger` y el desarrollador pide una prueba manual contra un SQL Server real, se documenta en el mismo reporte (nombre `...-verificacion-de-pruebas-unitarias-y-bd.md`).
+> - **Paso N+2 (curl): se omite** — no hay API (`DataAccess.Http` es un cliente).
+> - **Paso N+3 (Playwright): se omite** — no hay web. Si el change toca `Data.WPF` o `Data.Win`, se agrega en su lugar un **checklist manual de UI** que redacta el agente y ejecuta el desarrollador (`AGENTS.md` §6).
+> - Los reportes van en `openspec/changes/<change>/reports/`.
+
 Al crear o actualizar los artefactos `tasks.md` en los cambios de OpenSpec, DEBES:
 
 ## 1. Lee primero el archivo openspec/config.yaml

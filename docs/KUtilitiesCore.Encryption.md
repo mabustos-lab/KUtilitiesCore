@@ -13,7 +13,7 @@ ruta: KUtiitiesCore.Encryption/KUtilitiesCore.Encryption.csproj
 
 # KUtilitiesCore.Encryption
 
-> Servicios de cifrado (AES, Base64, DPAPI condicional) y hash de contraseñas (PBKDF2-SHA256) tras una fábrica estática.
+> Servicios de cifrado (AES, Base64, DPAPI solo Windows) y hash de contraseñas (PBKDF2-SHA256) tras una fábrica estática.
 > Lo consumen `KUtilitiesCore`, `KUtilitiesCore.Dal` y `KUtilitiesCore.GitHubUpdater`. Punto de entrada: `FactoryEncryptionService`.
 
 ## 1. Descripción general y propósito
@@ -24,7 +24,7 @@ ruta: KUtiitiesCore.Encryption/KUtilitiesCore.Encryption.csproj
 - Patrones evidenciados:
   - Factory estática: `FactoryEncryptionService.cs`.
   - Implementaciones `internal sealed` tras interfaces públicas: `AesEncryptionService.cs`, `Base64EncryptionService.cs`, `HashService.cs`.
-  - Compilación condicional por plataforma (DPAPI): `DPAPIEncryptServise.cs`.
+  - DPAPI disponible en `net10.0` con anotación de plataforma `[SupportedOSPlatform("windows")]` (sin `#if`): `DPAPIEncryptServise.cs`.
 - Estructura (el proyecto es casi plano):
 
 ```text
@@ -141,7 +141,7 @@ sequenceDiagram
 | `IHashService` | interface | Contrato `Hash` / `IsValid` |
 | `SaltGenerator` | static class | Bytes aleatorios criptográficos para sal |
 
-Internos (no consumir): `AesEncryptionService`, `Base64EncryptionService`, `HashService`, `DPAPIEncryptServise` (condicional).
+Internos (no consumir): `AesEncryptionService`, `Base64EncryptionService`, `HashService`, `DPAPIEncryptServise` (`[SupportedOSPlatform("windows")]`).
 
 ### Namespace `KUtilitiesCore.Encryption.Extensions`
 
@@ -171,8 +171,9 @@ namespace KUtilitiesCore.Encryption
         public static IHashService GetHashServise(bool useSaltHashOrder = true, int maximumSaltLength = 32, int iterations = 10000);
         public static IEncryptionService GetBase64EncryptionService();
         public static IEncryptionService GetAesEncryptionService(string key);
-        // Solo si se define el símbolo WINDOWS (ver sección 5):
-        // public static IEncryptionService GetDPAPIEncryptionService(DataProtectionScope scope = DataProtectionScope.CurrentUser);
+        [SupportedOSPlatform("windows")]
+        public static IEncryptionService GetDPAPIEncryptionService(DataProtectionScope scope = DataProtectionScope.CurrentUser);
+        // Fuera de Windows: PlatformNotSupportedException("DPAPI solo está disponible en Windows.")
     }
 
     public static class HashIdentity
@@ -209,7 +210,7 @@ Comportamiento relevante:
 
 | Paquete | Versión | Uso en este proyecto |
 |---|---|---|
-| `System.Security.Cryptography.ProtectedData` | 10.0.12 | `ProtectedData` para DPAPI (código condicional) |
+| `System.Security.Cryptography.ProtectedData` | 11.0.0 | `ProtectedData` para DPAPI (solo Windows) |
 
 - Versiones tomadas del propio `.csproj`: no existe `Directory.Packages.props` (sin Central Package Management).
 - Referencias a proyectos: ninguna.
@@ -229,7 +230,7 @@ Comportamiento relevante:
 | Constructor primario en `HashService` (C# 12+) | `HashService.cs` |
 | Namespaces con bloque `namespace X { }` (no file-scoped) | todos los `.cs` del proyecto |
 | Sin logging ni DI: no hay `ILogger` ni extensiones de `IServiceCollection` | `KUtilitiesCore.Encryption.csproj` (única `PackageReference`: ProtectedData) |
-| DPAPI bajo compilación condicional: `#if WINDOWS` (fábrica) y `#if windows` (clase) | `FactoryEncryptionService.cs`, `DPAPIEncryptServise.cs` |
+| DPAPI sin compilación condicional: `[SupportedOSPlatform("windows")]` en fábrica y clase, guarda `OperatingSystem.IsWindows()` | `FactoryEncryptionService.cs`, `DPAPIEncryptServise.cs` |
 | Documentación XML en español y `GenerateDocumentationFile=True` | `KUtilitiesCore.Encryption.csproj` |
 
 **Qué NO hacer**
@@ -241,7 +242,7 @@ Comportamiento relevante:
 | No pasar claves AES que no midan 16, 24 o 32 **bytes** UTF-8 (lanza `ArgumentException`) | `AesEncryptionService.cs` |
 | No pasar `null` ni cadena vacía a `Encrypt`/`Decrypt` de AES | `AesEncryptionService.cs` |
 | No usar `HashIdentity.GetUniqueDerivedkey` como clave estable: usa `HashService` con sal aleatoria, cada llamada devuelve un valor distinto | `HashIdentity.cs`, `HashService.cs` |
-| No llamar a `GetDPAPIEncryptionService` esperando que exista: ni el `.csproj` define `WINDOWS` ni el TFM es `net10.0-windows`, por lo que el método y la clase `DPAPIEncryptServise` no se compilan. Además la clase usa `#if windows` (minúsculas), distinto de `WINDOWS` | `FactoryEncryptionService.cs`, `DPAPIEncryptServise.cs`, `KUtilitiesCore.Encryption.csproj` |
+| No llamar a `GetDPAPIEncryptionService` sin guarda de plataforma (`OperatingSystem.IsWindows()`): el compilador emite `CA1416` y, fuera de Windows, se lanza `PlatformNotSupportedException` | `FactoryEncryptionService.cs`, `DPAPIEncryptServise.cs` |
 | No "corregir" los nombres con typos (`GetHashServise`, `DPAPIEncryptServise`, `GetUniqueDerivedkey`, carpeta `KUtiitiesCore.Encryption`): forman parte del API y de las rutas de `ProjectReference` | `FactoryEncryptionService.cs`, `HashIdentity.cs`, `KUtilitiesCore.Dal.csproj` |
 | No dejar `ToPlainText` expuesto a registros o variables de larga vida: devuelve el secreto en claro | `Extensions/StringExt.cs` |
 

@@ -2,11 +2,13 @@ using KUtilitiesCore.Data.DataImporter;
 using KUtilitiesCore.Data.ImportDefinition;
 using KUtilitiesCore.Data.Wizard;
 using KUtilitiesCore.Data.WPF.MessageService;
+using KUtilitiesCore.Data.WPF.Properties;
 using KUtilitiesCore.MVVM.MessageService;
 using System.ComponentModel;
 using System.Data;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 
 namespace KUtilitiesCore.Data.WPF.Importer;
 
@@ -42,7 +44,11 @@ namespace KUtilitiesCore.Data.WPF.Importer;
 /// </example>
 public partial class ImportWizardWindow : Window
 {
-    private const string OpenFileFilter = "Todos los archivos soportados|*.csv;*.tsv;*.psv;*.txt;*.xlsx;*.xls|Archivos de Texto (*.csv, *.tsv;*.psv;*.txt)|*.csv;*.tsv;*.psv;*.txt|Excel (*.xlsx, *.xls)|*.xlsx;*.xls";
+    private static readonly string OpenFileFilter = string.Join(
+        "|",
+        Strings.ImportWizard_AllSupportedFilesFilter, "*.csv;*.tsv;*.psv;*.txt;*.xlsx;*.xls",
+        Strings.ImportWizard_TextFilesFilter, "*.csv;*.tsv;*.psv;*.txt",
+        Strings.ImportWizard_ExcelFilesFilter, "*.xlsx;*.xls");
 
     private readonly ImportWizardViewModel _viewModel;
     private readonly DispatcherDebounceTimer _debounceTimer;
@@ -76,6 +82,7 @@ public partial class ImportWizardWindow : Window
         _viewModel.OpenFileRequested += OnOpenFileRequested;
         _viewModel.CloseRequested += OnCloseRequested;
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        _viewModel.ReportingFailure += OnReportingFailure;
         Closed += OnWindowClosed;
         UpdatePreviewFilter();
     }
@@ -171,6 +178,11 @@ public partial class ImportWizardWindow : Window
     /// </remarks>
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName is nameof(ImportWizardViewModel.IsLoading))
+        {
+            UpdateWaitCursor();
+        }
+
         if (e.PropertyName is nameof(ImportWizardViewModel.ShowErrorsOnly)
             or nameof(ImportWizardViewModel.LoadedDataView))
         {
@@ -184,6 +196,25 @@ public partial class ImportWizardWindow : Window
             DataGridErrorBehavior.Refresh(dgvPreview);
         }
     }
+
+    /// <summary>
+    /// Muestra el cursor de espera mientras duran la lectura y la validación inicial.
+    /// </summary>
+    /// <remarks>
+    /// La validación corre en el hilo de interfaz; sin este indicador la ventana parecería
+    /// bloqueada con archivos grandes. <see cref="FrameworkElement.ForceCursor"/> evita que
+    /// los controles hijos impongan su propio cursor.
+    /// </remarks>
+    private void UpdateWaitCursor() => SetWaitCursor(_viewModel.IsLoading);
+
+    private void SetWaitCursor(bool isWaiting)
+    {
+        ForceCursor = isWaiting;
+        Cursor = isWaiting ? Cursors.Wait : null;
+    }
+
+    /// <summary>Retira el indicador de espera antes de que aparezca el diálogo del fallo.</summary>
+    private void OnReportingFailure(object? sender, EventArgs e) => SetWaitCursor(false);
 
     /// <summary>
     /// Aplica o retira el filtro de la vista previa según el estado de
@@ -264,6 +295,7 @@ public partial class ImportWizardWindow : Window
         _viewModel.OpenFileRequested -= OnOpenFileRequested;
         _viewModel.CloseRequested -= OnCloseRequested;
         _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        _viewModel.ReportingFailure -= OnReportingFailure;
         _debounceTimer.Elapsed -= OnDebounceCommitPendingEdit;
         Closed -= OnWindowClosed;
         _viewModel.OnDestroy();

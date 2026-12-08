@@ -45,13 +45,14 @@ namespace KUtilitiesCore.Dal
         /// La consulta SQL que debe retornar resultados del tipo del objeto a mapear.
         /// </param>
         /// <param name="translate">
-        /// Convierte datos de un <see cref="IDataReader"/> en conjuntos de resultados fuertemente tipados.
+        /// Convertidor de los conjuntos de resultados. Si es <see langword="null"/>, se usa
+        /// <see cref="DataReaderConverter.GetDefault"/> y cada conjunto se devuelve como <see cref="DataTable"/>.
         /// </param>
         /// <param name="parameters">La colección de parámetros para la consulta SQL.</param>
         /// <param name="commandType">El tipo de comando (Texto, Stored Procedure, etc.).</param>
         /// <param name="transaction">La transacción asociada, si existe.</param>
         /// <returns>Una colección de conjuntos de resultados recuperados de un lector de datos.</returns>
-        IReaderResultSet ExecuteReader(string sql, IDataReaderConverter translate,
+        IReaderResultSet ExecuteReader(string sql, IDataReaderConverter? translate,
             IDaoParameterCollection? parameters = null,
             CommandType commandType = CommandType.Text, ITransaction? transaction = null);
 
@@ -63,14 +64,29 @@ namespace KUtilitiesCore.Dal
         /// La consulta SQL que debe retornar resultados del tipo del objeto a mapear.
         /// </param>
         /// <param name="translate">
-        /// Convierte datos de un <see cref="IDataReader"/> en conjuntos de resultados fuertemente tipados.
+        /// Convertidor de los conjuntos de resultados. Si es <see langword="null"/>, se usa
+        /// <see cref="DataReaderConverter.GetDefault"/> y cada conjunto se devuelve como <see cref="DataTable"/>.
         /// </param>
         /// <param name="parameters">La colección de parámetros para la consulta SQL.</param>
         /// <param name="commandType">El tipo de comando (Texto, Stored Procedure, etc.).</param>
         /// <param name="transaction">La transacción asociada, si existe.</param>
         /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
         /// <returns>Una colección de conjuntos de resultados recuperados de un lector de datos.</returns>
-        Task<IReaderResultSet> ExecuteReaderAsync(string sql, IDataReaderConverter translate,
+        /// <exception cref="OperationCanceledException">
+        /// El token se canceló antes de ejecutar o durante la ejecución del comando. Al cancelar durante la
+        /// ejecución, si el proveedor informa con una excepción de base de datos, la excepción lleva el token
+        /// recibido y la excepción del proveedor como interna.
+        /// Si el proveedor lanza él mismo <see cref="OperationCanceledException"/>, se propaga esa misma
+        /// instancia, sin envolverla: su token es el del proveedor y puede no ser el recibido.
+        /// </exception>
+        /// <remarks>
+        /// Un error del servidor (número distinto de 0 y severidad 11 o mayor) no se oculta como
+        /// cancelación: se lanza <see cref="Exceptions.DataAccessException"/> aunque el token esté cancelado.
+        /// Un fallo del proveedor sin error del servidor que coincida con la cancelación se informa como
+        /// cancelación. La transacción recibida no se confirma, revierte ni libera: la decide el llamador.
+        /// La lectura de las filas, posterior a la ejecución, no observa el token.
+        /// </remarks>
+        Task<IReaderResultSet> ExecuteReaderAsync(string sql, IDataReaderConverter? translate,
             IDaoParameterCollection? parameters = null,
             CommandType commandType = CommandType.Text, ITransaction? transaction = null,
             CancellationToken cancellationToken = default);
@@ -100,6 +116,20 @@ namespace KUtilitiesCore.Dal
         /// <param name="commandType">El tipo de comando (Texto, Stored Procedure, etc.).</param>
         /// <param name="transaction">La transacción asociada, si existe.</param>
         /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
+        /// <exception cref="OperationCanceledException">
+        /// El token se canceló antes de ejecutar o durante la ejecución del comando. Al cancelar durante la
+        /// ejecución, si el proveedor informa con una excepción de base de datos, la excepción lleva el token
+        /// recibido y la excepción del proveedor como interna.
+        /// Si el proveedor lanza él mismo <see cref="OperationCanceledException"/>, se propaga esa misma
+        /// instancia, sin envolverla: su token es el del proveedor y puede no ser el recibido.
+        /// </exception>
+        /// <remarks>
+        /// Un error del servidor (número distinto de 0 y severidad 11 o mayor) no se oculta como
+        /// cancelación: se lanza <see cref="Exceptions.DataAccessException"/> aunque el token esté cancelado.
+        /// Un fallo del proveedor sin error del servidor que coincida con la cancelación se informa como
+        /// cancelación. La transacción recibida no se confirma, revierte ni libera: la decide el llamador.
+        /// La lectura de las filas, posterior a la ejecución, no observa el token.
+        /// </remarks>
         Task FillDataSetAsync(string sql, DataSet ds, string tableName,IDaoParameterCollection? parameters = null,
             CommandType commandType = CommandType.Text, ITransaction? transaction = null,
             CancellationToken cancellationToken = default);
@@ -128,6 +158,10 @@ namespace KUtilitiesCore.Dal
         /// <param name="transaction">La transacción asociada, si existe.</param>
         /// <param name="cancellationToken">Token para cancelar la operación asíncrona.</param>
         /// <returns>El número de filas afectadas por la actualización.</returns>
+        /// <exception cref="OperationCanceledException">El token se canceló antes de empezar una fase de la operación.</exception>
+        /// <remarks>
+        /// El token solo evita empezar: una actualización ya iniciada en el servidor no se interrumpe.
+        /// </remarks>
         Task<int> UpdateDataSetAsync(DataSet ds, string selectCommandText, string tableName,
             CommandType commandType = CommandType.Text, ITransaction? transaction = null,
             CancellationToken cancellationToken = default);

@@ -12,13 +12,13 @@ namespace KUtilitiesCore.Dal.Tests
     [TestClass()]
     public class DaoUOWTests
     {
-        private SecureConnectionBuilder? builder;
-        private DaoUnitOfWork? _uow;
+        private readonly SecureConnectionBuilder builder;
+        private readonly DaoUnitOfWork _uow;
         private static string queryStr = "SELECT name [Name], database_id [DataBaseID], create_date [CreateAt] FROM master.sys.databases;";
 
         internal class DatabasesModel
         {
-            public string Name { get; set; }
+            public string? Name { get; set; }
             public int DataBaseID { get; set; }
             public DateTime CreateAt { get; set; }
         }
@@ -32,7 +32,7 @@ namespace KUtilitiesCore.Dal.Tests
             {
                 try
                 {
-                    var result= Context.ExecuteReader(DaoUOWTests.queryStr, null,commandType: CommandType.Text);
+                    var result= Context.ExecuteReader(DaoUOWTests.queryStr, DataReaderConverter.GetDefault(),commandType: CommandType.Text);
                     return result.GetDataTable();
                 }
                 catch (Exception ex)
@@ -44,8 +44,7 @@ namespace KUtilitiesCore.Dal.Tests
 
         }
 
-        [TestInitialize]
-        public void Initilize()
+        public DaoUOWTests()
         {
 #if NET8_0_OR_GREATER
             DbProviderFactories.RegisterFactory("System.Data.SqlClient", SqlClientFactory.Instance);
@@ -67,7 +66,6 @@ namespace KUtilitiesCore.Dal.Tests
         public void Cleanup()
         {
             _uow.Dispose();
-            _uow = null;
         }
         [TestMethod]
         public void LoadRawRepoTest()

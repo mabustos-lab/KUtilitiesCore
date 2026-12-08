@@ -5,7 +5,7 @@ Servicios de seguridad para el cifrado y hashing de datos, proporcionando una ca
 ## Características
 
 - **Cifrado AES**: Implementación de cifrado simétrico avanzado para protección de datos sensibles.
-- **DPAPI**: Integración con la Data Protection API de Windows para cifrado basado en el usuario/máquina.
+- **DPAPI**: Integración con la Data Protection API de Windows para cifrado basado en el usuario/máquina (`FactoryEncryptionService.GetDPAPIEncryptionService`). Está anotado con `[SupportedOSPlatform("windows")]`: protéjalo con `OperatingSystem.IsWindows()`; fuera de Windows lanza `PlatformNotSupportedException`.
 - **Hashing**: Servicios de hashing para generación de huellas digitales de datos y validación de integridad.
 - **Base64**: Utilidades para la codificación y decodificación segura de datos cifrados.
 

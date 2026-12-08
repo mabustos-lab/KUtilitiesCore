@@ -13,11 +13,10 @@ namespace KUtilitiesCore.LoggerTests
     {
         private const string ConnectionString = "Server=localhost;Database=KUtilitiesLogTest;Integrated Security=True;TrustServerCertificate=True;";
         private const string TableName = "TestLogs";
-        private SqlLoggerOptions _options;
-        private SqlLoggerServiceProvider _provider;
+        private readonly SqlLoggerOptions _options;
+        private readonly SqlLoggerServiceProvider _provider;
 
-        [TestInitialize]
-        public void Setup()
+        public SqlLoggerTests()
         {
             _options = new SqlLoggerOptions
             {

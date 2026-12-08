@@ -20,6 +20,9 @@ namespace KUtilitiesCore.Data.WPFTests.TestDoubles
         /// <summary>Número de invocaciones a <see cref="ConfirmAsync(MessageArgs)"/>.</summary>
         public int ConfirmCalls => _confirmCalls;
 
+        /// <summary>Acción que se ejecuta en el momento de mostrar un mensaje.</summary>
+        public Action? OnShow { get; set; }
+
         /// <summary>Resultado que devolverá <see cref="ConfirmAsync(MessageArgs)"/>.</summary>
         public bool ConfirmResult { get; set; } = true;
 
@@ -44,6 +47,7 @@ namespace KUtilitiesCore.Data.WPFTests.TestDoubles
         {
             ShowAsyncCalls++;
             LastMessage = args;
+            OnShow?.Invoke();
             return ValueTask.CompletedTask;
         }
 

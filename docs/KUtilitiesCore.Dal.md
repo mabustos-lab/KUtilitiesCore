@@ -138,9 +138,21 @@ public static class Ejemplo4
         var config = new BulkOperationsConfig("dbo.Persona") { BatchSize = 500 };
         config.ColumnMappings["Id"] = "Id";
         config.ColumnMappings["Nombre"] = "Nombre";
+
+        // Sin transacción externa, el servicio carga dentro de una transacción ReadCommitted
+        // propia: la confirma si termina bien y la revierte si falla.
         new BulkOperationsService(config).BulkInsert(filas, dao);
     }
 }
+```
+
+Para confirmar la carga junto con otras operaciones, pasa tu transacción y finalízala tú:
+
+```csharp
+using ITransaction tx = dao.BeginTransaction(System.Data.IsolationLevel.ReadCommitted);
+dao.ExecuteNonQuery("DELETE FROM dbo.Persona", transaction: tx);
+new BulkOperationsService(config).BulkInsert(filas, dao, tx);
+tx.Commit();
 ```
 
 ### Flujo
@@ -178,13 +190,20 @@ sequenceDiagram
 | `ISqlExecutorContext : IDalContext` | Ejecución SQL | `Connection`, `ConnectionTimeout`, `OnConnectionOpened`, `OnConnectionOpenedAsync`, `CreateParameterCollection()`, `ExecuteNonQuery(Async)`, `Scalar<TResult>(Async)` |
 | `IDaoContext : ISqlExecutorContext` | Ejecución ADO.NET completa | `CreateAdapter`, `CreateCommand`, `CreateCommandBuilder`, `ExecuteReader(Async)`, `FillDataSet(Async)`, `UpdateDataSet(Async)` |
 | `DaoContext` | Implementación | `DaoContext(IConnectionString cnnStr, ILogger<DaoContext>? logger = null, IMetrics? metrics = null)`; `ExecuteReaderCore`, `ExecuteReaderAsyncCore` |
-| `IDaoParameterCollection : IReadOnlyCollection<DbParameter>` | Parámetros | indexador, `Add<TType>(name, value, direction)`, `Add(name, value, DbType, size, scale, precision, direction)`, `Add(name, DbType, direction)`, `Clear`, `Contains`, `GetParamValue<T>`, `Remove` |
+| `IDaoParameterCollection : IReadOnlyCollection<DbParameter>` | Parámetros | indexador, `Add<TType>(name, value, direction)`, `Add(name, value, DbType, size, scale, precision, direction)`, `Add(name, DbType, direction)`, `Clear`, `Contains`, `GetParamValue<T>`, `Remove`. Cadena sin tamaño: entrada 4000 o -1 según longitud, salida -1; `null` de entrada se envía como `NULL`; `GetParamValue<T>` devuelve `default` ante `NULL` |
 | `DaoParameterCollection` | Sealed | `DaoParameterCollection(Func<DbParameter>)` |
 | `ITransaction : IDisposable` | Transacción | `Commit()`, `Rollback()` |
 | `TransactionBase` | Base | `TransactionBase(DbTransaction)`, `GetTransactionObject()` |
-| `DaoContextExt` | Extensiones | `EnableSqlLogging<TDbConnection>`, `GetPublishedServerNameAsync`, `GetServerDateTimeAsync`, `SetSessionContextAsync` |
+| `DaoContextExt` | Extensiones | `EnableSqlLogging<TDbConnection>`, `GetPublishedServerNameAsync`, `GetServerDateTimeAsync`, `SetSessionContextAsync`; el token cancela la apertura y la ejecución (llega `OperationCanceledException`) |
 
-Todos los métodos de ejecución reciben `(sql, IDaoParameterCollection? = null, CommandType = Text, ITransaction? = null)`; las variantes async añaden `CancellationToken`. `ExecuteReader` recibe además un `IDataReaderConverter` como segundo argumento.
+Todos los métodos de ejecución reciben `(sql, IDaoParameterCollection? = null, CommandType = Text, ITransaction? = null)`; las variantes async añaden `CancellationToken`. `ExecuteReader` recibe además un `IDataReaderConverter?` como segundo argumento; con `null`, cada conjunto de resultados se devuelve como `DataTable`.
+
+Cancelación en las variantes async (`ExecuteNonQueryAsync`, `ScalarAsync`, `ExecuteReaderAsync`, `FillDataSetAsync`):
+
+- Cancelar antes o durante la ejecución lanza `OperationCanceledException` y la tarea queda `Canceled`. Durante la ejecución se registra en nivel `Debug`. Si el proveedor informa con una `DbException` (SqlClient), `CancellationToken` es el token recibido e `InnerException` esa excepción; si lanza él mismo `OperationCanceledException`, llega esa misma instancia, con su mensaje y su token. Con el token ya cancelado al empezar, si el proveedor lanza `OperationCanceledException` también queda una entrada `Debug`.
+- Un error del servidor (número distinto de 0 y severidad 11 o mayor) sigue llegando como `DataAccessException`, aunque el token esté cancelado.
+- La transacción del llamador no se confirma, revierte ni libera: liberarla sin `Commit` la revierte. El mismo contexto sigue utilizable.
+- La lectura de filas posterior a la ejecución no observa el token. En `UpdateDataSetAsync` el token solo evita empezar.
 
 **Hooks de conexión.** `OnConnectionOpened` (`Action<ISqlExecutorContext>?`) se invoca tras abrir la conexión, después del logging SQL y antes de `OnConnectionOpenedAsync` (`Func<ISqlExecutorContext, Task>?`). Fuente: comentarios XML de `ISqlExecutorContext.cs`.
 
@@ -196,6 +215,10 @@ Todos los métodos de ejecución reciben `(sql, IDaoParameterCollection? = null,
 | `IBulkOperationsService` | `BulkCopy<TContext>(DataTable, TContext, ITransaction? = null)`, `BulkCopy<TContext>(IDataReader, TContext, ITransaction? = null)`, `BulkInsert<T, TContext>(IEnumerable<T>, TContext, ITransaction? = null)`; `TContext : ISqlExecutorContext` |
 | `BulkOperationsService(BulkOperationsConfig)` | Implementa lo anterior |
 | `ObjectDataReader<T> : IDataReader` | `ObjectDataReader(IEnumerable<T> data)`; expone las propiedades de `T` como columnas; `GetData` lanza `NotSupportedException`; `GetBytes`/`GetChars` devuelven 0 |
+
+**Transacciones de la carga masiva.** Sin `ITransaction`, el servicio crea una transacción local `ReadCommitted`, la confirma o la revierte y la libera; el error de la carga se propaga sin envolver. Con `ITransaction`, la transacción es del llamador y el servicio no la confirma, revierte ni libera.
+
+> **Cambio de comportamiento:** antes, sin transacción externa, la carga se abría en `Snapshot` y nunca se confirmaba. Ahora persiste, y ya no exige `ALLOW_SNAPSHOT_ISOLATION`.
 
 `KeyColumnNameForUpdateDelete` está documentado como "para BulkUpdate/BulkDelete", pero `IBulkOperationsService` no declara tales métodos: No determinado su uso efectivo.
 
@@ -218,8 +241,10 @@ Todos los métodos de ejecución reciben `(sql, IDaoParameterCollection? = null,
 | `IReaderResultSet` | `ParamsUsed`, `HasResultsets`, `ResultSetCount`, `GetResult<TResult>(int index = 0)`, `GetResultUnsafe<TResult>(int index = 0)`, `GetDataTable(int index = 0)`, `GetAllDataTables()` |
 | `DataReaderExtensions` | `Translate<T>(this IDataReader)`, `Translate<T>(this IDataReader, TranslateOptions)` (`T : new()`) |
 | `TranslateOptions` | `StrictMapping=false`, `RequiredProperties`, `IgnoreMissingColumns=false`, `ColumnPrefixesToRemove` |
-| `IgnoreMappingAttribute`, `OptionalMappingAttribute` | Atributos de propiedad para el mapeo |
+| `IgnoreMappingAttribute`, `OptionalMappingAttribute` | Atributos de propiedad para el mapeo: la ignorada no se exige ni se asigna; la opcional puede faltar con mapeo estricto |
 | `TestConnectionResult` | `Sucess`, `Ex` (`DataAccessException?`), `PublishedServerName`, `ServerVersion`, `SucessTest` (estático), `FailTest(DataAccessException)` |
+
+**Resolución de columnas** (`WithResult<T>()` y `Translate<T>()`, mismo helper interno `ColumnNameResolver`): por nombre sin distinguir mayúsculas; si no hay, por el nombre de la propiedad sin los prefijos de `SetColumnPrefixesToRemove`; y, por último, sin guiones bajos ni espacios (`user_name` llena `UserName`). Los prefijos `null` o vacíos se ignoran y solo se quita el primero que coincide. Se mapean las propiedades públicas de instancia con `set` público, `private` o `init`; las de solo lectura, las estáticas y los indexadores no se mapean ni se exigen, y tampoco una heredada cuyo `private set` está declarado en la clase base ni un `override` que solo declara `get`. Una propiedad ocultada con `new` y otro tipo hace que se asignen las dos desde la misma columna. Las enumeraciones, anulables o no, se llenan a partir de su valor numérico. Con `SetStrictMapping(true)`, una propiedad mapeable sin columna, sin `OptionalMappingAttribute` ni `IgnoreMappingAttribute`, provoca un error: en `WithResult<T>()`, `BuildReaderResultSet` lanza `DataException` (interna: `InvalidOperationException` con la lista de propiedades); `Translate<T>()` lanza `InvalidOperationException` al enumerar y nombra solo la primera.
 
 `ReaderResultSet` es `internal`; se obtiene solo a través de `IReaderResultSet`. Los nombres `Sucess`/`SucessTest` conservan la errata del código.
 
@@ -287,6 +312,16 @@ Acoplamientos notables: `DaoContext` usa `ILogger<DaoContext>` e `IMetrics` (Log
 - No referenciar `Paging` ni `SPHelper` de este proyecto: están fuera de la compilación.
 - No asumir que `SaveChanges()` confirma sin una transacción registrada con `BeginTransaction`.
 - No usar `GetResultUnsafe<TResult>` si el resultado no se mapeó con el delegado de `WithResult`: lanza `InvalidCastException` (`Helpers/ReaderResultSet.cs`).
+- No activar `SetStrictMapping(true)` con modelos que tienen propiedades sin columna en la consulta: lanza `DataException`; márcalas con `OptionalMappingAttribute` o `IgnoreMappingAttribute` (`Helpers/ReaderResultSet.cs`).
+- No contar con que `GetResult<T>()` sobre un resultado de `WithDefaultDataTable()` aplique el mapeo estricto ni los prefijos: usa las opciones por omisión.
+- No esperar que `BulkOperationsService` finalice una transacción externa: confirmarla o revertirla es del llamador, también si la carga falla (`BulkInsert/BulkOperationsService.cs`).
+- No cambiar `DbParameter.Value` después de `Add` por un texto más largo: el tamaño de la cadena se fija al agregar y un texto de más de 4000 caracteres se truncaría (`DaoParameterCollection.cs`).
+- No confiar en que el servidor rechace un texto largo: al guardarlo en una columna más corta da error (`DataAccessException`), pero un parámetro de procedimiento más corto lo trunca sin avisar.
+- No pasar `DBNull.Value` a las sobrecargas genéricas de `Add` ni a `SetSessionContextAsync`: lanzan `NotSupportedException`; usa `null`.
+- No capturar `DataAccessException` para detectar una cancelación: llega `OperationCanceledException` (`DaoContext.cs`).
+- No usar valores de más de 4000 caracteres en `SetSessionContextAsync`: `sql_variant` no admite `nvarchar(max)` (`DaoContextExt.cs`).
+
+El código cliente nuevo o modificado sigue [`sql-client-standards.md`](sql-client-standards.md).
 
 ### Puntos de extensión
 

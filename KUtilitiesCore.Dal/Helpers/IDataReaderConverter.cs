@@ -10,9 +10,19 @@ namespace KUtilitiesCore.Dal.Helpers
     public interface IDataReaderConverter
     {
         /// <summary>
-        /// Establece los prefijos de columna que se eliminarán al mapear las columnas a propiedades.
+        /// Establece los prefijos que se quitan del nombre de cada propiedad para encontrar su columna
+        /// cuando no hay coincidencia directa. Sirve para modelos cuyas propiedades llevan un prefijo
+        /// que las columnas del resultado no tienen; el nombre de la columna no se modifica.
         /// </summary>
-        /// <param name="args">Prefijos a remover de los nombres de columna antes del mapeo.</param>
+        /// <param name="args">Prefijos de los nombres de propiedad; se comparan sin distinguir mayúsculas y se quita el primero que coincida. Los prefijos <see langword="null"/> o vacíos se ignoran.</param>
+        /// <example>
+        /// La propiedad <c>UsrName</c> se llena con la columna <c>Name</c>:
+        /// <code>
+        /// var converter = DataReaderConverter.Create()
+        ///     .WithResult&lt;Usuario&gt;()
+        ///     .SetColumnPrefixesToRemove("Usr");
+        /// </code>
+        /// </example>
         /// <returns>La instancia actual para encadenar configuraciones.</returns>
         IDataReaderConverter SetColumnPrefixesToRemove(params string[] args);
         /// <summary>
