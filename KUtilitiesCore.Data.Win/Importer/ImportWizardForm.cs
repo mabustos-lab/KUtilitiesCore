@@ -108,6 +108,10 @@ namespace KUtilitiesCore.Data.Win.Importer
             InitializeComponent();
             dgvMapping.AutoGenerateColumns = false;
             tsslWarning.Click += OnWarningClick;
+
+            // Con la ventana estrecha el aviso se recorta: el tooltip conserva el texto completo.
+            statusStrip1.ShowItemToolTips = true;
+            tsslWarning.TextChanged += (_, _) => tsslWarning.ToolTipText = tsslWarning.Text;
         }
 
         #endregion Constructors
@@ -434,33 +438,19 @@ namespace KUtilitiesCore.Data.Win.Importer
         /// formulario, para no interrumpir al usuario mientras corrige celda por celda.
         /// </summary>
         /// <remarks>
-        /// El pipeline pertenece al orquestador (<see cref="ImportWizardController.Revalidate()"/>);
-        /// el repintado (grid de errores y aviso) lo produce el evento
-        /// <see cref="ImportWizardController.ErrorsChanged"/>, compartido con las
-        /// revalidaciones diferidas por debounce. Una excepción no se propaga: deja el aviso
-        /// persistente, cuyo detalle se consulta al pulsarlo.
+        /// El pipeline pertenece al orquestador (<see cref="ImportWizardController.RevalidateSilently"/>);
+        /// el repintado (grid de errores y aviso) lo producen sus eventos, compartidos con las
+        /// revalidaciones diferidas por debounce. El fallo de una regla no se propaga: deja el
+        /// aviso persistente, cuyo detalle se consulta al pulsarlo. Las excepciones de los
+        /// manejadores y de <see cref="OnProcessImportFinished"/> sí se propagan.
         /// </remarks>
         protected virtual void RevalidateAfterEdit()
         {
-            var sourceTable = LoadedDataTable;
-            if (sourceTable is null) return;
+            if (LoadedDataTable is null) return;
 
             CommitPendingGridEdit();
-
-            try
-            {
-                _controller.Revalidate();
-                OnProcessImportFinished();
-            }
-            catch (Exception ex)
-            {
-                // La revalidación por edición es de fondo: solo deja el aviso persistente;
-                // el diagnóstico queda disponible al pulsarlo.
-                _controller.DiscardResult();
-                _hasCriticalError = true;
-                SetBackgroundFailure(ex);
-                UpdateStatusWarning();
-            }
+            _controller.RevalidateSilently();
+            OnProcessImportFinished();
         }
 
         /// <summary>
@@ -630,6 +620,24 @@ namespace KUtilitiesCore.Data.Win.Importer
         {
             _backgroundFailure = failure;
             tsslWarning.IsLink = failure is not null;
+        }
+
+        /// <summary>
+        /// Abre con Ctrl+D el detalle del último fallo en segundo plano, aunque el foco esté en
+        /// una celda en edición; sin fallo, la pulsación sigue su curso.
+        /// </summary>
+        /// <param name="msg">Mensaje de Windows de la pulsación.</param>
+        /// <param name="keyData">Tecla pulsada con sus modificadores.</param>
+        /// <returns><see langword="true"/> si la pulsación quedó atendida.</returns>
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == (Keys.Control | Keys.D) && _backgroundFailure is { } failure)
+            {
+                ShowCriticalErrorDetail(failure);
+                return true;
+            }
+
+            return base.ProcessCmdKey(ref msg, keyData);
         }
 
         /// <summary>
