@@ -50,7 +50,9 @@
   - [x] Menores de la revisión (2026-12-07): corregidos el 1 (recarga con errores previos y suscriptor que lanza) y el 2 (`OnProcessImportFinished` tras un fallo de regla); el resto, en la proposal. Solución 738 pruebas, 671 correctas, 67 omitidas.
   - [x] Archivado el 2026-12-07 y specs sincronizadas (`import-wizard`, `import-wizard-core`, `single-source-import`).
   - [x] PR 146 abierto contra `Dev-NET10` (2026-12-07); pendiente de fusión.
-  - [ ] Notas de la versión mayor: excepciones de suscriptores que ahora se propagan; `ImportWizardViewModel.Revalidate()` sin diálogo; Ctrl+D y texto nuevo del aviso; filas borradas sin marcas.
+  - [ ] Notas de la versión mayor: excepciones de suscriptores que ahora se propagan; `ImportWizardViewModel.Revalidate()` sin diálogo; Ctrl+D y texto nuevo del aviso; filas borradas sin marcas; en WPF, la excepción de un suscriptor durante `LoadDataCommand` llega al manejador de excepciones no controladas de la aplicación (sin contexto de interfaz puede cerrar el proceso); `OnProcessImportFinished` no se invoca cuando una regla lanza en `RevalidateAfterEdit`.
+  - [x] Segunda revisión adversarial (2026-12-07): aprobada con brechas; añadidas las dos pruebas que faltaban.
+  - [ ] Seguimiento de la segunda revisión: escenario en `import-wizard` para el suscriptor que lanza al cargar en WPF (en el próximo change que toque esa spec); el XML doc de `Load`/`LoadAsync` dice «estado ya completo» aunque, si lanza `LoadCompleted` en una recarga, no se valida y las vistas conservan los errores anteriores.
 - [ ] Comprobar el ancho del número de fila en WinForms a 125-150 % de escala.
 - [ ] Publicar los cambios de comportamiento de `import-wizard-validate-on-load` solo en una versión mayor (confirmar con el desarrollador).
 - [x] `P-16`, primera parte (`fix-bulk-local-transaction`): la carga masiva sin transacción externa confirma o revierte su transacción `ReadCommitted`.

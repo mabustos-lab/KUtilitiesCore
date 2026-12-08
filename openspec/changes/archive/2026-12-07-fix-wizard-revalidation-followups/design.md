@@ -64,7 +64,7 @@ public bool RevalidateSilently();
 
 ### D3. Vistas sin captura (H7)
 
-- `ImportWizardForm.RevalidateAfterEdit`: `CommitPendingGridEdit`, `_controller.RevalidateSilently()` y `OnProcessImportFinished()`, sin `try`. El aviso y el detalle los pone `OnControllerValidationFailed` con `IsBackground`, como en el debounce.
+- `ImportWizardForm.RevalidateAfterEdit`: `CommitPendingGridEdit`, `_controller.RevalidateSilently()` y `OnProcessImportFinished()`, sin `try`; este último se omite si una regla lanzó (corregido tras la revisión adversarial). El aviso y el detalle los pone `OnControllerValidationFailed` con `IsBackground`, como en el debounce.
 - `ImportWizardViewModel.Revalidate()`: `_controller.RevalidateSilently()`, sin `try`. Deja de abrir el diálogo (pasa al aviso con detalle), porque su XML doc ya dice «sin diálogos» y así coincide con WinForms. Confirmado por el desarrollador (2026-12-07).
 - `ImportData` (ambas vistas) no cambia: la importación explícita conserva «proceso abortado sin resultado».
 
