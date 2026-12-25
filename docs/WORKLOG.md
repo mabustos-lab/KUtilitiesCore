@@ -3,6 +3,22 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-25 — Actualización de paquetes NuGet
+
+- **Rama:** `mabg/determined-johnson-pb7tda`, desde `master`, con `Dev-NET10` fusionada antes del PR.
+- **Cambios:** corregidas las vulnerabilidades altas de `System.Text.Json` 11.0.0 (transitiva; `GHSA-jhxf-6qff-p2jg`, `GHSA-mr7c-36pq-2g89`) al subir los paquetes de .NET a 11.0.1. Actualizados además EF Core y `WebUtilities` a 10.0.16, `Microsoft.NET.Test.Sdk` 18.13.0 y `xunit.v3` 4.0.4.
+- **Sin actualizar:** EF Core y `WebUtilities` 11.0.1 solo admiten `net11.0`. `Microsoft.Data.SqlClient` 8.0.0 se probó y se revirtió: trae `Microsoft.Bcl.Cryptography` 10.0.15 (vulnerable), `KUtilitiesCore.Dal` deja de compilar (`using Microsoft.IdentityModel.Abstractions`) y cambia valores por omisión de conexión.
+- **Verificación:** con el SDK 10.0.401 de `global.json`, en un clon temporal: 0 warnings en `Debug` y `Release`, sin paquetes vulnerables. 643 pruebas, 51 fallos en `DataAccessTests`, el mismo número que sin los cambios, en Linux.
+- **No ejecutado:** `Data.WinTests` y `Data.WPFTests` (requieren Windows).
+- **Pendiente:** decidir la migración a `Microsoft.Data.SqlClient` 8.
+
+## 2026-12-08 — Pendientes de mantenimiento tras la `3.0.1`
+
+- **Rama:** `Dev-NET10`, a petición del desarrollador y sin publicar versiones ni etiquetas.
+- **Cambios:** fusionada la historia de `master` en `Dev-NET10` (sin cambios de archivos); casillas de notas de versión marcadas en `PLAN.md`; creados los releases de GitHub `v3.0.0` y `v3.0.1` con sus notas, sobre las etiquetas existentes (`NuGet.yml` no se volvió a ejecutar).
+- **No ejecutado:** compilación ni pruebas (solo cambia documentación); marcar la `3.0.0` como obsoleta en nuget.org; comprobación visual en WinForms a 125-150 %.
+- **Pendiente:** lo anterior y la actualización de `IA-Harness` (desarrollador).
+
 ## 2026-12-06 — `fix-dal-strict-mapping`: mapeo estricto y resolución de columnas de `WithResult<T>()`
 
 - **Rama:** `fix/fix-dal-strict-mapping`, desde `Dev-NET10`; commits `3e5ef83` y `4fb4258` (fix) y commit de archivo; PR contra `Dev-NET10`.
@@ -501,3 +517,4 @@
 - Change archivado como `2026-12-08-fix-updater-token-over-http`; specs `github-asset-download` y `github-updater-credentials` sincronizadas y válidas. Pendiente: push, PR contra `Dev-NET10` y publicar la `3.0.1`.
 - PR 149 fusionado en `Dev-NET10` con squash (`e14b54d`) con el check `test` en verde, a petición del desarrollador; rama eliminada en local y remoto. No se compiló ni probó en local sobre el commit de fusión.
 - Preparada la `3.0.1` en `feature/release-3.0.1`: notas en `docs/release-notes-3.0.1.md` (la versión sale de la etiqueta; ningún `*.csproj` cambia). 825 pruebas, 758 correctas, 67 omitidas; 0 warnings en `Debug` y `Release`; ensayo local de empaquetado con 14 paquetes `3.0.1`. No publicado.
+- A petición del desarrollador: PR 150 fusionado en `master` (`eac73c9`) con el check `test` en verde, etiqueta `v3.0.1` publicada y rama `feature/release-3.0.1` eliminada. `NuGet.yml` en verde: 14 paquetes `3.0.1` subidos (pendientes de indexación al comprobarlo; la `3.0.0` ya aparece).
