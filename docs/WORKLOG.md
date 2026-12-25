@@ -3,6 +3,15 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-25 — Actualización de paquetes NuGet
+
+- **Rama:** `mabg/determined-johnson-pb7tda`, desde `master`.
+- **Cambios:** corregidas las vulnerabilidades altas de `System.Text.Json` 11.0.0 (transitiva; `GHSA-jhxf-6qff-p2jg`, `GHSA-mr7c-36pq-2g89`) al subir los paquetes de .NET a 11.0.1. Actualizados además EF Core y `WebUtilities` a 10.0.16, `Microsoft.NET.Test.Sdk` 18.13.0 y `xunit.v3` 4.0.4.
+- **Sin actualizar:** EF Core y `WebUtilities` 11.0.1 solo admiten `net11.0`. `Microsoft.Data.SqlClient` 8.0.0 se probó y se revirtió: trae `Microsoft.Bcl.Cryptography` 10.0.15 (vulnerable), `KUtilitiesCore.Dal` deja de compilar (`using Microsoft.IdentityModel.Abstractions`) y cambia valores por omisión de conexión.
+- **Verificación:** con el SDK 10.0.116 (sin `global.json` 10.0.401, en un clon temporal): 0 warnings en `Debug` y `Release`, sin paquetes vulnerables. 643 pruebas, 51 fallos en `DataAccessTests`, el mismo número que sin los cambios, en Linux.
+- **No ejecutado:** `Data.WinTests` y `Data.WPFTests` (requieren Windows); SDK 10.0.401.
+- **Pendiente:** decidir la migración a `Microsoft.Data.SqlClient` 8.
+
 ## 2026-12-06 — `fix-dal-strict-mapping`: mapeo estricto y resolución de columnas de `WithResult<T>()`
 
 - **Rama:** `fix/fix-dal-strict-mapping`, desde `Dev-NET10`; commits `3e5ef83` y `4fb4258` (fix) y commit de archivo; PR contra `Dev-NET10`.
