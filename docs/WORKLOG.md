@@ -3,6 +3,14 @@
 > **Uso (agente):** agrega una entrada al cerrar cada sesión de trabajo (la más reciente arriba); registra también lo que **no** se pudo ejecutar o verificar y su motivo.
 > **Formato de entrada:** `## AAAA-MM-DD — título` con Rama, Cambios, Pruebas ejecutadas / no ejecutadas, Documentación actualizada y Pendientes.
 
+## 2026-12-24 — Publicación de la `3.0.2`
+
+- **Rama:** `feature/release-3.0.2`, desde `Dev-NET10`; PR contra `Dev-NET10`.
+- **Cambios:** a petición del desarrollador, PR 152 de `Dev-NET10` a `master` fusionado (`1f23887`), etiqueta `v3.0.2` publicada, notas en `docs/release-notes-3.0.2.md` y release de GitHub `v3.0.2`. `NuGet.yml` en verde: 14 paquetes `3.0.2` subidos (pendientes de indexación al comprobarlo).
+- **Pruebas:** antes del PR 152, 825 pruebas, 758 correctas, 67 omitidas; 0 warnings en `Debug` y `Release`; sin paquetes vulnerables. CI de `master` en verde.
+- **Documentación:** notas de la versión, `PLAN.md`, `MEMORY.md`.
+- **Pendiente:** confirmar la indexación en nuget.org.
+
 ## 2026-12-25 — Actualización de paquetes NuGet
 
 - **Rama:** `mabg/determined-johnson-pb7tda`, desde `master`, con `Dev-NET10` fusionada antes del PR.
