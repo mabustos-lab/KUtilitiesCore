@@ -86,6 +86,7 @@
   - [x] Notas de la `3.0.1` redactadas en `docs/release-notes-3.0.1.md`.
   - [x] `3.0.1` publicada el 2026-12-08: PR 150 a `master` y etiqueta `v3.0.1`.
   - [ ] Decidir si se marca la `3.0.0` como obsoleta en nuget.org (desarrollador).
+- [x] `3.0.2` publicada el 2026-12-24 (actualización de dependencias): PR 152 a `master`, etiqueta `v3.0.2` y notas en `docs/release-notes-3.0.2.md`.
 - [ ] Opcional: eliminar el repositorio de prueba `TestPrivateRelease` (el desarrollador dijo que lo haría) y la demo temporal del asistente WPF.
 - Propuesta sin aprobar: firma Ed25519 de `SHA256SUMS.txt`. Resto del backlog en la tabla de abajo.
 
